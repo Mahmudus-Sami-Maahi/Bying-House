@@ -71,6 +71,12 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Apply migrations to an empty PostgreSQL 18
+        run: npx prisma migrate deploy
+
+      - name: Database matches schema.prisma (no drift)
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
       - name: End-to-end tests (real PostgreSQL)
         run: npm run test:e2e
 

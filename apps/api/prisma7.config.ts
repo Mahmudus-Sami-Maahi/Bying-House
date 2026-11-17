@@ -8,6 +8,8 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
     path: 'prisma/migrations',
+    // Reference data only (roles, menus, page rows). Needs `npm run build` first.
+    seed: 'node dist/scripts/db-seed.js',
   },
   datasource: {
     url: process.env['DATABASE_URL'],

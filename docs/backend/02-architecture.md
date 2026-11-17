@@ -726,3 +726,14 @@ Implementation used newer first-party NestJS 12 features in place of some librar
 - The API starts even when PostgreSQL is down; readiness reports it.
 - Prisma config file: `prisma7.config.ts`; `prisma` is a runtime dependency of the API image.
 - D14 (request-time rendering) is confirmed by the Phase 3 spike, with two constraints: URL-reading client components must sit in Suspense, and unknown slugs return 200 + `noindex` unless handled in `proxy.ts` (decision in Phase 10).
+
+## 23. Amendments made during Phase 4
+
+Schema details and reasons: [04-database.md §6](04-database.md#6-changes-from-the-phase-2-design-and-why).
+
+- `Page` has both `slug` and `path`; phones are a `site_phone` table.
+- Every shared collection has `status` + `published_at`.
+- `Inquiry.idempotency_key` (unique) stores the `Idempotency-Key` header.
+- "40+ Partner factories" stays as two `stat` rows (one per group).
+- Content import uses a committed snapshot extracted from `apps/web/lib`, so the API never imports website code.
+- 61 CHECK constraints and one `NULLS NOT DISTINCT` index are hand-written in the init migration.

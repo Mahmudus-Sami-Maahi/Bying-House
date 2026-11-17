@@ -27,7 +27,10 @@
     "openapi:export": "nest build && node dist/scripts/export-openapi.js",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:status": "prisma migrate status"
+    "db:status": "prisma migrate status",
+    "db:seed": "node dist/scripts/db-seed.js",
+    "db:import-content": "node dist/scripts/import-content.js",
+    "content:extract": "node tools/extract-web-content.mjs && prettier --write src/database/import/web-content.snapshot.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

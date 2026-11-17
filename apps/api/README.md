@@ -30,10 +30,28 @@ npm run start:dev               # http://localhost:4000/api/docs
 | `npm run lint` | oxlint (type-aware) |
 | `npm run typecheck` | TypeScript check |
 | `npm test` | Unit tests |
-| `npm run test:e2e` | End-to-end tests (needs PostgreSQL for `test/database.e2e-spec.ts`) |
+| `npm run test:e2e` | End-to-end tests. Applies migrations to the test database first; the database tests need PostgreSQL and **empty it** (it must be named `*_test`) |
 | `npm run openapi:export` | Write `openapi.json` (commit it; CI checks it is current) |
 | `npm run db:migrate:dev` | Create/apply a migration locally |
 | `npm run db:migrate:deploy` | Apply committed migrations (production uses this, via the deploy script) |
+| `npm run db:status` | Show which migrations are applied |
+| `npm run db:seed` | Create missing roles, menus and page rows (safe to repeat; never changes existing rows). Run `npm run build` first |
+| `npm run db:import-content` | One-time import of the website's current content into an **empty** database (refuses otherwise). Run `npm run build` first |
+| `npm run content:extract` | Re-create `src/database/import/web-content.snapshot.ts` from `apps/web/lib` (only before the first import) |
+
+## Database
+
+Schema: `prisma/schema.prisma`. Design notes and the table list: [`docs/backend/04-database.md`](../../docs/backend/04-database.md).
+
+First-time setup of a database:
+
+```bash
+npm run build
+npm run db:migrate:deploy
+npm run db:import-content   # also creates the reference data
+```
+
+Migration rules: never edit a migration that has been applied anywhere; keep changes backward-compatible (expand, migrate, contract); hand-written SQL (CHECK constraints, `NULLS NOT DISTINCT`) goes into the migration file and is listed in `04-database.md`.
 
 ## Endpoints so far
 

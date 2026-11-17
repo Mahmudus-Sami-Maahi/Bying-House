@@ -7,7 +7,7 @@ One phase at a time. Each phase starts only after explicit approval.
 | 1 | Frontend audit & backend requirements | ✅ Approved 2026-11-17 | [01-frontend-audit.md](01-frontend-audit.md) |
 | 2 | Backend architecture & technical design | ✅ Approved 2026-11-17 (recommended options) | [02-architecture.md](02-architecture.md), [02b-cicd-design.md](02b-cicd-design.md) |
 | 3 | Production-grade backend foundation | ✅ Delivered 2026-11-17 — awaiting approval; DB tests pending Docker Desktop | [03-foundation.md](03-foundation.md) |
-| 4 | Database architecture & implementation | ⏳ Not started | — |
+| 4 | Database architecture & implementation | ✅ Delivered 2026-11-17 — awaiting approval; verified on a local PostgreSQL 17.5 stand-in, PostgreSQL 18 run pending (CI / Docker Desktop) | [04-database.md](04-database.md) |
 | 5 | Authentication & authorization | ⏳ Not started | — |
 | 6 | Independent admin panel | ⏳ Not started | — |
 | 7 | Dynamic content management | ⏳ Not started | — |
@@ -42,6 +42,12 @@ This supersedes the "backend inside Next.js" suggestion in [01-frontend-audit.md
 - Soft-404 handling for unknown slugs (Phase 10; see [03-foundation.md §3](03-foundation.md#3-build-independence-spike-phase-2-decision-d14--result)).
 
 ## Carry-forward items
+
+From Phase 4:
+- Run the e2e suite on PostgreSQL 18 (CI on next push, or locally after Docker Desktop; expected 40/40).
+- Phase 7: reorder endpoints must update positions in two passes (unique `(parent, position)` constraints).
+- Phase 8: import page-section content (hero texts, MD message, milestones, "Why choose us", etc.) once section types exist.
+- Phases 5/9/10: retention jobs (expired sessions, audit log after 2 years, sent outbox rows, soft-deleted media).
 
 From Phase 3:
 - Run `test/database.e2e-spec.ts` once Docker Desktop is installed (expected 21/21 e2e).

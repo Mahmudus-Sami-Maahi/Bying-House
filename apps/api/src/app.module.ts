@@ -11,6 +11,7 @@ import { AdminUsersModule } from './modules/admin-users/admin-users.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { PagesModule } from './modules/pages/pages.module.js';
 import { CollectionsModule } from './modules/collections/collections.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MediaModule } from './modules/media/media.module.js';
@@ -32,6 +33,7 @@ import { SettingsModule } from './modules/settings/settings.module.js';
     NavigationModule,
     CollectionsModule,
     CatalogModule,
+    PagesModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },

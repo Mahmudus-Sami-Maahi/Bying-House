@@ -276,3 +276,48 @@ export async function getManagingDirector() {
   if (!md) return null;
   return { name: md.name, nickname: md.nickname, title: md.jobTitle, email: md.email, portrait: md.portrait?.url ?? null };
 }
+
+// --------------------------------------------------------------- pages
+
+async function cachedPage(slug: string) {
+  "use cache";
+  cacheTag(`page:${slug}`);
+  cacheLife("hours");
+  try {
+    return await publicGet("/api/v1/public/pages/{slug}", { params: { slug } });
+  } catch (error) {
+    // An unpublished page is a stable answer worth caching (until the page changes).
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export type PageData = NonNullable<Awaited<ReturnType<typeof cachedPage>>>;
+export type PageSection = PageData["sections"][number];
+
+/** A published page with its visible sections (design §10.3), or notFound(). */
+export async function getPage(slug: string): Promise<PageData> {
+  await connection();
+  const page = await cachedPage(slug);
+  if (!page) notFound();
+  return page;
+}
+
+/** Same as getPage, but null instead of notFound() (for optional links such as the privacy policy). */
+export async function findPage(slug: string): Promise<PageData | null> {
+  await connection();
+  return cachedPage(slug);
+}
+
+async function cachedPageList() {
+  "use cache";
+  cacheTag("sitemap");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/pages");
+}
+
+/** Published pages for the sitemap. */
+export async function getPublishedPages() {
+  await connection();
+  return cachedPageList();
+}

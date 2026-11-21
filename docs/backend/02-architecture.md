@@ -766,3 +766,14 @@ Details and reasons: [07-content.md §4](07-content.md#4-choices-and-changes-fro
 - Collections share one generic API module (one definition per collection).
 - The admin panel layout sets `export const instant = false` (session-reading routes).
 - API: empty `REVALIDATE_URL` / `REVALIDATE_SECRET` count as unset; the OpenAPI generator documents transformed schemas by their input side.
+
+## 27. Amendments made during Phase 8
+
+Details and reasons: [08-sections.md §4](08-sections.md#4-choices-and-changes-from-the-phase-2-design-and-why).
+
+- 28 section types; each type's field list produces both its Zod schema and the admin form (`GET /admin/section-types`).
+- `GET /public/pages/{slug}` resolves image references; shared lists referenced by sections are read by the website through its cached loaders (one cache tag per list).
+- Section keys are `snake_case` (database constraint from Phase 4).
+- Section text placeholders: `{company}`, `{categoryCount}`, `{categoryCountWord}`, `{mdName}`.
+- `npm run db:import-sections`: repeatable; fills only pages without sections.
+- Seeded pages can start as drafts (the `privacy` page).

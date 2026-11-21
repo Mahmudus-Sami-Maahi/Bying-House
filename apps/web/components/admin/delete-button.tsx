@@ -1,8 +1,8 @@
 "use client";
 
-import { SubmitButton } from "./submit-button";
+import { ConfirmSubmit } from "./confirm-submit";
 
-/** A form with one destructive button that asks for confirmation first. */
+/** A form with one destructive button that asks for confirmation first (styled dialog). */
 export function DeleteButton({
   action,
   confirm,
@@ -13,20 +13,8 @@ export function DeleteButton({
   children: React.ReactNode;
 }) {
   return (
-    <form
-      action={action}
-      onSubmit={(event) => {
-        if (!window.confirm(confirm)) event.preventDefault();
-      }}
-    >
-      <SubmitButton
-        pendingText="Deleting…"
-        variant="outline"
-        size="sm"
-        className="border-danger/40 text-danger hover:border-danger hover:bg-danger"
-      >
-        {children}
-      </SubmitButton>
+    <form action={action}>
+      <ConfirmSubmit message={confirm}>{children}</ConfirmSubmit>
     </form>
   );
 }

@@ -62,6 +62,7 @@ async function Navigation() {
   const admin = await requireAdmin();
   const items: NavItem[] = [{ href: "/admin", label: "Dashboard", icon: "dashboard" }];
   if (can(admin, PERMISSIONS.contentWrite)) {
+    items.push({ href: "/admin/pages", label: "Pages", icon: "pages" });
     items.push({ href: "/admin/content", label: "Website content", icon: "content" });
     items.push({ href: "/admin/navigation", label: "Navigation", icon: "navigation" });
   }

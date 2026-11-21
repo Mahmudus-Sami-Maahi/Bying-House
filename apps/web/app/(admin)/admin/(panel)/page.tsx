@@ -19,7 +19,6 @@ export default function DashboardPage() {
 }
 
 const upcoming = [
-  { label: "Page sections & page SEO", phase: 8 },
   { label: "Media library", phase: 9 },
   { label: "Buyer inquiries", phase: 10 },
 ];
@@ -66,6 +65,10 @@ async function Dashboard() {
         {can(admin, PERMISSIONS.contentWrite) && (
           <Card title="Website" description="Content you manage here and how fresh the public site is.">
             <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="/admin/pages" className="font-medium text-gold hover:underline">Pages</Link>
+                <span className="text-muted"> — the sections of every page, page titles and descriptions</span>
+              </li>
               <li>
                 <Link href="/admin/content" className="font-medium text-gold hover:underline">Website content</Link>
                 <span className="text-muted"> — services, figures, testimonials, certifications and more</span>

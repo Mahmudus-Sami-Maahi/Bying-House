@@ -20,6 +20,8 @@ export interface PageDefinition {
   slug: string;
   path: string;
   title: string;
+  /** New pages whose content is not final start as drafts (hidden until published). */
+  draft?: boolean;
 }
 
 /** One row per existing public route. Category pages (/products/{slug}) are catalog rows, not pages. */
@@ -50,4 +52,6 @@ export const SYSTEM_PAGES: readonly PageDefinition[] = [
   { slug: 'sustainability', path: '/sustainability', title: 'Sustainability' },
   { slug: 'partnerships', path: '/partnerships', title: 'Global Partnerships' },
   { slug: 'contact', path: '/contact', title: 'Contact & Inquiry' },
+  /** Added in Phase 8 (Phase 1 Q11); stays a draft until MetaMax supplies the text. */
+  { slug: 'privacy', path: '/privacy', title: 'Privacy Policy', draft: true },
 ];

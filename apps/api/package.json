@@ -30,6 +30,7 @@
     "db:status": "prisma migrate status",
     "db:seed": "node dist/scripts/db-seed.js",
     "db:import-content": "node dist/scripts/import-content.js",
+    "db:import-sections": "node dist/scripts/import-sections.js",
     "admin:create": "node dist/scripts/admin-create.js",
     "content:extract": "node tools/extract-web-content.mjs && prettier --write src/database/import/web-content.snapshot.ts"
   },

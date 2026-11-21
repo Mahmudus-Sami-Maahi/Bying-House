@@ -68,12 +68,13 @@ export async function seedReferenceData(
     (missing) =>
       db.page.createMany({
         skipDuplicates: true,
-        // Existing routes are live today, so their rows start published.
+        // Existing routes are live today, so their rows start published;
+        // pages added later (e.g. the privacy policy) can start as drafts.
         data: SYSTEM_PAGES.filter((page) => missing.has(page.slug)).map(
-          (page) => ({
+          ({ draft, ...page }) => ({
             ...page,
-            status: 'PUBLISHED' as const,
-            publishedAt: now,
+            status: draft ? ('DRAFT' as const) : ('PUBLISHED' as const),
+            publishedAt: draft ? null : now,
           }),
         ),
       }),

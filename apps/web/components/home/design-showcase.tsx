@@ -3,39 +3,21 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import { useState } from "react";
-import { img } from "@/lib/images";
 import { photo } from "@/lib/site";
 
-const stages = [
-  {
-    title: "Concept & design",
-    body: "Trend research, mood boards and flat sketches shaped around your brand, customer and price architecture.",
-    image: img.rackStudio,
-    alt: "Curated rail of fashion garments in a design studio",
-  },
-  {
-    title: "Fabric & trims",
-    body: "Hand-feel swatches, lab dips and trim cards from certified mills — conventional, organic and recycled.",
-    image: img.fabricRolls,
-    alt: "Rolls of patterned fabric in a textile warehouse",
-  },
-  {
-    title: "Pattern & sampling",
-    body: "Pattern development, proto and fit samples in 7–10 days, refined through detailed fit comments.",
-    image: img.pinCushion,
-    alt: "Pin cushion and sewing tools used in sample making",
-  },
-  {
-    title: "Embellishment",
-    body: "Print, embroidery, washes and finishes engineered for consistent results in bulk production.",
-    image: img.embroidery,
-    alt: "Industrial multi-head embroidery machine with thread spools",
-  },
-];
+export interface ShowcaseStage {
+  title: string;
+  body: string;
+  /** Image URL (or Unsplash id). */
+  image: string;
+  alt: string;
+}
 
 /** Interactive list of development stages with a cross-fading image. */
-export function DesignShowcase() {
+export function DesignShowcase({ stages }: { stages: ShowcaseStage[] }) {
   const [active, setActive] = useState(0);
+  if (stages.length === 0) return null;
+  const current = stages[Math.min(active, stages.length - 1)];
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
@@ -43,7 +25,7 @@ export function DesignShowcase() {
         {stages.map((s, i) => {
           const on = i === active;
           return (
-            <li key={s.title} className="border-b border-white/10 first:border-t">
+            <li key={`${s.title}-${i}`} className="border-b border-white/10 first:border-t">
               <button
                 type="button"
                 onClick={() => setActive(i)}
@@ -90,8 +72,8 @@ export function DesignShowcase() {
             transition={{ duration: 1.1, ease: [0.76, 0, 0.24, 1] }}
           >
             <Image
-              src={photo(stages[active].image, 1400)}
-              alt={stages[active].alt}
+              src={photo(current.image, 1400)}
+              alt={current.alt}
               fill
               sizes="(min-width: 1024px) 50vw, 100vw"
               className="object-cover"
@@ -102,7 +84,7 @@ export function DesignShowcase() {
           <p className="text-[0.7rem] font-semibold tracking-[0.24em] text-gold-bright uppercase">
             Stage {String(active + 1).padStart(2, "0")}
           </p>
-          <p className="mt-1 font-display text-2xl text-white">{stages[active].title}</p>
+          <p className="mt-1 font-display text-2xl text-white">{current.title}</p>
         </div>
       </div>
     </div>

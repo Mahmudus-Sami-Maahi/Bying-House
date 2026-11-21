@@ -174,28 +174,32 @@ export function Marquee({ items, tone = "dark", label }: { items: string[]; tone
 /* --------------------------------- Inquiry CTA -------------------------------- */
 
 export function InquiryCta({
+  kicker = "Start a partnership",
   title = "Let's build your next collection together.",
+  accent = ["together", "next"],
   description = "Share your tech pack, target price and quantities. Our team replies within one business day with costing, factory recommendations and a sampling plan.",
   image,
 }: {
+  kicker?: string;
   title?: string;
+  accent?: string[];
   description?: string;
   image: string;
 }) {
   return (
     <section className="container-page py-24 lg:py-32" aria-label="Start an inquiry">
       <div className="grain relative isolate overflow-hidden rounded-[2rem] bg-night px-6 py-16 text-white sm:px-12 lg:px-20 lg:py-24">
-        <ParallaxImage id={image} alt="" className="absolute inset-0 -z-10 opacity-35" strength={20} sizes="(min-width: 1344px) 1300px, 100vw" />
+        {image && <ParallaxImage id={image} alt="" className="absolute inset-0 -z-10 opacity-35" strength={20} sizes="(min-width: 1344px) 1300px, 100vw" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-night via-night/85 to-night/40" />
         <div
           aria-hidden="true"
           className="absolute -top-32 -right-24 -z-10 size-[28rem] animate-[drift_18s_ease-in-out_infinite] rounded-full bg-gold/25 blur-3xl"
         />
         <div className="max-w-2xl">
-          <p className={eyebrowLight}>Start a partnership</p>
+          {kicker && <p className={eyebrowLight}>{kicker}</p>}
           <AnimatedHeading
             text={title}
-            accent={["together", "next"]}
+            accent={accent}
             className="mt-5 font-display text-4xl leading-[1.05] font-medium tracking-[-0.015em] sm:text-5xl lg:text-6xl"
           />
           <Reveal delay={0.2}>

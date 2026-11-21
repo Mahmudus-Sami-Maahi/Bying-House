@@ -36,7 +36,8 @@ npm run start:dev               # http://localhost:4000/api/docs
 | `npm run db:migrate:deploy` | Apply committed migrations (production uses this, via the deploy script) |
 | `npm run db:status` | Show which migrations are applied |
 | `npm run db:seed` | Create missing roles, menus and page rows (safe to repeat; never changes existing rows). Run `npm run build` first |
-| `npm run db:import-content` | One-time import of the website's current content into an **empty** database (refuses otherwise). Run `npm run build` first |
+| `npm run db:import-content` | One-time import of the website's current content into an **empty** database (refuses otherwise), then the page sections. Run `npm run build` first |
+| `npm run db:import-sections` | Creates the page sections for pages that have none yet and publishes them; never touches a page that has sections (safe to repeat). Run `npm run build` first |
 | `npm run admin:create -- --email <email> --name "<name>" [--role OWNER]` | Create an admin account (first Owner). Asks for the password (hidden) or reads it from stdin; never as an argument. Run `npm run build` first |
 | `npm run content:extract` | Retired in Phase 7: the website data files it read were removed; the committed snapshot is the import source |
 
@@ -69,10 +70,15 @@ Migration rules: never edit a migration that has been applied anywhere; keep cha
 | `/api/v1/admin/navigation/**` | Menus and links, ordering (`content.write`) |
 | `/api/v1/admin/{collection}` · `GET /api/v1/public/{collection}` | 11 content collections (services, testimonials, stats, certifications, markets, process-steps, quality-steps, capabilities, sustainability-pillars, values, team): CRUD + `PUT …/order` (`content.write`) |
 | `/api/v1/admin/catalog/**` · `/api/v1/public/catalog/**` | Categories, styles, galleries (`catalog.write`) |
+| `/api/v1/admin/pages/**` · `/api/v1/admin/sections/{id}` · `GET /api/v1/admin/section-types` · `GET /api/v1/public/pages[/{slug}]` | Pages made of typed sections (`content.write`; publishing `content.publish`) |
 | `/api/v1/admin/media` | Image library, read only until Phase 9 |
 | `/api/v1/admin/revalidation` | Website cache status and "refresh everything" |
 
 Every route declares its access: `@Public()`, `@Authenticated()` or `@RequirePermissions(...)`. A route without one is denied (403). Details: [`docs/backend/05-auth.md`](../../docs/backend/05-auth.md).
+
+## Page sections
+
+Section types live in `src/modules/pages/section-types.ts`: one field list per type produces both the validation schema and the admin form. Adding an optional field needs no other change; anything else bumps `SCHEMA_VERSION` and ships a migration of the stored sections. Details: [`docs/backend/08-sections.md`](../../docs/backend/08-sections.md).
 
 ## Website revalidation
 

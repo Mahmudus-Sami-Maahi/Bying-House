@@ -1,25 +1,28 @@
 import type { MetadataRoute } from "next";
-import { getCategories } from "@/lib/content/loaders";
+import { getCategories, getPublishedPages } from "@/lib/content/loaders";
 import { absoluteUrl } from "@/lib/site";
 
-/** Built at request time (cached): category URLs come from the published catalog. */
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages: { path: string; priority: number; changeFrequency: "weekly" | "monthly" | "yearly" }[] = [
-    { path: "/", priority: 1, changeFrequency: "weekly" },
-    { path: "/products", priority: 0.9, changeFrequency: "weekly" },
-    { path: "/services", priority: 0.9, changeFrequency: "monthly" },
-    { path: "/custom-design", priority: 0.8, changeFrequency: "monthly" },
-    { path: "/manufacturing", priority: 0.8, changeFrequency: "monthly" },
-    { path: "/about", priority: 0.7, changeFrequency: "monthly" },
-    { path: "/managing-director", priority: 0.6, changeFrequency: "yearly" },
-    { path: "/sustainability", priority: 0.7, changeFrequency: "monthly" },
-    { path: "/partnerships", priority: 0.7, changeFrequency: "monthly" },
-    { path: "/contact", priority: 0.8, changeFrequency: "yearly" },
-  ];
-  const categories = await getCategories();
+/** Search-engine hints per path; pages not listed get the defaults. */
+const HINTS: Record<string, { priority: number; changeFrequency: "weekly" | "monthly" | "yearly" }> = {
+  "/": { priority: 1, changeFrequency: "weekly" },
+  "/products": { priority: 0.9, changeFrequency: "weekly" },
+  "/services": { priority: 0.9, changeFrequency: "monthly" },
+  "/custom-design": { priority: 0.8, changeFrequency: "monthly" },
+  "/manufacturing": { priority: 0.8, changeFrequency: "monthly" },
+  "/contact": { priority: 0.8, changeFrequency: "yearly" },
+  "/managing-director": { priority: 0.6, changeFrequency: "yearly" },
+  "/privacy": { priority: 0.3, changeFrequency: "yearly" },
+};
 
+/** Built at request time (cached): published pages and categories come from the CMS. */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [pages, categories] = await Promise.all([getPublishedPages(), getCategories()]);
   return [
-    ...pages.map((p) => ({ url: absoluteUrl(p.path), priority: p.priority, changeFrequency: p.changeFrequency })),
+    ...pages.map((p) => ({
+      url: absoluteUrl(p.path),
+      lastModified: p.updatedAt,
+      ...(HINTS[p.path] ?? { priority: 0.7, changeFrequency: "monthly" as const }),
+    })),
     ...categories.map((c) => ({
       url: absoluteUrl(`/products/${c.slug}`),
       priority: 0.8,

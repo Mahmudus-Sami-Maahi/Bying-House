@@ -32,9 +32,11 @@ npm run typecheck
 | Server Actions (content collections · settings, navigation, catalog) | `lib/admin/content-actions.ts` · `lib/admin/site-actions.ts` |
 | Content screens configuration (fields per collection) | `lib/admin/content-config.ts` |
 | Public data loaders (cached, tagged) | `lib/content/loaders.ts` |
+| Page sections: type → component registry | `components/page-sections/page-view.tsx` |
+| Section editor (generated from the API's section types) | `components/admin/section-form.tsx`, `lib/admin/page-actions.ts` |
 | Revalidation webhook from the API | `app/api/revalidate/route.ts` |
 | Optimistic redirects (`/admin/*` without a cookie → login) | `proxy.ts` |
-| Screens: login, dashboard, my account, admin users, website content, navigation, catalog, site settings | `app/(admin)/admin/**` |
+| Screens: login, dashboard, my account, admin users, pages, website content, navigation, catalog, site settings | `app/(admin)/admin/**` |
 | Shared admin UI | `components/admin/**` |
 
 Sign-in needs an admin account; create the first one with `npm run admin:create` in `apps/api`. The session cookie is `__Host-mmf_admin` on HTTPS and `mmf_admin` on plain `http://localhost`.
@@ -50,9 +52,8 @@ Most content is edited in the admin panel and stored by the API; the site reads 
 | Header and footer links | Admin → Navigation |
 | Services, figures, testimonials, certifications, markets, process, quality, capabilities, sustainability, values, team | Admin → Website content |
 | Apparel categories, styles, galleries, MOQ & lead times | Admin → Catalog |
-| Page copy not yet editable (pillars, why us, custom design, partnership, MD message; Phase 8) | `lib/content.ts` |
+| Every page's sections (texts, images, order, visibility), page titles, search descriptions and sharing images | Admin → Pages |
 | Site name, URL, default page metadata (build-time) | `lib/site.ts` |
-| Photography used by page heroes (Unsplash ids) | `lib/images.ts` |
 | Colours, fonts and design tokens | `app/globals.css` |
 
 Public pages need the API at request time (`API_INTERNAL_URL`); `npm run build` does not.
@@ -60,7 +61,7 @@ Public pages need the API at request time (`API_INTERNAL_URL`); `npm run build` 
 ## Before launch — please review
 
 - **Placeholder figures**: statistics (factories, pieces per year, markets, capacity), testimonials (anonymised), and the certification list are representative. Replace them with verified MetaMax data in Admin → Website content.
-- **Managing Director**: set the official portrait and details in Admin → Website content → Team (the featured member; image upload arrives in Phase 9); review the leadership message in `lib/content.ts`.
+- **Managing Director**: set the official portrait and details in Admin → Website content → Team (the featured member; image upload arrives in Phase 9); review the leadership message in Admin → Pages → Managing Director.
 - **Logo**: `components/brand/logo.tsx` and `app/icon.svg` are an SVG redraw of the business-card monogram — swap in the official vector logo when available.
 - **Inquiry delivery**: `app/actions.ts → deliverInquiry()` currently only validates and logs. Connect it to your email provider or CRM.
 - **Photography**: stock images from Unsplash; replacing them with your own factory and product photos will strengthen credibility.
@@ -70,11 +71,12 @@ Public pages need the API at request time (`API_INTERNAL_URL`); `npm run build` 
 ```
 app/(site)/          public routes (home, about, managing-director, services, products/[slug],
                      custom-design, manufacturing, sustainability, partnerships, contact)
-app/(admin)/admin/   admin panel (login, dashboard, profile, users, content, navigation, catalog, settings) with its own root layout
+app/(admin)/admin/   admin panel (login, dashboard, profile, users, pages, content, navigation, catalog, settings) with its own root layout
 app/api/revalidate/  signed cache-revalidation webhook from the API
 app/global-not-found.tsx  404 for URLs outside both groups
 components/admin/    admin shell, forms and UI primitives
 components/motion/   reveal, animated headings, parallax, counters, slideshow, carousel, intro
+components/page-sections/ one component per CMS section type (registry in page-view.tsx)
 components/sections/ page hero and shared section blocks
 components/forms/    inquiry form + accessible field helpers
 lib/                 API client, content loaders, admin helpers, SEO helpers, validation

@@ -12,13 +12,15 @@ import { Field, FormMessage, FormSuccess, Honeypot } from "./fields";
 
 interface Props {
   categories: { slug: string; name: string }[];
+  /** Link to the published privacy policy, if there is one. */
+  privacyHref?: string | null;
 }
 
 const asType = (v: string | null | undefined): InquiryType =>
   INQUIRY_TYPES.includes(v as InquiryType) ? (v as InquiryType) : "quotation";
 
 /** Professional B2B inquiry form. `?type=` and `?category=` preselect options. */
-export function InquiryForm({ categories }: Props) {
+export function InquiryForm({ categories, privacyHref = null }: Props) {
   const params = useSearchParams();
   const [state, action, pending] = useActionState(submitInquiry, initialFormState);
   const [type, setType] = useState<InquiryType>(() => asType(params.get("type")));
@@ -130,7 +132,19 @@ export function InquiryForm({ categories }: Props) {
             aria-describedby={state.errors.consent ? "consent-error" : undefined}
             className="mt-1 size-4 accent-gold"
           />
-          I agree that MetaMax Fashions may store and use these details to respond to my inquiry.
+          <span>
+            I agree that MetaMax Fashions may store and use these details to respond to my inquiry.
+            {privacyHref && (
+              <>
+                {" "}
+                See our{" "}
+                <a href={privacyHref} target="_blank" className="font-medium text-gold underline-offset-2 hover:underline">
+                  privacy policy<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                .
+              </>
+            )}
+          </span>
         </label>
         {state.errors.consent && (
           <p id="consent-error" className="mt-1.5 text-xs font-medium text-danger">

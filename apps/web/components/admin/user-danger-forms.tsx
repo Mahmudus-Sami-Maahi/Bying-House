@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { deleteUser, resetUserPassword } from "@/lib/admin/actions";
 import { idleForm } from "@/lib/admin/form-state";
+import { ConfirmSubmit } from "./confirm-submit";
 import { SubmitButton } from "./submit-button";
 import { FormAlert, Input } from "./ui";
 
@@ -30,19 +31,15 @@ export function ResetPasswordForm({ userId }: { userId: string }) {
 export function DeleteUserForm({ userId, email }: { userId: string; email: string }) {
   const [state, action] = useActionState(deleteUser.bind(null, userId), idleForm);
   return (
-    <form
-      action={action}
-      className="space-y-4"
-      onSubmit={(event) => {
-        if (!window.confirm(`Delete the admin account ${email}? They are signed out immediately and cannot sign in again.`)) {
-          event.preventDefault();
-        }
-      }}
-    >
+    <form action={action} className="space-y-4">
       <FormAlert state={state} />
-      <SubmitButton pendingText="Deleting…" variant="outline" className="border-danger/40 text-danger hover:border-danger hover:bg-danger">
+      <ConfirmSubmit
+        size="md"
+        confirmLabel="Delete user"
+        message={`Delete the admin account ${email}? They are signed out immediately and cannot sign in again.`}
+      >
         Delete this user
-      </SubmitButton>
+      </ConfirmSubmit>
     </form>
   );
 }

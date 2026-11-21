@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BannerControls } from "@/components/admin/banner-controls";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { Forbidden } from "@/components/admin/forbidden";
 import { MoveButtons, StatusToggle } from "@/components/admin/row-actions";
@@ -49,6 +50,9 @@ async function Category({ params, searchParams }: PageProps<"/admin/catalog/[id]
     return <Notice tone="danger">This category could not be loaded ({result.error.code}).</Notice>;
   }
   const c = result.data;
+  // The picker lists the newest images; make sure the current banner is always among them,
+  // so saving the details never loses it.
+  if (c.cover && !media.some((m) => m.id === c.cover!.id)) media.unshift({ id: c.cover.id, url: c.cover.url, alt: c.cover.alt });
   const galleryIds = c.gallery.map((g) => g.id);
   const styleIds = c.styles.map((s) => s.id);
 
@@ -76,6 +80,10 @@ async function Category({ params, searchParams }: PageProps<"/admin/catalog/[id]
       )}
 
       <div className="space-y-6">
+        <Card title="Banner image" description="The large photo at the top of the category page, also used on its card in the collections grid.">
+          <BannerControls categoryId={c.id} slug={c.slug} name={c.name} cover={c.cover} />
+        </Card>
+
         <Card title="Details">
           <CategoryForm category={c} media={media} />
         </Card>

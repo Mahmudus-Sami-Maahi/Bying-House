@@ -202,7 +202,7 @@ export interface CategoryValues {
   shortName: string;
   tagline: string;
   description: string;
-  cover: { id: string };
+  cover: { id: string } | null;
   fabrics: string[];
   finishes: string[];
   moq: string;
@@ -234,7 +234,15 @@ export function CategoryForm({ category, media }: { category: CategoryValues | n
         <TextArea name="fabrics" label="Fabric options" state={state} defaultValue={c?.fabrics.join("\n")} hint="One per line." rows={6} />
         <TextArea name="finishes" label="Finishes & value-add" state={state} defaultValue={c?.finishes.join("\n")} hint="One per line." rows={6} />
       </div>
-      <MediaPicker name="coverId" label="Cover image" state={state} media={media} defaultValue={c?.cover.id ?? null} />
+      <MediaPicker
+        name="coverId"
+        label="Banner image"
+        hint="Shown at the top of the category page and on its card. Choose “No image” for a plain dark banner."
+        optional
+        state={state}
+        media={media}
+        defaultValue={c?.cover?.id ?? null}
+      />
       <div className="grid gap-5 sm:grid-cols-2">
         <Input name="seoTitle" label="Search title (optional)" state={state} defaultValue={c?.seoTitle ?? ""} />
         <Input name="seoDescription" label="Search description (optional)" state={state} defaultValue={c?.seoDescription ?? ""} />

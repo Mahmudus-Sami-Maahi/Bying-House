@@ -181,7 +181,8 @@ function categoryBody(v: Record<(typeof CATEGORY_TEXT)[number], string>) {
     shortName: v.shortName,
     tagline: v.tagline,
     description: v.description,
-    coverId: v.coverId,
+    // "No image" in the picker sends an empty value: the category then has no banner.
+    coverId: v.coverId || null,
     fabrics: lines(v.fabrics),
     finishes: lines(v.finishes),
     moq: v.moq,
@@ -195,10 +196,12 @@ function categoryBody(v: Record<(typeof CATEGORY_TEXT)[number], string>) {
 
 export async function saveCategory(id: string | null, _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   const v = fields(formData, CATEGORY_TEXT);
-  if (!v.coverId) return formError("Please review the highlighted fields.", { coverId: "Choose a cover image." }, v);
   const t = await token();
+  // No option checked in the banner picker sends no value at all: keep the current banner rather than removing it.
+  const { coverId, ...rest } = categoryBody(v);
+  const updateBody = formData.has("coverId") ? { ...rest, coverId } : rest;
   const result = id
-    ? await api("patch", "/api/v1/admin/catalog/categories/{id}", { token: t, params: { id }, body: categoryBody(v) })
+    ? await api("patch", "/api/v1/admin/catalog/categories/{id}", { token: t, params: { id }, body: updateBody })
     : await api("post", "/api/v1/admin/catalog/categories", { token: t, body: { ...categoryBody(v), galleryIds: [] } });
   if (!result.ok) return apiErrorToForm(result.error, v);
   updateTag("catalog");
@@ -206,6 +209,24 @@ export async function saveCategory(id: string | null, _prev: AdminFormState, for
   if (!id) redirect(`/admin/catalog/${result.data.id}?saved=created`);
   refresh();
   return formSuccess("Saved. The website shows the change now.");
+}
+
+/**
+ * Sets (an image id) or removes (null) the category's banner image. Used by the banner card after an upload,
+ * and by "Remove banner". The image itself stays in the media library.
+ */
+export async function setCategoryCover(id: string, slug: string, mediaId: string | null): Promise<{ ok: true } | { ok: false; message: string }> {
+  const result = await api("patch", "/api/v1/admin/catalog/categories/{id}", { token: await token(), params: { id }, body: { coverId: mediaId } });
+  if (!result.ok) return { ok: false, message: result.error.message };
+  updateTag("catalog");
+  updateTag(`category:${slug}`);
+  refresh();
+  return { ok: true };
+}
+
+export async function removeCategoryCover(id: string, slug: string): Promise<void> {
+  const result = await setCategoryCover(id, slug, null);
+  if (!result.ok) throw new Error(result.message);
 }
 
 export async function deleteCategory(id: string, slug: string): Promise<void> {

@@ -179,7 +179,7 @@ describe('Database schema, seed and content import (e2e)', () => {
           .find((c) => c.slug === 'denim-jeans')!
           .styles.map((st) => st.name),
       );
-      expect(denim.cover.externalUrl).toMatch(
+      expect(denim.cover?.externalUrl).toMatch(
         /^https:\/\/images\.unsplash\.com\/photo-/,
       );
       expect(denim.fabrics.length).toBeGreaterThan(0);
@@ -296,9 +296,9 @@ describe('Database schema, seed and content import (e2e)', () => {
     });
 
     it('blocks deleting an image that is still in use', async () => {
-      const category = await prisma.productCategory.findFirstOrThrow();
+      const category = await prisma.productCategory.findFirstOrThrow({ where: { coverId: { not: null } } });
       await expectConstraintViolation(
-        prisma.mediaAsset.delete({ where: { id: category.coverId } }),
+        prisma.mediaAsset.delete({ where: { id: category.coverId! } }),
         /product_category_cover_id_fkey|Foreign key constraint/,
       );
     });

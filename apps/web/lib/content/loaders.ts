@@ -68,6 +68,7 @@ export interface CategoryCardData {
   short: string;
   tagline: string;
   description: string;
+  /** Banner image URL, or "" when the category has none. */
   cover: string;
   coverAlt: string;
   moq: string;
@@ -83,8 +84,8 @@ export async function getCategories(): Promise<CategoryCardData[]> {
     short: c.shortName,
     tagline: c.tagline,
     description: c.description,
-    cover: c.cover.url,
-    coverAlt: c.cover.alt,
+    cover: c.cover?.url ?? "",
+    coverAlt: c.cover?.alt ?? "",
     moq: c.moq,
     leadTime: c.leadTime,
     sizes: c.sizes,
@@ -115,8 +116,8 @@ export async function getCategory(slug: string) {
   return {
     ...c,
     short: c.shortName,
-    cover: c.cover.url,
-    coverAlt: c.cover.alt,
+    cover: c.cover?.url ?? "",
+    coverAlt: c.cover?.alt ?? "",
     gallery: c.gallery.map((g) => g.url),
     styles: c.styles.map((s) => ({ name: s.name, image: s.image.url, fabric: s.fabric, detail: s.detail })),
   };

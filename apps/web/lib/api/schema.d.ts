@@ -8053,7 +8053,7 @@ export interface operations {
                                 alt: string;
                                 width: number | null;
                                 height: number | null;
-                            };
+                            } | null;
                             moq: string;
                             leadTime: string;
                             sizes: string;
@@ -8102,8 +8102,11 @@ export interface operations {
                     shortName: string;
                     tagline: string;
                     description: string;
-                    /** Format: uuid */
-                    coverId: string;
+                    /**
+                     * Format: uuid
+                     * @default null
+                     */
+                    coverId?: string | null;
                     fabrics: string[];
                     finishes: string[];
                     moq: string;
@@ -8143,7 +8146,7 @@ export interface operations {
                                 alt: string;
                                 width: number | null;
                                 height: number | null;
-                            };
+                            } | null;
                             moq: string;
                             leadTime: string;
                             sizes: string;
@@ -8250,7 +8253,7 @@ export interface operations {
                                 alt: string;
                                 width: number | null;
                                 height: number | null;
-                            };
+                            } | null;
                             moq: string;
                             leadTime: string;
                             sizes: string;
@@ -8316,7 +8319,7 @@ export interface operations {
                                 alt: string;
                                 width: number | null;
                                 height: number | null;
-                            };
+                            } | null;
                             moq: string;
                             leadTime: string;
                             sizes: string;
@@ -8438,7 +8441,7 @@ export interface operations {
                     tagline?: string;
                     description?: string;
                     /** Format: uuid */
-                    coverId?: string;
+                    coverId?: string | null;
                     fabrics?: string[];
                     finishes?: string[];
                     moq?: string;
@@ -8473,7 +8476,7 @@ export interface operations {
                                 alt: string;
                                 width: number | null;
                                 height: number | null;
-                            };
+                            } | null;
                             moq: string;
                             leadTime: string;
                             sizes: string;
@@ -8582,7 +8585,7 @@ export interface operations {
                                 alt: string;
                                 width: number | null;
                                 height: number | null;
-                            };
+                            } | null;
                             moq: string;
                             leadTime: string;
                             sizes: string;
@@ -8935,7 +8938,7 @@ export interface operations {
                                 alt: string;
                                 width: number | null;
                                 height: number | null;
-                            };
+                            } | null;
                             moq: string;
                             leadTime: string;
                             sizes: string;
@@ -8986,7 +8989,7 @@ export interface operations {
                                 alt: string;
                                 width: number | null;
                                 height: number | null;
-                            };
+                            } | null;
                             moq: string;
                             leadTime: string;
                             sizes: string;

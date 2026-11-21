@@ -330,9 +330,11 @@ describe('Content management (e2e)', () => {
         .post(`/catalog/categories/${id}/styles`, { name: 'Draft style', imageId: cover.id, fabric: 'f', detail: 'd' })
         .expect(201);
 
-      await as('editor').patch(`/catalog/categories/${id}`, { status: 'PUBLISHED' }).expect(200);
+      // An update that leaves the banner out keeps it.
+      const published = await as('editor').patch(`/catalog/categories/${id}`, { status: 'PUBLISHED' }).expect(200);
+      expect(published.body.data.cover).toMatchObject({ id: cover.id });
       const page = (await pub('/catalog/categories/swimwear').expect(200)).body.data;
-      expect(page).toMatchObject({ index: 13, total: 13, next: { slug: 't-shirts-polo-shirts' } });
+      expect(page).toMatchObject({ index: 13, total: 13, next: { slug: 't-shirts-polo-shirts' }, cover: { id: cover.id } });
       expect(page.styles.map((s: { name: string }) => s.name)).toEqual(['Bikini set']);
 
       // Duplicate slug.
@@ -349,6 +351,17 @@ describe('Content management (e2e)', () => {
       expect(gallery.body.data.gallery.map((g: { id: string }) => g.id)).toEqual([other.id, cover.id]);
       await as('editor').patch(`/catalog/styles/${style.body.data.id}`, { detail: 'Fully lined' }).expect(200);
       await as('editor').delete(`/catalog/styles/${style.body.data.id}`).expect(204);
+
+      // Banner: change it, then remove it (null); the public page then has no cover. An unknown image is refused.
+      await as('editor').patch(`/catalog/categories/${id}`, { coverId: other.id }).expect(200);
+      expect((await pub('/catalog/categories/swimwear').expect(200)).body.data.cover).toMatchObject({ id: other.id });
+      const removed = await as('editor').patch(`/catalog/categories/${id}`, { coverId: null }).expect(200);
+      expect(removed.body.data.cover).toBeNull();
+      expect((await pub('/catalog/categories/swimwear').expect(200)).body.data.cover).toBeNull();
+      expect(
+        (await pub('/catalog/categories').expect(200)).body.data.find((c: { slug: string }) => c.slug === 'swimwear').cover,
+      ).toBeNull();
+      await as('editor').patch(`/catalog/categories/${id}`, { coverId: '0190d0a0-0000-7000-8000-000000000009' }).expect(422);
 
       await as('editor').delete(`/catalog/categories/${id}`).expect(204);
       await pub('/catalog/categories/swimwear').expect(404);

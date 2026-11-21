@@ -356,7 +356,7 @@ export class CatalogService {
       shortName: row.shortName,
       tagline: row.tagline,
       description: row.description,
-      cover: this.media.view(row.cover),
+      cover: row.cover ? this.media.view(row.cover) : null,
       moq: row.moq,
       leadTime: row.leadTime,
       sizes: row.sizes,

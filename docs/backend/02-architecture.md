@@ -228,7 +228,7 @@ erDiagram
   PAGE }o--o| MEDIA_ASSET : "OG image"
 
   PRODUCT_CATEGORY ||--o{ PRODUCT_STYLE : "has"
-  PRODUCT_CATEGORY }o--|| MEDIA_ASSET : "cover"
+  PRODUCT_CATEGORY }o--o| MEDIA_ASSET : "cover (optional)"
   PRODUCT_CATEGORY ||--o{ CATEGORY_GALLERY_IMAGE : "gallery"
   CATEGORY_GALLERY_IMAGE }o--|| MEDIA_ASSET : "image"
   PRODUCT_STYLE }o--|| MEDIA_ASSET : "image"
@@ -251,7 +251,7 @@ erDiagram
 | `NavMenu` / `NavItem` | menu key (`header`, `footer_company`, `footer_expertise`); item label, href, description, parent_id, position, is_visible | Header dropdown = nested items |
 | `Page` | slug (unique), title, seo_title, seo_description, og_image_id, status, published_at | One row per public page |
 | `PageSection` | page_id, key, type, position, is_visible, data `jsonb`, schema_version | See §10.3 |
-| `ProductCategory` | slug, name, short_name, tagline, description, cover_id, fabrics `text[]`, finishes `text[]`, moq, lead_time, sizes, seo fields, position, status | Fabrics/finishes are simple ordered text lists, kept as arrays |
+| `ProductCategory` | slug, name, short_name, tagline, description, cover_id (optional since 2026-11-22), fabrics `text[]`, finishes `text[]`, moq, lead_time, sizes, seo fields, position, status | Fabrics/finishes are simple ordered text lists, kept as arrays |
 | `CategoryGalleryImage` | category_id, media_id, position | Ordered gallery |
 | `ProductStyle` | category_id, name, image_id, fabric, detail, position, status | Gets a real ID (fixes key collisions) |
 | `Service` | slug, icon_key, title, body, points `text[]`, position, status | |
@@ -807,3 +807,12 @@ Details and reasons: [11-resilience.md §4](11-resilience.md#4-choices-and-chang
 - Per-section error boundaries (Next.js `catchError`) around every CMS section and each piece of site chrome; `app/global-error.tsx` as the last resort.
 - Public reads keep a last good copy (memory + `API_SNAPSHOT_DIR` on disk) and serve it when the API is unreachable or answers 5xx; such answers are cached for about a minute only.
 - Database outages (Prisma connection codes / driver kinds) answer 503 `SERVICE_UNAVAILABLE` with `Retry-After: 30`.
+
+## 31. Amendment after Phase 11: optional category banner
+
+Requested by the owner on 2026-11-22 (upload, change and remove a category's banner image from the admin panel).
+
+- `product_category.cover_id` is now nullable (migration `20261122000000_category_cover_optional`); the foreign key keeps `ON DELETE RESTRICT`.
+- API: `coverId` accepts `null` (= no banner). On create it defaults to `null`; on update, leaving it out keeps the current banner. `cover` in responses is nullable.
+- Website: without a banner the category hero and card show the plain dark background; sharing images fall back to the site default.
+- Admin: a "Banner image" card on each category page uploads a new image (through the existing streaming upload route) and sets it as the banner, or removes the banner; the details picker offers "No image" and always lists the current banner.

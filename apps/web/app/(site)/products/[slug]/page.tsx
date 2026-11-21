@@ -187,7 +187,7 @@ async function CategoryContent({ params }: Pick<PageProps<"/products/[slug]">, "
       </section>
       )}
 
-      <InquiryCta image={c.gallery[0] ?? c.cover} />
+      <InquiryCta image={c.gallery[0] || c.cover} />
     </>
   );
 }

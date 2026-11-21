@@ -144,7 +144,7 @@ describe('Media library (e2e)', () => {
     expect(blocked.body.error.details).toHaveLength(2);
 
     // An imported (external) image used by the catalog is protected the same way.
-    const cover = await prisma.productCategory.findFirstOrThrow({ select: { coverId: true } });
+    const cover = await prisma.productCategory.findFirstOrThrow({ where: { coverId: { not: null } }, select: { coverId: true } });
     const coverUsage = await as('editor').get(`/media/${cover.coverId}/usage`).expect(200);
     expect(coverUsage.body.data.some((u: { kind: string }) => u.kind === 'category_cover')).toBe(true);
     await as('editor').delete(`/media/${cover.coverId}`).expect(409);

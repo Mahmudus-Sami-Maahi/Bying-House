@@ -20,13 +20,16 @@ export function CategoryCard({
       href={`/products/${category.slug}`}
       className={`group relative isolate flex min-h-[26rem] flex-col justify-end overflow-hidden rounded-[1.5rem] bg-night p-7 text-white ${className}`}
     >
-      <Image
-        src={photo(category.cover, 1200)}
-        alt={`${category.name} sourced and manufactured by MetaMax Fashions`}
-        fill
-        sizes={sizes}
-        className="-z-10 object-cover transition-transform duration-[1.4s] ease-[var(--ease-luxe)] group-hover:scale-110"
-      />
+      {/* Without a banner image the card keeps its dark background. */}
+      {category.cover && (
+        <Image
+          src={photo(category.cover, 1200)}
+          alt={`${category.name} sourced and manufactured by MetaMax Fashions`}
+          fill
+          sizes={sizes}
+          className="-z-10 object-cover transition-transform duration-[1.4s] ease-[var(--ease-luxe)] group-hover:scale-110"
+        />
+      )}
       <span className="absolute inset-0 -z-10 bg-gradient-to-t from-night/95 via-night/30 to-transparent transition-opacity duration-700 group-hover:from-night" />
       {index != null && (
         <span className="absolute top-6 left-7 font-display text-lg text-white/70">{String(index + 1).padStart(2, "0")}</span>

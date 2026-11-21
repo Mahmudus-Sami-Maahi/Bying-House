@@ -73,7 +73,7 @@ async function Catalog({ searchParams }: Pick<PageProps<"/admin/catalog">, "sear
                     down={i < ids.length - 1 ? moveCategory.bind(null, ids, c.id, "down") : null}
                   />
                   <span className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
-                    <Image src={photo(c.cover.url, 200)} alt="" fill sizes="48px" className="object-cover" />
+                    {c.cover && <Image src={photo(c.cover.url, 200)} alt="" fill sizes="48px" className="object-cover" />}
                   </span>
                   <div className="min-w-0 flex-1 basis-40">
                     <Link href={`/admin/catalog/${c.id}`} className="block truncate font-medium hover:underline">

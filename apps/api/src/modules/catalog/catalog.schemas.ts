@@ -20,7 +20,11 @@ const categoryFields = z.strictObject({
   shortName: text(60),
   tagline: text(255),
   description: text(2000),
-  coverId: mediaIdField,
+  /**
+   * Banner image of the category page and card; null = no banner. No default here: `.partial()` keeps
+   * defaults, so an update that leaves the banner out would otherwise remove it.
+   */
+  coverId: mediaIdField.nullable(),
   fabrics: textList(120, 30),
   finishes: textList(120, 30),
   moq: text(80),
@@ -31,6 +35,7 @@ const categoryFields = z.strictObject({
 });
 
 export const createCategorySchema = categoryFields.extend({
+  coverId: mediaIdField.nullable().default(null),
   status: contentStatus.default('DRAFT'),
   /** Gallery images in order (optional). */
   galleryIds: z.array(z.uuid()).max(20).default([]),
@@ -88,7 +93,8 @@ export const categorySummarySchema = z.object({
   shortName: z.string(),
   tagline: z.string(),
   description: z.string(),
-  cover: mediaViewSchema,
+  /** Banner image, or null when the category has none. */
+  cover: mediaViewSchema.nullable(),
   moq: z.string(),
   leadTime: z.string(),
   sizes: z.string(),

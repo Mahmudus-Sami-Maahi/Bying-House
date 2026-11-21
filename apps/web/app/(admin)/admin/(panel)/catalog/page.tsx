@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { DeleteButton } from "@/components/admin/delete-button";
 import { Forbidden } from "@/components/admin/forbidden";
 import { MoveButtons, StatusToggle } from "@/components/admin/row-actions";
 import { Badge, Card, Notice, PageHeader } from "@/components/admin/ui";
 import { button } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/admin/content-config";
 import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
-import { moveCategory, setCategoryStatus } from "@/lib/admin/site-actions";
+import { deleteCategory, moveCategory, setCategoryStatus } from "@/lib/admin/site-actions";
 import { api } from "@/lib/api/client";
 import { photo } from "@/lib/site";
 
@@ -49,6 +50,16 @@ async function Catalog({ searchParams }: Pick<PageProps<"/admin/catalog">, "sear
       )}
       {!result.ok ? (
         <Notice tone="danger">The catalog is not available right now ({result.error.code}).</Notice>
+      ) : categories.length === 0 ? (
+        <Card>
+          <p className="text-sm text-muted">
+            No categories yet.{" "}
+            <Link href="/admin/catalog/new" className="font-medium text-ink underline">
+              Add the first category
+            </Link>
+            .
+          </p>
+        </Card>
       ) : (
         <Card>
           <ol className="divide-y divide-line">
@@ -64,7 +75,7 @@ async function Catalog({ searchParams }: Pick<PageProps<"/admin/catalog">, "sear
                   <span className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
                     <Image src={photo(c.cover.url, 200)} alt="" fill sizes="48px" className="object-cover" />
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-40">
                     <Link href={`/admin/catalog/${c.id}`} className="block truncate font-medium hover:underline">
                       {c.name}
                     </Link>
@@ -81,6 +92,12 @@ async function Catalog({ searchParams }: Pick<PageProps<"/admin/catalog">, "sear
                   <Link href={`/admin/catalog/${c.id}`} className={button("outline", "sm", "!h-8 !px-3")}>
                     Edit<span className="sr-only"> {c.name}</span>
                   </Link>
+                  <DeleteButton
+                    action={deleteCategory.bind(null, c.id, c.slug)}
+                    confirm={`Delete the category "${c.name}" and its ${c.styleCount} ${c.styleCount === 1 ? "style" : "styles"}? Its images stay in the media library.`}
+                  >
+                    Delete<span className="sr-only"> {c.name}</span>
+                  </DeleteButton>
                 </li>
               );
             })}

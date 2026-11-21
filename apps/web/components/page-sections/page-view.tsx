@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/json-ld";
+import { SectionBoundary } from "@/components/section-boundary";
 import { getCategories, getManagingDirector, getPage, getSite, type PageSection } from "@/lib/content/loaders";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import {
@@ -130,9 +131,12 @@ function SectionSlot({ section, nextKey, pageTitle }: { section: PageSection; ne
   }
   return (
     <div id={section.key} className="scroll-mt-24">
-      <Suspense fallback={<div className={`${FALLBACK_HEIGHT[section.type] ?? "h-96"}`} aria-hidden="true" />}>
-        <Component id={section.key} data={section.data as Data} nextId={nextKey} pageTitle={pageTitle} />
-      </Suspense>
+      {/* One failing section is left out; the rest of the page still renders (Phase 11). */}
+      <SectionBoundary name={`section #${section.key} (${section.type})`}>
+        <Suspense fallback={<div className={`${FALLBACK_HEIGHT[section.type] ?? "h-96"}`} aria-hidden="true" />}>
+          <Component id={section.key} data={section.data as Data} nextId={nextKey} pageTitle={pageTitle} />
+        </Suspense>
+      </SectionBoundary>
     </div>
   );
 }

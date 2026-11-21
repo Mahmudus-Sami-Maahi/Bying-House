@@ -33,7 +33,8 @@ export function ParallaxImage({
   return (
     <div ref={ref} className={`relative overflow-hidden ${className}`}>
       <motion.div style={{ y }} className="absolute -inset-y-[10%] inset-x-0">
-        <Image src={photo(id, width)} alt={alt} fill sizes={sizes} preload={preload} className="object-cover" />
+        {/* A missing image (e.g. removed from the library) leaves the frame empty instead of a broken request. */}
+        {id ? <Image src={photo(id, width)} alt={alt} fill sizes={sizes} preload={preload} className="object-cover" /> : null}
       </motion.div>
     </div>
   );

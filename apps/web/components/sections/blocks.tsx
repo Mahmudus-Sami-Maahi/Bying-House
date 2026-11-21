@@ -80,7 +80,7 @@ export function FeatureGrid({
       {items.map(({ icon: Icon, title, body }, i) => (
         <StaggerItem
           as="li"
-          key={title}
+          key={`${i}-${title}`}
           className={`group relative p-8 transition-colors duration-500 lg:p-10 ${
             light ? "bg-night hover:bg-night-soft" : "bg-surface hover:bg-canvas"
           }`}
@@ -124,8 +124,8 @@ export function StatsBand({ stats, tone = "light" }: { stats: StatItem[]; tone?:
   const light = tone === "light";
   return (
     <Stagger as="ul" className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
-      {stats.map((s) => (
-        <StaggerItem as="li" key={s.label} className={`border-t pt-6 ${light ? "border-white/15" : "border-line"}`}>
+      {stats.map((s, i) => (
+        <StaggerItem as="li" key={`${i}-${s.label}`} className={`border-t pt-6 ${light ? "border-white/15" : "border-line"}`}>
           <p
             className={`font-display text-5xl font-medium tracking-tight tabular-nums sm:text-6xl ${
               light ? "text-white" : "text-ink"

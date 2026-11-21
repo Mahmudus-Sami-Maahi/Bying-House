@@ -799,3 +799,11 @@ Details and reasons: [10-inquiries.md §4](10-inquiries.md#4-choices-and-changes
 - Real 404 status codes for public pages and categories via `proxy.ts` (published list cached 60 s); the soft-404 decision is closed.
 - `npm run maintenance` runs all retention rules daily.
 - New API setting `SITE_URL` for links in e-mails.
+
+## 30. Amendments made during Phase 11
+
+Details and reasons: [11-resilience.md §4](11-resilience.md#4-choices-and-changes-from-the-phase-2-design-and-why).
+
+- Per-section error boundaries (Next.js `catchError`) around every CMS section and each piece of site chrome; `app/global-error.tsx` as the last resort.
+- Public reads keep a last good copy (memory + `API_SNAPSHOT_DIR` on disk) and serve it when the API is unreachable or answers 5xx; such answers are cached for about a minute only.
+- Database outages (Prisma connection codes / driver kinds) answer 503 `SERVICE_UNAVAILABLE` with `Retry-After: 30`.

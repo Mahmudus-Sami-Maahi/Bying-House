@@ -35,6 +35,7 @@ npm run typecheck
 | Page sections: type → component registry | `components/page-sections/page-view.tsx` |
 | Section editor (generated from the API's section types) | `components/admin/section-form.tsx`, `lib/admin/page-actions.ts` |
 | Revalidation webhook from the API | `app/api/revalidate/route.ts` |
+| Error handling: per-section boundaries, site-wide error page, last good copy of public data when the API is down (`API_SNAPSHOT_DIR`) | `components/section-boundary.tsx`, `app/global-error.tsx`, `lib/api/last-good.ts` |
 | Inquiry inbox and CSV export | `app/(admin)/admin/(panel)/inquiries/**`, `app/(admin)/admin/inquiries/export/route.ts` |
 | Media library, streamed upload, uploaded files | `app/(admin)/admin/(panel)/media/**`, `app/(admin)/admin/media/upload/route.ts`, `app/media/[...key]/route.ts` |
 | Optimistic redirects (`/admin/*` without a cookie → login); real 404s for unknown categories and unpublished pages | `proxy.ts` |

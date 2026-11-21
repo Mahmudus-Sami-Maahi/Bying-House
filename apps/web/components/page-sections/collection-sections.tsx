@@ -91,8 +91,8 @@ async function CertificationStrip() {
   const standards = await getStandards();
   return (
     <ul className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
-      {standards.map((s) => (
-        <li key={s.name} className="bg-surface px-6 py-7 text-center">
+      {standards.map((s, i) => (
+        <li key={`${i}-${s.name}`} className="bg-surface px-6 py-7 text-center">
           <p className="font-display text-2xl font-medium text-ink">{s.name}</p>
           <p className="mt-1 text-xs text-muted">{s.note}</p>
         </li>
@@ -109,10 +109,10 @@ export async function CertificationsSection({ id, data }: SectionProps) {
     <section className="container-page py-24 lg:py-32" aria-labelledby={headingId(id, data)}>
       <Heading id={id} data={data} />
       <Stagger as="ul" className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-4">
-        {standards.map((s) => (
+        {standards.map((s, i) => (
           <StaggerItem
             as="li"
-            key={s.name}
+            key={`${i}-${s.name}`}
             className="group rounded-2xl border border-line bg-surface p-6 transition-colors duration-500 hover:border-gold hover:bg-gold-soft"
           >
             <p className="font-display text-2xl font-medium text-ink">{s.name}</p>
@@ -130,8 +130,12 @@ export async function CategoryGridSection({ id, data }: SectionProps) {
   const bg = backgroundOf(data, "surface");
   const categories = (await getCategories()).slice(0, num(data, "limit") ?? undefined);
   const featured = str(data, "layout") === "featured";
-  // Featured: 10 cards with two double-width tiles fill a clean 3 × 4 grid on desktop.
-  const wide = (i: number) => featured && (i === 0 || i === 7);
+  // Featured mosaic, 4 columns: double-width tiles are added only where they
+  // complete the last row (10 cards → tiles 1 and 8 wide; 7 or 11 → tile 1
+  // wide). Any other count keeps every card single so no row has a gap.
+  const n = categories.length;
+  const wideTiles = n === 10 ? [0, 7] : (n + 1) % 4 === 0 ? [0] : [];
+  const wide = (i: number) => featured && wideTiles.includes(i);
   return (
     <section className={`${BACKGROUND[bg]} py-24 lg:py-32`} aria-labelledby={headingId(id, data)}>
       <div className="container-page">
@@ -278,7 +282,7 @@ export async function PillarsSection({ id, data }: SectionProps) {
         )}
         <ul className="container-page space-y-6">
           {pillars.map(({ icon: Icon, title, body, image: img }, i) => (
-            <Reveal as="li" key={title}>
+            <Reveal as="li" key={`${i}-${title}`}>
               <article className={`grid overflow-hidden rounded-[2rem] bg-surface shadow-card md:grid-cols-2 ${i % 2 ? "md:[&>*:first-child]:order-2" : ""}`}>
                 <div className="relative min-h-[18rem] bg-surface-muted md:min-h-[26rem]">
                   {img && <Image src={photo(img, 1400)} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />}
@@ -300,8 +304,8 @@ export async function PillarsSection({ id, data }: SectionProps) {
     <section className="container-page py-24 lg:py-36" aria-labelledby={headingId(id, data)}>
       <HeadingRow id={id} data={data} />
       <Stagger as="ul" className="mt-16 grid gap-6 md:grid-cols-3">
-        {pillars.map(({ icon: Icon, title, body, image: img }) => (
-          <StaggerItem as="li" key={title} className="group">
+        {pillars.map(({ icon: Icon, title, body, image: img }, i) => (
+          <StaggerItem as="li" key={`${i}-${title}`} className="group">
             <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] bg-surface-muted">
               {img && (
                 <Image
@@ -339,8 +343,8 @@ export async function StatsSection({ id, data }: SectionProps) {
           </div>
         )}
         <Stagger as="ul" className="container-page grid grid-cols-2 gap-10 lg:grid-cols-4">
-          {stats.map((c) => (
-            <StaggerItem as="li" key={c.label}>
+          {stats.map((c, i) => (
+            <StaggerItem as="li" key={`${i}-${c.label}`}>
               <p className="font-display text-5xl text-ink tabular-nums sm:text-6xl">
                 <Counter value={c.value} decimals={c.decimals} suffix={c.suffix} />
               </p>

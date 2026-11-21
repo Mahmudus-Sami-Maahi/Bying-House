@@ -86,8 +86,8 @@ async function CategoryContent({ params }: Pick<PageProps<"/products/[slug]">, "
       <section className="container-page py-24 lg:py-32" aria-labelledby="styles-heading">
         <SectionHeading id="styles-heading" kicker="Signature styles" title={c.tagline} />
         <Stagger as="ul" className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {c.styles.map((s) => (
-            <StaggerItem as="li" key={s.name} className="group">
+          {c.styles.map((s, i) => (
+            <StaggerItem as="li" key={`${i}-${s.name}`} className="group">
               <div className="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-surface-muted">
                 <Image
                   src={photo(s.image, 900)}

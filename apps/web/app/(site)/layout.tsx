@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Geist } from "next/font/google";
 import { Suspense } from "react";
+import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Footer, Header, OrganizationJsonLd, WhatsApp } from "@/components/layout/site-chrome";
 import { IntroLoader, introScript } from "@/components/motion/intro-loader";
 import { MotionProvider } from "@/components/motion/reveal";
+import { SectionBoundary } from "@/components/section-boundary";
+import { button } from "@/components/ui";
 import { site } from "@/lib/site";
 import "../globals.css";
 
@@ -76,24 +79,33 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Suspense>
-          <OrganizationJsonLd />
-        </Suspense>
+        <SectionBoundary name="organization data">
+          <Suspense>
+            <OrganizationJsonLd />
+          </Suspense>
+        </SectionBoundary>
         <IntroLoader />
         <MotionProvider>
           {/* Header, footer and WhatsApp link come from the CMS at request time (design D14). */}
-          <Suspense fallback={<HeaderPlaceholder />}>
-            <Header />
-          </Suspense>
+          {/* Each piece of chrome has its own error boundary (Phase 11): if the menu cannot load, a simple header is shown. */}
+          <SectionBoundary name="header" fallback={<HeaderFallback />}>
+            <Suspense fallback={<HeaderPlaceholder />}>
+              <Header />
+            </Suspense>
+          </SectionBoundary>
           <main id="main" className="flex-1">
             {children}
           </main>
-          <Suspense fallback={<footer className="min-h-[36rem] bg-night" aria-hidden="true" />}>
-            <Footer />
-          </Suspense>
-          <Suspense>
-            <WhatsApp />
-          </Suspense>
+          <SectionBoundary name="footer" fallback={<FooterFallback />}>
+            <Suspense fallback={<footer className="min-h-[36rem] bg-night" aria-hidden="true" />}>
+              <Footer />
+            </Suspense>
+          </SectionBoundary>
+          <SectionBoundary name="WhatsApp button">
+            <Suspense>
+              <WhatsApp />
+            </Suspense>
+          </SectionBoundary>
         </MotionProvider>
       </body>
     </html>
@@ -108,5 +120,34 @@ function HeaderPlaceholder() {
         <Logo tone="light" />
       </div>
     </header>
+  );
+}
+
+/** Shown only if the real header fails: the logo and a way to reach the team. */
+function HeaderFallback() {
+  return (
+    <header className="fixed inset-x-0 top-0 z-50">
+      <div className="container-page flex h-20 items-center justify-between">
+        {/* The logo links to the home page itself. */}
+        <Logo tone="light" />
+        <Link href="/contact" className={button("light", "sm")}>
+          Contact us
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+/** Shown only if the real footer fails. */
+function FooterFallback() {
+  return (
+    <footer className="bg-night py-12 text-sm text-white/60">
+      <div className="container-page flex flex-wrap justify-between gap-4">
+        <span>© {site.name}</span>
+        <Link href="/contact" className="text-white hover:underline">
+          Contact us
+        </Link>
+      </div>
+    </footer>
   );
 }

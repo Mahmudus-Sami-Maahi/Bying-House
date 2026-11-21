@@ -37,6 +37,13 @@ describe('API foundation (e2e)', () => {
       expect(res.body.error.database.status).toBe('down');
     });
 
+    it('answers content requests with 503 and Retry-After (not 500) while the database is down', async () => {
+      const res = await request(app.getHttpServer()).get('/api/v1/public/services').expect(503);
+      expect(res.body.error.code).toBe('SERVICE_UNAVAILABLE');
+      expect(res.headers['retry-after']).toBe('30');
+      expect(JSON.stringify(res.body)).not.toMatch(/ECONNREFUSED|prisma|127\.0\.0\.1|P1001/i);
+    });
+
     it('does not reveal driver error details in the readiness response', async () => {
       const res = await request(app.getHttpServer()).get('/api/health/ready').expect(503);
       const text = JSON.stringify(res.body);

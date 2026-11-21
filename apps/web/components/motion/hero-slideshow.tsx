@@ -17,16 +17,20 @@ export function HeroSlideshow({ slides, interval = 6000 }: { slides: Slide[]; in
   const reduce = useReducedMotion();
 
   useEffect(() => {
-    if (paused || reduce) return;
+    if (paused || reduce || slides.length < 2) return;
     const t = setInterval(() => setIndex((i) => (i + 1) % slides.length), interval);
     return () => clearInterval(t);
   }, [paused, reduce, interval, slides.length]);
+
+  // An empty list shows the dark background only; a shrunken one never points past its end.
+  const slide = slides[index % Math.max(slides.length, 1)];
+  if (!slide) return <div className="absolute inset-0 -z-10 bg-night" />;
 
   return (
     <div className="absolute inset-0 -z-10 overflow-hidden bg-night">
       <AnimatePresence initial={false}>
         <motion.div
-          key={slides[index].id}
+          key={slide.id}
           className="absolute inset-0"
           initial={{ opacity: 0, scale: 1.12 }}
           animate={{ opacity: 1, scale: 1.02 }}
@@ -34,7 +38,7 @@ export function HeroSlideshow({ slides, interval = 6000 }: { slides: Slide[]; in
           transition={{ opacity: { duration: 1.6 }, scale: { duration: interval / 1000 + 1.6, ease: "linear" } }}
         >
           <Image
-            src={photo(slides[index].id, 2400)}
+            src={photo(slide.id, 2400)}
             alt=""
             fill
             preload={index === 0}

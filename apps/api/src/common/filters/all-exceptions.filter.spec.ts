@@ -6,7 +6,8 @@ import { AllExceptionsFilter } from './all-exceptions.filter.js';
 
 function setup() {
   const reply = vi.fn();
-  const filter = new AllExceptionsFilter({ httpAdapter: { reply } } as unknown as HttpAdapterHost);
+  const setHeader = vi.fn();
+  const filter = new AllExceptionsFilter({ httpAdapter: { reply, setHeader } } as unknown as HttpAdapterHost);
   const host = { switchToHttp: () => ({ getResponse: () => ({}) }) } as unknown as ArgumentsHost;
   const run = (exception: unknown) =>
     requestContext.run({ requestId: 'req-test-0001' }, () => filter.catch(exception, host));
@@ -14,7 +15,7 @@ function setup() {
     const [, body, status] = reply.mock.calls.at(-1) as [unknown, any, number];
     return { body, status };
   };
-  return { run, lastReply };
+  return { run, lastReply, setHeader };
 }
 
 describe('AllExceptionsFilter', () => {
@@ -82,6 +83,25 @@ describe('AllExceptionsFilter', () => {
     run(Object.assign(new Error('cannot reach db'), { name: 'PrismaClientInitializationError' }));
     expect(lastReply().status).toBe(503);
     expect(lastReply().body.error.code).toBe('SERVICE_UNAVAILABLE');
+  });
+
+  it.each([
+    ['P1001', undefined],
+    ['P2024', undefined],
+    ['P2010', 'ConnectionClosed'],
+  ])('maps a lost database connection (%s, %s) to 503 with Retry-After', (code, kind) => {
+    const { run, lastReply, setHeader } = setup();
+    run(
+      Object.assign(new Error("Can't reach database server"), {
+        name: 'PrismaClientKnownRequestError',
+        code,
+        meta: kind ? { driverAdapterError: { cause: { kind } } } : {},
+      }),
+    );
+    expect(lastReply().status).toBe(503);
+    expect(lastReply().body.error.code).toBe('SERVICE_UNAVAILABLE');
+    expect(lastReply().body.error.message).not.toContain('database'); // no internals
+    expect(setHeader).toHaveBeenCalledWith(expect.anything(), 'Retry-After', '30');
   });
 
   it.each([

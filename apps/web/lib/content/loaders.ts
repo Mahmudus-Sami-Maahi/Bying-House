@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ApiError, publicGet } from "@/lib/api/client";
+import { ApiError, type Fetched, publicGetResilient } from "@/lib/api/client";
 import { iconFor } from "@/lib/icons";
 
 /*
@@ -12,6 +12,8 @@ import { iconFor } from "@/lib/icons";
  * - Each `cached*` function is a "use cache" scope tagged with the same names
  *   the API sends in its revalidation webhooks, so an admin edit refreshes
  *   exactly the pages that show it. `cacheLife("hours")` is only a safety net.
+ * - If the API is down, the last good copy of an answer is used (Phase 11),
+ *   and cached for about a minute only, so fresh content returns quickly.
  * - Each exported `get*` first awaits `connection()`: the API is called at
  *   request time, never during `next build`, so the web image builds without
  *   a running API. Callers must therefore sit inside a <Suspense> boundary.
@@ -21,13 +23,22 @@ import { iconFor } from "@/lib/icons";
 
 type Item = { icon: LucideIcon; title: string; body: string };
 
+/** Short lifetime for a fallback copy: retry the API soon (Phase 11). */
+const FALLBACK_LIFE = { stale: 30, revalidate: 30, expire: 120 };
+
+/** Sets the cache lifetime for this answer (one call per cached function run) and returns its data. */
+function settle<T>(result: Fetched<T>): T {
+  if (result.stale) cacheLife(FALLBACK_LIFE);
+  else cacheLife("hours");
+  return result.data;
+}
+
 // ---------------------------------------------------------------- site
 
 async function cachedSite() {
   "use cache";
   cacheTag("settings", "navigation");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/site");
+  return settle(await publicGetResilient("/api/v1/public/site"));
 }
 
 export type SiteData = Awaited<ReturnType<typeof cachedSite>>;
@@ -48,8 +59,7 @@ export function whatsappLink(settings: Pick<SiteSettings, "whatsappNumber">, tex
 async function cachedCategories() {
   "use cache";
   cacheTag("catalog");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/catalog/categories");
+  return settle(await publicGetResilient("/api/v1/public/catalog/categories"));
 }
 
 export interface CategoryCardData {
@@ -84,12 +94,14 @@ export async function getCategories(): Promise<CategoryCardData[]> {
 async function cachedCategory(slug: string) {
   "use cache";
   cacheTag("catalog", `category:${slug}`);
-  cacheLife("hours");
   try {
-    return await publicGet("/api/v1/public/catalog/categories/{slug}", { params: { slug } });
+    return settle(await publicGetResilient("/api/v1/public/catalog/categories/{slug}", { params: { slug } }));
   } catch (error) {
     // "Not found" is a stable answer worth caching (until the catalog changes).
-    if (error instanceof ApiError && error.status === 404) return null;
+    if (error instanceof ApiError && error.status === 404) {
+      cacheLife("hours");
+      return null;
+    }
     throw error;
   }
 }
@@ -115,8 +127,7 @@ export type CategoryPageData = Awaited<ReturnType<typeof getCategory>>;
 async function cachedStyles() {
   "use cache";
   cacheTag("catalog");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/catalog/styles");
+  return settle(await publicGetResilient("/api/v1/public/catalog/styles"));
 }
 
 /** Styles for the collections explorer. */
@@ -137,8 +148,7 @@ export async function getAllStyles() {
 async function cachedServices() {
   "use cache";
   cacheTag("services");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/services");
+  return settle(await publicGetResilient("/api/v1/public/services"));
 }
 
 export async function getServices(): Promise<(Item & { slug: string; points: string[] })[]> {
@@ -149,8 +159,7 @@ export async function getServices(): Promise<(Item & { slug: string; points: str
 async function cachedTestimonials() {
   "use cache";
   cacheTag("testimonials");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/testimonials");
+  return settle(await publicGetResilient("/api/v1/public/testimonials"));
 }
 
 export async function getTestimonials() {
@@ -161,8 +170,7 @@ export async function getTestimonials() {
 async function cachedStats(group: "HEADLINE" | "CAPACITY") {
   "use cache";
   cacheTag("stats");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/stats", { query: { group } });
+  return settle(await publicGetResilient("/api/v1/public/stats", { query: { group } }));
 }
 
 export async function getStats(group: "HEADLINE" | "CAPACITY") {
@@ -180,8 +188,7 @@ export async function getStats(group: "HEADLINE" | "CAPACITY") {
 async function cachedCertifications() {
   "use cache";
   cacheTag("certifications");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/certifications");
+  return settle(await publicGetResilient("/api/v1/public/certifications"));
 }
 
 export async function getStandards() {
@@ -192,8 +199,7 @@ export async function getStandards() {
 async function cachedMarkets() {
   "use cache";
   cacheTag("markets");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/markets");
+  return settle(await publicGetResilient("/api/v1/public/markets"));
 }
 
 export async function getMarkets(): Promise<string[]> {
@@ -204,8 +210,7 @@ export async function getMarkets(): Promise<string[]> {
 async function cachedProcessSteps() {
   "use cache";
   cacheTag("process-steps");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/process-steps");
+  return settle(await publicGetResilient("/api/v1/public/process-steps"));
 }
 
 /** "How we work" steps; the number shown is the position (01, 02…). */
@@ -217,8 +222,7 @@ export async function getProcess() {
 async function cachedQualitySteps() {
   "use cache";
   cacheTag("quality-steps");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/quality-steps");
+  return settle(await publicGetResilient("/api/v1/public/quality-steps"));
 }
 
 export async function getQualitySteps() {
@@ -229,8 +233,7 @@ export async function getQualitySteps() {
 async function cachedCapabilities() {
   "use cache";
   cacheTag("capabilities");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/capabilities");
+  return settle(await publicGetResilient("/api/v1/public/capabilities"));
 }
 
 export async function getCapabilities(): Promise<Item[]> {
@@ -241,8 +244,7 @@ export async function getCapabilities(): Promise<Item[]> {
 async function cachedPillars() {
   "use cache";
   cacheTag("sustainability-pillars");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/sustainability-pillars");
+  return settle(await publicGetResilient("/api/v1/public/sustainability-pillars"));
 }
 
 export async function getSustainability(): Promise<(Item & { image: string })[]> {
@@ -253,8 +255,7 @@ export async function getSustainability(): Promise<(Item & { image: string })[]>
 async function cachedValues() {
   "use cache";
   cacheTag("values");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/values");
+  return settle(await publicGetResilient("/api/v1/public/values"));
 }
 
 export async function getValues(): Promise<Item[]> {
@@ -265,8 +266,7 @@ export async function getValues(): Promise<Item[]> {
 async function cachedFeaturedTeam() {
   "use cache";
   cacheTag("team");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/team", { query: { featured: "true" } });
+  return settle(await publicGetResilient("/api/v1/public/team", { query: { featured: "true" } }));
 }
 
 /** The Managing Director (first featured team member), or null. */
@@ -282,12 +282,14 @@ export async function getManagingDirector() {
 async function cachedPage(slug: string) {
   "use cache";
   cacheTag(`page:${slug}`, "pages");
-  cacheLife("hours");
   try {
-    return await publicGet("/api/v1/public/pages/{slug}", { params: { slug } });
+    return settle(await publicGetResilient("/api/v1/public/pages/{slug}", { params: { slug } }));
   } catch (error) {
     // An unpublished page is a stable answer worth caching (until the page changes).
-    if (error instanceof ApiError && error.status === 404) return null;
+    if (error instanceof ApiError && error.status === 404) {
+      cacheLife("hours");
+      return null;
+    }
     throw error;
   }
 }
@@ -312,8 +314,7 @@ export async function findPage(slug: string): Promise<PageData | null> {
 async function cachedPageList() {
   "use cache";
   cacheTag("sitemap");
-  cacheLife("hours");
-  return publicGet("/api/v1/public/pages");
+  return settle(await publicGetResilient("/api/v1/public/pages"));
 }
 
 /** Published pages for the sitemap. */

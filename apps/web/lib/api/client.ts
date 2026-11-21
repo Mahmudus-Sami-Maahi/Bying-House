@@ -5,6 +5,7 @@ import { serverEnv } from "@/lib/env";
 
 /** Route handler that clears a rejected cookie and shows the sign-in page (app/(admin)/admin/session-expired). */
 export const SESSION_EXPIRED_PATH = "/admin/session-expired";
+import { recallGood, rememberGood } from "./last-good";
 import type { paths } from "./schema";
 
 /*
@@ -83,16 +84,51 @@ export async function publicGet<P extends PublicPaths>(
     if (value !== undefined && value !== "") search.set(key, String(value));
   }
   const qs = search.toString();
-  const response = await fetch(`${serverEnv().apiInternalUrl}${url}${qs ? `?${qs}` : ""}`, {
-    headers: { accept: "application/json" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${serverEnv().apiInternalUrl}${url}${qs ? `?${qs}` : ""}`, {
+      headers: { accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (cause) {
+    throw new ApiError(503, { code: "API_UNREACHABLE", message: `Public API ${path} unreachable: ${String(cause)}` });
+  }
   const body = (await response.json().catch(() => undefined)) as { data?: unknown; error?: ApiErrorBody } | undefined;
   if (!response.ok) {
     throw new ApiError(response.status, body?.error ?? { code: "API_ERROR", message: `Public API ${path} answered ${response.status}` });
   }
   return body?.data as Unwrap<SuccessBody<Op<P, "get">>>;
+}
+
+/** A public read, and whether it came from the last good copy because the API failed. */
+export interface Fetched<T> {
+  data: T;
+  stale: boolean;
+}
+
+/**
+ * publicGet with a safety net (Phase 11): a successful answer is remembered;
+ * when the API is down or answers with a server error, the last good answer
+ * is returned instead (marked stale), so the website keeps showing content.
+ * "Not found" and other 4xx answers are real answers and are never replaced.
+ */
+export async function publicGetResilient<P extends PublicPaths>(
+  path: P,
+  options: { params?: PathParams<Op<P, "get">>; query?: QueryParams<Op<P, "get">> } = {},
+): Promise<Fetched<Unwrap<SuccessBody<Op<P, "get">>>>> {
+  const key = `${path}|${JSON.stringify(options.params ?? {})}|${JSON.stringify(options.query ?? {})}`;
+  try {
+    const data = await publicGet(path, options);
+    await rememberGood(key, data);
+    return { data, stale: false };
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status < 500) throw error;
+    const copy = await recallGood(key);
+    if (!copy) throw error;
+    console.warn("[api] API unavailable; serving the last good copy", { path, savedAt: copy.savedAt, code: error.body.code });
+    return { data: copy.data as Unwrap<SuccessBody<Op<P, "get">>>, stale: true };
+  }
 }
 
 interface CallOptions<O> {

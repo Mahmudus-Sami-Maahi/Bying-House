@@ -61,6 +61,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ...(requestId ? { requestId } : {}),
       },
     };
+    // A temporary outage: tell clients (and the website) when it is worth trying again.
+    if (normalized.status === 503) httpAdapter.setHeader(response, 'Retry-After', '30');
     httpAdapter.reply(response, body, normalized.status);
   }
 }
@@ -122,12 +124,32 @@ function bodyParserStatus(exception: unknown): number | undefined {
   return isParserError && typeof status === 'number' ? status : undefined;
 }
 
+/**
+ * Prisma codes and driver-adapter error kinds that mean "the database cannot
+ * be reached right now": P1001 unreachable, P1002 timeout, P1008 operation
+ * timeout, P1017 connection closed, P2024 connection-pool timeout.
+ */
+const DB_UNAVAILABLE_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2024']);
+const DB_UNAVAILABLE_KINDS = new Set([
+  'DatabaseNotReachable',
+  'ConnectionClosed',
+  'SocketTimeout',
+  'TooManyConnections',
+  'DatabaseDoesNotExist',
+]);
+
 /** Maps Prisma errors by their documented codes, without importing generated types. */
 function prismaError(exception: unknown): NormalizedError | undefined {
   if (!(exception instanceof Error)) return undefined;
 
   if (exception.name === 'PrismaClientKnownRequestError') {
     const code = (exception as Error & { code?: string }).code;
+    const kind = (exception as Error & { meta?: { driverAdapterError?: { cause?: { kind?: string } } } }).meta?.driverAdapterError
+      ?.cause?.kind;
+    // The database is down or overloaded (Phase 11): a temporary condition, not a bug.
+    if ((code && DB_UNAVAILABLE_CODES.has(code)) || (kind && DB_UNAVAILABLE_KINDS.has(kind))) {
+      return { status: 503, code: 'SERVICE_UNAVAILABLE', message: 'The service is temporarily unavailable. Please try again shortly.' };
+    }
     switch (code) {
       case 'P2002':
         return { status: 409, code: 'DUPLICATE', message: 'A record with the same unique value already exists.' };

@@ -22,6 +22,7 @@ export function TestimonialCarousel({ items }: { items: Testimonial[] }) {
 
   useEffect(() => {
     if (hover) return;
+    if (items.length < 2) return;
     const t = setInterval(() => {
       setDir(1);
       setIndex((i) => (i + 1) % items.length);
@@ -29,7 +30,9 @@ export function TestimonialCarousel({ items }: { items: Testimonial[] }) {
     return () => clearInterval(t);
   }, [hover, items.length]);
 
-  const t = items[index];
+  // The list can shrink between renders (an item unpublished): never point past its end.
+  const t = items[index % Math.max(items.length, 1)];
+  if (!t) return null;
 
   return (
     <div

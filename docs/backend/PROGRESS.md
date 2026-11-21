@@ -8,8 +8,8 @@ One phase at a time. Each phase starts only after explicit approval.
 | 2 | Backend architecture & technical design | ✅ Approved 2026-11-17 (recommended options) | [02-architecture.md](02-architecture.md), [02b-cicd-design.md](02b-cicd-design.md) |
 | 3 | Production-grade backend foundation | ✅ Approved 2026-11-18 | [03-foundation.md](03-foundation.md) |
 | 4 | Database architecture & implementation | ✅ Approved 2026-11-18 | [04-database.md](04-database.md) |
-| 5 | Authentication & authorization | ✅ Delivered 2026-11-18 — awaiting approval; verified on the local PostgreSQL 17.5 stand-in, PostgreSQL 18 run pending (CI blocked by GitHub billing lock) | [05-auth.md](05-auth.md) |
-| 6 | Independent admin panel | ⏳ Not started | — |
+| 5 | Authentication & authorization | ✅ Approved 2026-11-21 | [05-auth.md](05-auth.md) |
+| 6 | Independent admin panel | ✅ Delivered 2026-11-21 — awaiting approval; all screens verified in a browser against the API | [06-admin-panel.md](06-admin-panel.md) |
 | 7 | Dynamic content management | ⏳ Not started | — |
 | 8 | Design flexibility & modular content | ⏳ Not started | — |
 | 9 | Media & file management | ⏳ Not started | — |
@@ -42,6 +42,11 @@ This supersedes the "backend inside Next.js" suggestion in [01-frontend-audit.md
 - Soft-404 handling for unknown slugs (Phase 10; see [03-foundation.md §3](03-foundation.md#3-build-independence-spike-phase-2-decision-d14--result)).
 
 ## Carry-forward items
+
+From Phase 6:
+- Run the API and e2e tests with `DATABASE_POOL_MAX=1` when using the `npx prisma dev` stand-in (single-session PGlite); not needed on real PostgreSQL.
+- Phase 8: replace the browser confirm dialog on "Delete user" with a styled one.
+- Phase 14: web runtime needs `API_INTERNAL_URL` and `INTERNAL_API_KEY`.
 
 From Phase 5:
 - GitHub Actions is blocked by an account billing lock ("account is locked due to a billing issue"); the repo was made public on 2026-11-18 but that does not lift the lock. CI has never run.

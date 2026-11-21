@@ -8,7 +8,7 @@ import { IntroLoader, introScript } from "@/components/motion/intro-loader";
 import { MotionProvider } from "@/components/motion/reveal";
 import { organizationJsonLd } from "@/lib/seo";
 import { site } from "@/lib/site";
-import "./globals.css";
+import "../globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

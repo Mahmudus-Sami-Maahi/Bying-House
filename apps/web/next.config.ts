@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   experimental: {
     agentFeedback: true,
+    // One 404 document for URLs outside both root layouts ((site) and (admin)).
+    globalNotFound: true,
   },
   cacheComponents: true,
   partialPrefetching: true,

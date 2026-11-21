@@ -52,6 +52,8 @@ npm run db:migrate:deploy
 npm run db:import-content   # also creates the reference data
 ```
 
+`DATABASE_POOL_MAX` caps this process's PostgreSQL connections (driver default 10). **Without Docker**, `npx prisma dev` gives a local stand-in database (PGlite, single session): run the API and the e2e tests with `DATABASE_POOL_MAX=1` against it, because that stand-in corrupts results when a transaction on one connection overlaps queries on another. Real PostgreSQL does not need this.
+
 Migration rules: never edit a migration that has been applied anywhere; keep changes backward-compatible (expand, migrate, contract); hand-written SQL (CHECK constraints, `NULLS NOT DISTINCT`) goes into the migration file and is listed in `04-database.md`.
 
 ## Endpoints so far

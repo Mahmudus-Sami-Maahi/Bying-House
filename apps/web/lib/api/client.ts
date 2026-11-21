@@ -1,0 +1,180 @@
+import "server-only";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { serverEnv } from "@/lib/env";
+
+/** Route handler that clears a rejected cookie and shows the sign-in page (app/(admin)/admin/session-expired). */
+export const SESSION_EXPIRED_PATH = "/admin/session-expired";
+import type { paths } from "./schema";
+
+/*
+ * Typed, server-only client for the MetaMax API (design D7, D9).
+ * Types come from lib/api/schema.d.ts, generated from apps/api/openapi.json
+ * (`npm run api:types`); CI fails when the two drift apart.
+ *
+ * Every call:
+ * - runs on the Next.js server (never in the browser),
+ * - carries a request ID (the API echoes it; both logs can be matched),
+ * - forwards the visitor's IP and browser together with the internal key, so the
+ *   API can rate-limit per visitor and record it on sessions and audit entries.
+ */
+
+type Paths = keyof paths;
+type Method = "get" | "post" | "put" | "patch" | "delete";
+type Op<P extends Paths, M extends Method> = M extends keyof paths[P] ? paths[P][M] : never;
+
+type JsonBody<O> = O extends { requestBody: { content: { "application/json": infer B } } } ? B : never;
+type PathParams<O> = O extends { parameters: { path: infer PP } } ? (PP extends object ? PP : never) : never;
+type QueryParams<O> = O extends { parameters: { query?: infer Q } } ? (Q extends object ? Q : never) : never;
+type SuccessBody<O> = O extends { responses: infer R }
+  ? {
+      [S in keyof R]: S extends 200 | 201 ? (R[S] extends { content: { "application/json": infer B } } ? B : never) : never;
+    }[keyof R]
+  : never;
+/** `{ data: T }` → `T`, `{ data: T[], meta }` → unchanged. */
+type Unwrap<B> = B extends { data: infer D; meta: infer M } ? { items: D; meta: M } : B extends { data: infer D } ? D : B;
+
+export interface ApiErrorBody {
+  code: string;
+  message: string;
+  details?: { path?: string; message: string }[];
+  requestId?: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: ApiErrorBody,
+  ) {
+    super(body.message);
+    this.name = "ApiError";
+  }
+  get code() {
+    return this.body.code;
+  }
+  /** Field errors from a 422 as `{ field: message }`, for forms. */
+  get fieldErrors(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const d of this.body.details ?? []) if (d.path && !out[d.path]) out[d.path] = d.message;
+    return out;
+  }
+}
+
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
+
+interface CallOptions<O> {
+  token?: string;
+  body?: JsonBody<O>;
+  params?: PathParams<O>;
+  query?: QueryParams<O>;
+  /**
+   * By default a 401 for a request that carried a token means the session has
+   * ended, and the caller is redirected to the sign-in flow (cookie cleared).
+   * Set this to handle the 401 yourself instead.
+   */
+  allowUnauthenticated?: boolean;
+}
+
+type OptionsFor<O> = Pick<CallOptions<O>, "token" | "allowUnauthenticated"> &
+  ([JsonBody<O>] extends [never] ? { body?: never } : { body: JsonBody<O> }) &
+  ([PathParams<O>] extends [never] ? { params?: never } : { params: PathParams<O> }) &
+  ([QueryParams<O>] extends [never] ? { query?: never } : { query?: QueryParams<O> });
+
+/**
+ * Calls one API operation and returns `{ ok, data }` or `{ ok: false, error }`.
+ * Network failures and non-JSON answers become a 503-style ApiError, so callers
+ * never need try/catch for the API being down.
+ */
+export async function api<P extends Paths, M extends Method & keyof paths[P]>(
+  method: M,
+  path: P,
+  options: OptionsFor<Op<P, M>>,
+): Promise<ApiResult<Unwrap<SuccessBody<Op<P, M>>>>> {
+  const env = serverEnv();
+  const { token, body, params, query, allowUnauthenticated } = options as CallOptions<Op<P, M>>;
+
+  let url = String(path);
+  for (const [key, value] of Object.entries((params ?? {}) as Record<string, string>)) {
+    url = url.replace(`{${key}}`, encodeURIComponent(value));
+  }
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries((query ?? {}) as Record<string, unknown>)) {
+    if (value !== undefined && value !== "") search.set(key, String(value));
+  }
+  const qs = search.toString();
+
+  // No request ID is generated here: random values are not allowed while Next.js
+  // prerenders (Cache Components). The API creates one and echoes it in
+  // X-Request-Id; it is logged below so both sides' logs can be matched.
+  const requestHeaders: Record<string, string> = {
+    accept: "application/json",
+    ...(await forwardedClientHeaders(env.internalApiKey)),
+  };
+  if (token) requestHeaders.authorization = `Bearer ${token}`;
+  if (body !== undefined) requestHeaders["content-type"] = "application/json";
+
+  let response: Response;
+  try {
+    response = await fetch(`${env.apiInternalUrl}${url}${qs ? `?${qs}` : ""}`, {
+      method: method.toUpperCase(),
+      headers: requestHeaders,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (cause) {
+    // An AbortError also happens when Next.js cancels a speculative (prerender) render; that is not an outage.
+    if (!(cause instanceof Error && cause.name === "AbortError")) console.error("[api] unreachable", { path, cause: String(cause) });
+    return { ok: false, error: new ApiError(503, { code: "API_UNREACHABLE", message: "The service is temporarily unavailable." }) };
+  }
+  const requestId = response.headers.get("x-request-id") ?? undefined;
+
+  if (response.status === 204) return { ok: true, data: undefined as Unwrap<SuccessBody<Op<P, M>>> };
+
+  const text = await response.text();
+  let json: unknown;
+  try {
+    json = text ? JSON.parse(text) : undefined;
+  } catch {
+    json = undefined;
+  }
+
+  if (!response.ok) {
+    const error: ApiErrorBody = {
+      requestId,
+      ...((json as { error?: ApiErrorBody } | undefined)?.error ?? {
+        code: "API_ERROR",
+        message: "The service returned an unexpected answer.",
+      }),
+    };
+    if (response.status >= 500) console.error("[api] server error", { path, status: response.status, requestId: error.requestId });
+    // The session cookie is no longer accepted (expired, revoked, account disabled):
+    // leave the page and clear the cookie, rather than rendering half a screen.
+    if (response.status === 401 && token && !allowUnauthenticated) redirect(SESSION_EXPIRED_PATH);
+    return { ok: false, error: new ApiError(response.status, error) };
+  }
+
+  const envelope = json as { data?: unknown; meta?: unknown } | undefined;
+  const data = envelope && "meta" in envelope ? { items: envelope.data, meta: envelope.meta } : envelope?.data;
+  return { ok: true, data: data as Unwrap<SuccessBody<Op<P, M>>> };
+}
+
+/** Headers the API trusts only together with the internal key (design §8.2). */
+async function forwardedClientHeaders(internalApiKey: string): Promise<Record<string, string>> {
+  const h = await headers();
+  if (!internalApiKey) return {};
+  const out: Record<string, string> = { "x-internal-key": internalApiKey };
+  const ip = clientIpFrom(h);
+  if (ip) out["x-client-ip"] = ip;
+  const ua = h.get("user-agent");
+  if (ua) out["x-client-user-agent"] = ua.slice(0, 512);
+  return out;
+}
+
+/** Nginx sets X-Real-IP; X-Forwarded-For's first entry is the client when exactly one proxy adds to it. */
+function clientIpFrom(h: Headers): string | undefined {
+  const real = h.get("x-real-ip")?.trim();
+  if (real) return real;
+  const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || undefined;
+}

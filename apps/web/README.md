@@ -14,6 +14,27 @@ npm run lint
 
 Set `NEXT_PUBLIC_SITE_URL` (e.g. `https://www.metamaxfashions.com`) in production so canonical URLs, the sitemap and structured data use the live domain.
 
+## Admin panel (`/admin`)
+
+The admin panel lives in the same Next.js app under the `(admin)` route group, with its own root layout. It never talks to the database: every read and write goes to the API (`apps/api`) from the server (Server Components and Server Actions), using a typed client generated from the API's OpenAPI document.
+
+```bash
+cp .env.example .env.local      # API_INTERNAL_URL, INTERNAL_API_KEY (same value as apps/api/.env)
+npm run api:types               # regenerate lib/api/schema.d.ts after the API's openapi.json changes (CI checks it)
+npm run typecheck
+```
+
+| Piece | Where |
+| --- | --- |
+| Typed API client, forwarded visitor IP / user agent | `lib/api/client.ts` |
+| Session cookie, `requireAdmin()`, permission helpers | `lib/admin/session.ts` |
+| Server Actions (sign-in, sign-out, password, users) | `lib/admin/actions.ts` |
+| Optimistic redirects (`/admin/*` without a cookie → login) | `proxy.ts` |
+| Screens: login, dashboard, my account, admin users | `app/(admin)/admin/**` |
+| Shared admin UI | `components/admin/**` |
+
+Sign-in needs an admin account; create the first one with `npm run admin:create` in `apps/api`. The session cookie is `__Host-mmf_admin` on HTTPS and `mmf_admin` on plain `http://localhost`.
+
 ## Where to edit content
 
 | What | File |
@@ -35,8 +56,11 @@ Set `NEXT_PUBLIC_SITE_URL` (e.g. `https://www.metamaxfashions.com`) in productio
 ## Structure
 
 ```
-app/                 routes (home, about, managing-director, services, products/[slug],
+app/(site)/          public routes (home, about, managing-director, services, products/[slug],
                      custom-design, manufacturing, sustainability, partnerships, contact)
+app/(admin)/admin/   admin panel (login, dashboard, profile, users) with its own root layout
+app/global-not-found.tsx  404 for URLs outside both groups
+components/admin/    admin shell, forms and UI primitives
 components/motion/   reveal, animated headings, parallax, counters, slideshow, carousel, intro
 components/sections/ page hero and shared section blocks
 components/forms/    inquiry form + accessible field helpers

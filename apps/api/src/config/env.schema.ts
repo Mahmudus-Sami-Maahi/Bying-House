@@ -36,6 +36,9 @@ export const envFields = z.object({
       message: 'must be a postgresql:// connection string',
     }),
 
+  /** Max PostgreSQL connections for this process (pg Pool `max`; driver default 10). */
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).optional(),
+
   CORS_ORIGINS: commaSeparatedOrigins,
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   REQUEST_BODY_LIMIT: z

@@ -746,3 +746,13 @@ Details and reasons: [05-auth.md §3](05-auth.md#3-choices-and-changes-from-the-
 - One global `AccessGuard` replaces `SessionAuthGuard` + `PermissionsGuard`; routes must declare `@Public()`, `@Authenticated()` or `@RequirePermissions()`, otherwise 403.
 - Services query Prisma directly (no repository layer for now).
 - Next.js also forwards the browser user agent (`X-Client-User-Agent`), trusted only with `X-Internal-Key`.
+
+## 25. Amendments made during Phase 6
+
+Details and reasons: [06-admin-panel.md §4](06-admin-panel.md#4-choices-and-changes-from-the-phase-2-design-and-why).
+
+- Admin session reads use `use cache: private` (`requireAdmin()`); a rejected cookie is cleared by the `/admin/session-expired` route handler.
+- The session cookie is `__Host-mmf_admin` on HTTPS and `mmf_admin` on plain http (local development).
+- Next.js does not send `X-Request-Id`; it logs the API's echoed ID.
+- `app/global-not-found.tsx` (experimental flag) provides the 404 for URLs outside the `(site)` and `(admin)` root layouts.
+- API: optional `DATABASE_POOL_MAX`.

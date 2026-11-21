@@ -10,6 +10,15 @@ export type Db = PrismaClient | Prisma.TransactionClient;
  */
 export function createScriptPrismaClient(
   connectionString: string,
+  poolMax: number | undefined = readPoolMax(process.env),
 ): PrismaClient {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString, max: poolMax }) });
+}
+
+/** DATABASE_POOL_MAX as a number, or undefined for the driver default. */
+export function readPoolMax(env: Record<string, string | undefined>): number | undefined {
+  const raw = env['DATABASE_POOL_MAX'];
+  if (!raw) return undefined;
+  const value = Number.parseInt(raw, 10);
+  return Number.isInteger(value) && value >= 1 ? value : undefined;
 }

@@ -777,3 +777,14 @@ Details and reasons: [08-sections.md §4](08-sections.md#4-choices-and-changes-f
 - Section text placeholders: `{company}`, `{categoryCount}`, `{categoryCountWord}`, `{mdName}`.
 - `npm run db:import-sections`: repeatable; fills only pages without sections.
 - Seeded pages can start as drafts (the `privacy` page).
+
+## 28. Amendments made during Phase 9
+
+Details and reasons: [09-media.md §4](09-media.md#4-choices-and-changes-from-the-phase-2-design-and-why).
+
+- Own `StorageDriver` interface + `LocalDiskDriver` (`@nestjs/storage` evaluated; too new at 0.0.5).
+- Signatures checked in code and cross-checked by sharp (no `file-type` dependency); everything is re-encoded to WebP, longest edge at most 3200 px.
+- A Next.js `/media/[...key]` route streams files from the API for the image optimizer and development; Nginx still serves browsers in production.
+- External (Unsplash) assets can be copied into storage in place (same id).
+- New cache tag `pages` on every page; the full website refresh now includes pages.
+- Readiness also checks that media storage is writable.

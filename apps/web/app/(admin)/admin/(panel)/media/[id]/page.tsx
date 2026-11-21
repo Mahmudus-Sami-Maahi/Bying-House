@@ -1,0 +1,192 @@
+import { ExternalLink } from "lucide-react";
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { DeleteButton } from "@/components/admin/delete-button";
+import { Forbidden } from "@/components/admin/forbidden";
+import { MediaAltForm } from "@/components/admin/media-forms";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { Badge, Card, DateTime, Notice, PageHeader } from "@/components/admin/ui";
+import { copyMediaToServer, deleteMedia, restoreMedia } from "@/lib/admin/media-actions";
+import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
+import { api } from "@/lib/api/client";
+import { photo } from "@/lib/site";
+
+export const metadata: Metadata = { title: "Image" };
+
+type Usage = { kind: string; id: string; parentId: string | null; label: string };
+
+/** Where to edit each kind of use (the API names the use; the admin knows its screens). */
+function usageHref(u: Usage): string | null {
+  switch (u.kind) {
+    case "settings_logo":
+    case "settings_og_image":
+      return "/admin/settings";
+    case "page_og_image":
+      return `/admin/pages/${u.parentId}`;
+    case "page_section":
+      return `/admin/pages/${u.parentId}/sections/${u.id}`;
+    case "category_cover":
+    case "category_gallery":
+      return `/admin/catalog/${u.parentId}`;
+    case "style":
+      return `/admin/catalog/${u.parentId}/styles/${u.id}`;
+    case "certification":
+      return `/admin/content/certifications/${u.id}`;
+    case "sustainability_pillar":
+      return `/admin/content/sustainability-pillars/${u.id}`;
+    case "team_member":
+      return `/admin/content/team/${u.id}`;
+    default:
+      return null;
+  }
+}
+
+const NOTICES: Record<string, { tone: "success" | "danger"; text: string }> = {
+  restored: { tone: "success", text: "The image was restored." },
+  copied: { tone: "success", text: "The image is now stored on our server. Every page using it switched to the copy." },
+  "in-use": { tone: "danger", text: "The image could not be deleted: it is used in the places listed below." },
+  "copy-failed": { tone: "danger", text: "The image could not be copied. Try again later." },
+};
+
+const bytes = (n: number | null) => (n === null ? "—" : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+
+export default function MediaItemPage({ params, searchParams }: PageProps<"/admin/media/[id]">) {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
+      <MediaItem params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function MediaItem({ params, searchParams }: PageProps<"/admin/media/[id]">) {
+  const admin = await requireAdmin();
+  if (!can(admin, PERMISSIONS.contentWrite)) return <Forbidden permission={PERMISSIONS.contentWrite} />;
+  const canWrite = can(admin, PERMISSIONS.mediaWrite);
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const noticeKey = (await searchParams).notice;
+  const notice = typeof noticeKey === "string" ? NOTICES[noticeKey] : undefined;
+
+  const token = await sessionToken();
+  const [result, usageResult] = await Promise.all([
+    api("get", "/api/v1/admin/media/{id}", { token, params: { id } }),
+    api("get", "/api/v1/admin/media/{id}/usage", { token, params: { id } }),
+  ]);
+  if (!result.ok) {
+    if (result.error.status === 404) notFound();
+    return <Notice tone="danger">This image could not be loaded ({result.error.code}).</Notice>;
+  }
+  const m = result.data;
+  const usage = (usageResult.ok ? usageResult.data : []) as Usage[];
+  const deleted = Boolean(m.deletedAt);
+
+  return (
+    <>
+      <PageHeader
+        title={m.originalFilename ?? (m.source === "EXTERNAL" ? "Unsplash image" : "Image")}
+        description={m.alt || "No description yet"}
+        crumbs={[{ href: "/admin/media", label: "Media library" }]}
+        action={
+          <span className="flex flex-wrap gap-2">
+            {m.source === "EXTERNAL" ? <Badge>From Unsplash</Badge> : <Badge tone="success">On our server</Badge>}
+            {deleted && <Badge tone="danger">Deleted</Badge>}
+          </span>
+        }
+      />
+      {notice && (
+        <div className="mb-6">
+          <Notice tone={notice.tone}>{notice.text}</Notice>
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+        <Card>
+          <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-muted">
+            <Image src={photo(m.url, 1200)} alt={m.alt} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-contain" />
+          </div>
+          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <dt className="text-muted">Size</dt>
+            <dd>{m.width && m.height ? `${m.width} × ${m.height} px` : "—"}</dd>
+            <dt className="text-muted">File</dt>
+            <dd>
+              {m.mimeType ?? "—"} · {bytes(m.sizeBytes)}
+            </dd>
+            <dt className="text-muted">Added</dt>
+            <dd>
+              <DateTime value={m.createdAt} />
+              {m.uploadedBy ? ` by ${m.uploadedBy.name}` : ""}
+            </dd>
+            <dt className="text-muted">Address</dt>
+            <dd className="truncate">
+              <a href={m.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-gold hover:underline">
+                Open the image <ExternalLink className="size-3.5" aria-hidden="true" />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </dd>
+          </dl>
+        </Card>
+
+        <div className="space-y-6">
+          <Card title="Description">
+            <MediaAltForm id={m.id} alt={m.alt} readOnly={!canWrite || deleted} />
+          </Card>
+
+          <Card title="Where it is used" description={usage.length === 0 ? "Nowhere on the website at the moment." : undefined}>
+            {usage.length > 0 && (
+              <ul className="space-y-2 text-sm">
+                {usage.map((u) => {
+                  const href = usageHref(u);
+                  return (
+                    <li key={`${u.kind}-${u.id}`}>
+                      {href ? (
+                        <Link href={href} className="text-gold hover:underline">
+                          {u.label}
+                        </Link>
+                      ) : (
+                        u.label
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+
+          {canWrite && (
+            <Card title="Actions">
+              <div className="flex flex-wrap gap-3">
+                {deleted ? (
+                  <form action={restoreMedia.bind(null, m.id)}>
+                    <SubmitButton size="sm" pendingText="Restoring…">
+                      Restore image
+                    </SubmitButton>
+                  </form>
+                ) : (
+                  <>
+                    {m.source === "EXTERNAL" && (
+                      <form action={copyMediaToServer.bind(null, m.id)}>
+                        <SubmitButton variant="outline" size="sm" pendingText="Copying…">
+                          Copy to our server
+                        </SubmitButton>
+                      </form>
+                    )}
+                    {usage.length === 0 ? (
+                      <DeleteButton action={deleteMedia.bind(null, m.id)} confirm="Delete this image? You can restore it from “Recently deleted” for 7 days.">
+                        Delete image
+                      </DeleteButton>
+                    ) : (
+                      <p className="text-sm text-muted">To delete this image, first replace it in the places listed above.</p>
+                    )}
+                  </>
+                )}
+              </div>
+            </Card>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

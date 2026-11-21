@@ -281,7 +281,7 @@ export async function getManagingDirector() {
 
 async function cachedPage(slug: string) {
   "use cache";
-  cacheTag(`page:${slug}`);
+  cacheTag(`page:${slug}`, "pages");
   cacheLife("hours");
   try {
     return await publicGet("/api/v1/public/pages/{slug}", { params: { slug } });

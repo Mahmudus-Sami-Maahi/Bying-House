@@ -209,6 +209,16 @@ export const apiUntyped = api as unknown as (
 ) => Promise<ApiResult<any>>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /** Headers the API trusts only together with the internal key (design §8.2). */
+/**
+ * Headers for a hand-built API request (streamed uploads): the internal key,
+ * the visitor's IP and browser, and the session token.
+ */
+export async function apiRequestHeaders(token?: string): Promise<Record<string, string>> {
+  const out = await forwardedClientHeaders(serverEnv().internalApiKey);
+  if (token) out.authorization = `Bearer ${token}`;
+  return out;
+}
+
 async function forwardedClientHeaders(internalApiKey: string): Promise<Record<string, string>> {
   const h = await headers();
   if (!internalApiKey) return {};

@@ -35,8 +35,9 @@ npm run typecheck
 | Page sections: type → component registry | `components/page-sections/page-view.tsx` |
 | Section editor (generated from the API's section types) | `components/admin/section-form.tsx`, `lib/admin/page-actions.ts` |
 | Revalidation webhook from the API | `app/api/revalidate/route.ts` |
+| Media library, streamed upload, uploaded files | `app/(admin)/admin/(panel)/media/**`, `app/(admin)/admin/media/upload/route.ts`, `app/media/[...key]/route.ts` |
 | Optimistic redirects (`/admin/*` without a cookie → login) | `proxy.ts` |
-| Screens: login, dashboard, my account, admin users, pages, website content, navigation, catalog, site settings | `app/(admin)/admin/**` |
+| Screens: login, dashboard, my account, admin users, pages, website content, navigation, media library, catalog, site settings | `app/(admin)/admin/**` |
 | Shared admin UI | `components/admin/**` |
 
 Sign-in needs an admin account; create the first one with `npm run admin:create` in `apps/api`. The session cookie is `__Host-mmf_admin` on HTTPS and `mmf_admin` on plain `http://localhost`.
@@ -54,6 +55,7 @@ Most content is edited in the admin panel and stored by the API; the site reads 
 | Apparel categories, styles, galleries, MOQ & lead times | Admin → Catalog |
 | Every page's sections (texts, images, order, visibility), page titles, search descriptions and sharing images | Admin → Pages |
 | Site name, URL, default page metadata (build-time) | `lib/site.ts` |
+| Photos (upload, describe, see where used, delete) | Admin → Media library |
 | Colours, fonts and design tokens | `app/globals.css` |
 
 Public pages need the API at request time (`API_INTERNAL_URL`); `npm run build` does not.
@@ -64,7 +66,7 @@ Public pages need the API at request time (`API_INTERNAL_URL`); `npm run build` 
 - **Managing Director**: set the official portrait and details in Admin → Website content → Team (the featured member; image upload arrives in Phase 9); review the leadership message in Admin → Pages → Managing Director.
 - **Logo**: `components/brand/logo.tsx` and `app/icon.svg` are an SVG redraw of the business-card monogram — swap in the official vector logo when available.
 - **Inquiry delivery**: `app/actions.ts → deliverInquiry()` currently only validates and logs. Connect it to your email provider or CRM.
-- **Photography**: stock images from Unsplash; replacing them with your own factory and product photos will strengthen credibility.
+- **Photography**: stock images from Unsplash; replacing them with your own factory and product photos (Admin → Media library) will strengthen credibility. The library can also copy the Unsplash photos onto your own server.
 
 ## Structure
 
@@ -73,6 +75,7 @@ app/(site)/          public routes (home, about, managing-director, services, pr
                      custom-design, manufacturing, sustainability, partnerships, contact)
 app/(admin)/admin/   admin panel (login, dashboard, profile, users, pages, content, navigation, catalog, settings) with its own root layout
 app/api/revalidate/  signed cache-revalidation webhook from the API
+app/media/           uploaded images (streams from the API; Nginx serves them directly in production)
 app/global-not-found.tsx  404 for URLs outside both groups
 components/admin/    admin shell, forms and UI primitives
 components/motion/   reveal, animated headings, parallax, counters, slideshow, carousel, intro

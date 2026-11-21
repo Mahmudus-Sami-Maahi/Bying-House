@@ -136,7 +136,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Readiness: the API and its database are available */
+        /** Readiness: the API, its database and media storage are available */
         get: operations["healthReady"];
         put?: never;
         post?: never;
@@ -254,10 +254,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List images (for pickers); uploads arrive in Phase 9 */
+        /** List images (newest first; ?deleted=true for recently deleted) */
         get: operations["adminListMedia"];
         put?: never;
-        post?: never;
+        /** Upload an image (JPEG, PNG, WebP or AVIF, at most 10 MB); stored as WebP */
+        post: operations["adminUploadMedia"];
         delete?: never;
         options?: never;
         head?: never;
@@ -271,8 +272,78 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get one image */
+        /** Get one image (also a recently deleted one) */
         get: operations["adminGetMedia"];
+        put?: never;
+        post?: never;
+        /** Delete an unused image (restorable for 7 days); 409 MEDIA_IN_USE lists where it is used */
+        delete: operations["adminDeleteMedia"];
+        options?: never;
+        head?: never;
+        /** Change the description (alt text) */
+        patch: operations["adminUpdateMedia"];
+        trace?: never;
+    };
+    "/api/v1/admin/media/{id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the image is used */
+        get: operations["adminMediaUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a deleted image */
+        post: operations["adminRestoreMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy an external (Unsplash) image onto our server; every use switches to the copy */
+        post: operations["adminCopyExternalMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/media/{year}/{month}/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An uploaded file (immutable; keys are never reused) */
+        get: operations["publicMediaFile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2469,8 +2540,10 @@ export interface operations {
             query?: {
                 page?: number;
                 pageSize?: number;
-                /** @description Search alt text or URL */
+                /** @description Search alt text, file name or URL */
                 q?: string;
+                source?: "UPLOAD" | "EXTERNAL";
+                deleted?: "true" | "false";
             };
             header?: never;
             path?: never;
@@ -2494,8 +2567,20 @@ export interface operations {
                             /** @enum {string} */
                             source: "UPLOAD" | "EXTERNAL";
                             mimeType: string | null;
+                            sizeBytes: number | null;
+                            originalFilename: string | null;
+                            externalUrl: string | null;
+                            uploadedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
                             /** Format: date-time */
                             createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date-time */
+                            deletedAt: string | null;
                         }[];
                         meta: {
                             page: number;
@@ -2514,6 +2599,71 @@ export interface operations {
                 content?: never;
             };
             /** @description Requires permission: content.write (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminUploadMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    alt: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            url: string;
+                            alt: string;
+                            width: number | null;
+                            height: number | null;
+                            /** @enum {string} */
+                            source: "UPLOAD" | "EXTERNAL";
+                            mimeType: string | null;
+                            sizeBytes: number | null;
+                            originalFilename: string | null;
+                            externalUrl: string | null;
+                            uploadedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date-time */
+                            deletedAt: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: media.write (FORBIDDEN) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2546,6 +2696,23 @@ export interface operations {
                             alt: string;
                             width: number | null;
                             height: number | null;
+                            /** @enum {string} */
+                            source: "UPLOAD" | "EXTERNAL";
+                            mimeType: string | null;
+                            sizeBytes: number | null;
+                            originalFilename: string | null;
+                            externalUrl: string | null;
+                            uploadedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date-time */
+                            deletedAt: string | null;
                         };
                     };
                 };
@@ -2559,6 +2726,300 @@ export interface operations {
             };
             /** @description Requires permission: content.write (FORBIDDEN) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminDeleteMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: media.write (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The image is still used (MEDIA_IN_USE); details list the places */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminUpdateMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    alt: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            url: string;
+                            alt: string;
+                            width: number | null;
+                            height: number | null;
+                            /** @enum {string} */
+                            source: "UPLOAD" | "EXTERNAL";
+                            mimeType: string | null;
+                            sizeBytes: number | null;
+                            originalFilename: string | null;
+                            externalUrl: string | null;
+                            uploadedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date-time */
+                            deletedAt: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: media.write (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminMediaUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            kind: "settings_logo" | "settings_og_image" | "page_og_image" | "page_section" | "category_cover" | "category_gallery" | "style" | "certification" | "sustainability_pillar" | "team_member";
+                            id: string;
+                            parentId: string | null;
+                            label: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: content.write (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminRestoreMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            url: string;
+                            alt: string;
+                            width: number | null;
+                            height: number | null;
+                            /** @enum {string} */
+                            source: "UPLOAD" | "EXTERNAL";
+                            mimeType: string | null;
+                            sizeBytes: number | null;
+                            originalFilename: string | null;
+                            externalUrl: string | null;
+                            uploadedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date-time */
+                            deletedAt: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: media.write (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminCopyExternalMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            url: string;
+                            alt: string;
+                            width: number | null;
+                            height: number | null;
+                            /** @enum {string} */
+                            source: "UPLOAD" | "EXTERNAL";
+                            mimeType: string | null;
+                            sizeBytes: number | null;
+                            originalFilename: string | null;
+                            externalUrl: string | null;
+                            uploadedBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            /** Format: date-time */
+                            deletedAt: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: media.write (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    publicMediaFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: string;
+                month: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image bytes */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

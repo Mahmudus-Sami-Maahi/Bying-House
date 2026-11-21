@@ -1,17 +1,18 @@
 "use client";
 
-import { FileText, Gauge, LayoutList, Menu, Settings, Shirt, UserCircle, Users, type LucideIcon } from "lucide-react";
+import { FileText, Gauge, Images, LayoutList, Menu, Settings, Shirt, UserCircle, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: "dashboard" | "users" | "profile" | "settings" | "navigation" | "content" | "catalog" | "pages";
+  icon: "dashboard" | "users" | "profile" | "settings" | "navigation" | "content" | "catalog" | "pages" | "media";
 }
 
 const icons: Record<NavItem["icon"], LucideIcon> = {
   pages: FileText,
+  media: Images,
   dashboard: Gauge,
   users: Users,
   profile: UserCircle,

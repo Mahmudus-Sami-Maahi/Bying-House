@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { RequirePermissions } from '../../common/auth/decorators.js';
 import { PERMISSIONS } from '../../modules/access-control/permissions.js';
 import { AuditService } from '../../modules/audit/audit.service.js';
-import { RevalidationService, TAGS } from './revalidation.service.js';
+import { ALL_TAGS, RevalidationService } from './revalidation.service.js';
 
 const statusSchema = z.object({
   data: z.object({
@@ -15,7 +15,6 @@ const statusSchema = z.object({
 });
 
 /** Every tag the website uses, for "refresh everything". */
-const ALL_TAGS = Object.values(TAGS).filter((tag) => typeof tag === 'string') as string[];
 
 @ApiTags('Admin: website cache')
 @RequirePermissions(PERMISSIONS.CONTENT_WRITE)

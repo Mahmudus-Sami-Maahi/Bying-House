@@ -6,11 +6,12 @@ import { Public } from '../../common/auth/decorators.js';
 import { RawResponse } from '../../common/interceptors/response-envelope.interceptor.js';
 import type { Env } from '../../config/env.schema.js';
 import { DatabaseHealthIndicator } from './database.health.js';
+import { StorageHealthIndicator } from './storage.health.js';
 
 /**
  * Container health checks (unversioned: /api/health/*).
  * - live:  the process answers; never checks dependencies (a restart cannot fix a database).
- * - ready: the API can serve requests; checks the database.
+ * - ready: the API can serve requests; checks the database and that media storage is writable.
  */
 @ApiTags('Health')
 @Public()
@@ -20,6 +21,7 @@ export class HealthController {
   constructor(
     private readonly health: HealthCheckService,
     private readonly database: DatabaseHealthIndicator,
+    private readonly storage: StorageHealthIndicator,
     private readonly config: ConfigService<Env, true>,
   ) {}
 
@@ -35,8 +37,8 @@ export class HealthController {
 
   @Get('ready')
   @HealthCheck()
-  @ApiOperation({ summary: 'Readiness: the API and its database are available', operationId: 'healthReady' })
+  @ApiOperation({ summary: 'Readiness: the API, its database and media storage are available', operationId: 'healthReady' })
   ready() {
-    return this.health.check([() => this.database.isHealthy('database')]);
+    return this.health.check([() => this.database.isHealthy('database'), () => this.storage.isHealthy('storage')]);
   }
 }

@@ -19,7 +19,6 @@ export default function DashboardPage() {
 }
 
 const upcoming = [
-  { label: "Media library", phase: 9 },
   { label: "Buyer inquiries", phase: 10 },
 ];
 
@@ -72,6 +71,10 @@ async function Dashboard() {
               <li>
                 <Link href="/admin/content" className="font-medium text-gold hover:underline">Website content</Link>
                 <span className="text-muted"> — services, figures, testimonials, certifications and more</span>
+              </li>
+              <li>
+                <Link href="/admin/media" className="font-medium text-gold hover:underline">Media library</Link>
+                <span className="text-muted"> — upload images and see where each one is used</span>
               </li>
               <li>
                 <Link href="/admin/navigation" className="font-medium text-gold hover:underline">Navigation</Link>

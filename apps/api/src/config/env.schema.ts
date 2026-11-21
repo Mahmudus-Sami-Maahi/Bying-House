@@ -75,6 +75,10 @@ export const envFields = z.object({
   REVALIDATE_SECRET: emptyAsUnset(
     z.string().min(32, 'must be at least 32 characters (use: openssl rand -base64 48)').optional(),
   ),
+  /** Where uploaded media is stored (design §11). Only the local disk driver exists so far; S3 comes later. */
+  STORAGE_DRIVER: z.enum(['local']).default('local'),
+  /** Local disk driver: directory for uploaded files (Docker: /data/media on the `media` volume). */
+  MEDIA_ROOT: z.string().trim().min(1).default('.data/media'),
   /** Public base URL for uploaded media (Phase 9); external assets keep their own URL. */
   MEDIA_PUBLIC_BASE_URL: z
     .string()

@@ -65,6 +65,7 @@ async function Navigation() {
     items.push({ href: "/admin/pages", label: "Pages", icon: "pages" });
     items.push({ href: "/admin/content", label: "Website content", icon: "content" });
     items.push({ href: "/admin/navigation", label: "Navigation", icon: "navigation" });
+    items.push({ href: "/admin/media", label: "Media library", icon: "media" });
   }
   if (can(admin, PERMISSIONS.catalogWrite)) items.push({ href: "/admin/catalog", label: "Catalog", icon: "catalog" });
   if (can(admin, PERMISSIONS.settingsManage)) items.push({ href: "/admin/settings", label: "Site settings", icon: "settings" });

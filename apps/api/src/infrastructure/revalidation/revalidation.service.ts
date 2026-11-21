@@ -26,7 +26,12 @@ export const TAGS = {
   team: 'team',
   sitemap: 'sitemap',
   page: (slug: string) => `page:${slug}`,
+  /** Every page at once (each page is also tagged page:{slug}). */
+  pages: 'pages',
 } as const;
+
+/** Every fixed tag: refreshes the whole website (pages through 'pages', categories through 'catalog'). */
+export const ALL_TAGS = Object.values(TAGS).filter((tag) => typeof tag === 'string') as string[];
 
 export interface RevalidationStatus {
   configured: boolean;

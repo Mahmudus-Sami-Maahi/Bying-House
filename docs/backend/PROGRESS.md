@@ -11,8 +11,8 @@ One phase at a time. Each phase starts only after explicit approval.
 | 5 | Authentication & authorization | ✅ Approved 2026-11-21 | [05-auth.md](05-auth.md) |
 | 6 | Independent admin panel | ✅ Approved 2026-11-22 | [06-admin-panel.md](06-admin-panel.md) |
 | 7 | Dynamic content management | ✅ Approved 2026-11-22 | [07-content.md](07-content.md) |
-| 8 | Design flexibility & modular content | ✅ Delivered 2026-11-22 — awaiting approval; page editor verified in a browser against the API | [08-sections.md](08-sections.md) |
-| 9 | Media & file management | ⏳ Not started | — |
+| 8 | Design flexibility & modular content | ✅ Approved 2026-11-22 | [08-sections.md](08-sections.md) |
+| 9 | Media & file management | ✅ Delivered 2026-11-22 — awaiting approval; uploads, usage, safe delete and Unsplash copies verified in a browser against the API | [09-media.md](09-media.md) |
 | 10 | API development & frontend integration | ⏳ Not started | — |
 | 11 | Error handling & change resilience | ⏳ Not started | — |
 | 12 | Security audit | ⏳ Not started | — |
@@ -43,16 +43,21 @@ This supersedes the "backend inside Next.js" suggestion in [01-frontend-audit.md
 
 ## Carry-forward items
 
+From Phase 9:
+- Phase 14: Nginx serves `/media/*` read-only from the `media` volume (immutable caching, `nosniff`), with a 12 MB body limit on `/admin/media/upload`; the API mounts the volume read-write at `MEDIA_ROOT=/data/media`; the Docker image must install sharp's Linux (musl) build.
+- Phase 14/15: schedule `npm run media:purge` daily; optionally run `npm run media:copy-external` once after the first deployment (56 images were still external locally).
+- Phase 12: upload throttling and fuzzing; SVG logo upload only with a sanitiser.
+
 From Phase 8:
 - Privacy policy wording from MetaMax; then publish the draft `/privacy` page (the contact form links to it automatically).
 - Existing databases: run `npm run db:import-sections` once (Phase 15 deploy script can run it every time; it only fills pages without sections).
-- Phase 9: image upload for the section and SEO image pickers (they list the 100 newest images).
+- ~~Phase 9: image upload for the pickers~~ ✅ done in Phase 9 (Media library; pickers link to it). Pickers still list the 100 newest images.
 - Phase 10: soft-404 decision also covers draft pages.
 
 From Phase 7:
 - Phase 14: set the same `REVALIDATE_SECRET` on API and web, and `REVALIDATE_URL=http://web:3000/api/revalidate` on the API.
 - ~~Phase 8: page metadata from the CMS, remaining page copy into sections, styled confirm dialog~~ ✅ done in Phase 8.
-- Phase 9: image upload for the content and catalog pickers (they list the existing library).
+- ~~Phase 9: image upload for the content and catalog pickers~~ ✅ done in Phase 9.
 - Phase 11: a page section whose data is not cached shows the error page while the API is down; consider stale-on-error.
 - After running e2e against the local stand-in, recreate the local admin with `npm run admin:create`.
 

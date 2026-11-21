@@ -115,7 +115,7 @@ export function IconSelect({ name, label, state, defaultValue, hint }: { name: s
 
 /**
  * Pick one image from the media library (thumbnails as radio buttons; works
- * without JavaScript). Uploading new images arrives in Phase 9.
+ * without JavaScript). New images are uploaded in the Media library.
  */
 export function MediaPicker({
   name,
@@ -142,7 +142,14 @@ export function MediaPicker({
         {label}
         {optional && <span className="font-normal text-muted"> (optional)</span>}
       </legend>
-      {hint && <p className="mb-2 text-xs text-muted">{hint}</p>}
+      <p className="mb-2 text-xs text-muted">
+        {hint ? `${hint} ` : ""}
+        Missing an image?{" "}
+        <a href="/admin/media" target="_blank" className="font-medium text-gold hover:underline">
+          Upload it in the Media library<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        , then reload this page.
+      </p>
       <div className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto rounded-xl border border-line p-2 sm:grid-cols-5">
         {optional && (
           <label className="flex aspect-square cursor-pointer items-center justify-center rounded-lg border border-dashed border-line text-xs text-muted has-[:checked]:border-gold has-[:checked]:ring-2 has-[:checked]:ring-gold">

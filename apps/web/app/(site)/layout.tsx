@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Footer, Header, OrganizationJsonLd, WhatsApp } from "@/components/layout/site-chrome";
-import { IntroLoader, introScript } from "@/components/motion/intro-loader";
+import { IntroLoader } from "@/components/motion/intro-loader";
+import { IntroScript } from "@/components/motion/intro-script";
 import { MotionProvider } from "@/components/motion/reveal";
 import { SectionBoundary } from "@/components/section-boundary";
 import { button } from "@/components/ui";
@@ -70,7 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/* Marks first-visit sessions before paint so the intro curtain never flashes. */}
-        <script dangerouslySetInnerHTML={{ __html: introScript }} />
+        <IntroScript />
       </head>
       <body className="flex min-h-full flex-col">
         <a

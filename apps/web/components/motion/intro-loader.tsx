@@ -7,8 +7,6 @@ import { LogoMark } from "../brand/logo";
  * Reduced-motion users and repeat visits skip it entirely.
  */
 
-export const introScript = `try{var k="mmf:intro";if(!sessionStorage.getItem(k)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.intro="1";sessionStorage.setItem(k,"1")}}catch(e){}`;
-
 export function IntroLoader() {
   return (
     <div

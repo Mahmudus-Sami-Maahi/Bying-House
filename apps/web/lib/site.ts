@@ -47,7 +47,17 @@ export function absoluteUrl(path = "/") {
   return `${site.url}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-/** Unsplash CDN URL for a photo id. next/image handles responsive resizing. */
-export function photo(id: string, width = 1600) {
-  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&q=80`;
+/**
+ * Image URL for next/image. Accepts an Unsplash photo id (lib/images.ts, page
+ * copy not yet in the CMS) or a full URL from the API's media library. Unsplash
+ * URLs get the requested width; next/image handles responsive sizes either way.
+ */
+export function photo(idOrUrl: string, width = 1600) {
+  if (/^https?:\/\//.test(idOrUrl) || idOrUrl.startsWith("/")) {
+    if (!idOrUrl.startsWith("https://images.unsplash.com/")) return idOrUrl;
+    const url = new URL(idOrUrl);
+    url.searchParams.set("w", String(width));
+    return url.toString();
+  }
+  return `https://images.unsplash.com/photo-${idOrUrl}?auto=format&fit=crop&w=${width}&q=80`;
 }

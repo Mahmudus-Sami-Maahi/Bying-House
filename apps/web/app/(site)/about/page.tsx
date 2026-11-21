@@ -1,11 +1,13 @@
 import { ArrowRight, Eye, Target } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/json-ld";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { PageHero } from "@/components/sections/page-hero";
 import { FeatureGrid, InquiryCta, SectionHeading, Split, StatsBand } from "@/components/sections/blocks";
 import { button, lead } from "@/components/ui";
-import { mdMessage, values, whyUs } from "@/lib/content";
+import { mdMessage, whyUs } from "@/lib/content";
+import { getManagingDirector, getStats, getValues } from "@/lib/content/loaders";
 import { img } from "@/lib/images";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
@@ -113,7 +115,9 @@ export default function AboutPage() {
           align="center"
         />
         <div className="mt-16">
-          <FeatureGrid items={values} columns={4} />
+          <Suspense fallback={<div className="h-80 animate-pulse rounded-2xl bg-surface-muted" aria-hidden="true" />}>
+            <ValuesGrid />
+          </Suspense>
         </div>
       </section>
 
@@ -121,13 +125,9 @@ export default function AboutPage() {
       <section className="bg-surface-muted py-24 lg:py-32" aria-labelledby="philosophy-heading">
         <div className="container-page grid gap-14 lg:grid-cols-2 lg:gap-20">
           <div>
-            <SectionHeading
-              id="philosophy-heading"
-              kicker="Philosophy & leadership"
-              title="Partnership over transactions."
-              accent={["Partnership"]}
-              description={`Led by Managing Director ${site.md.name}, our leadership stays close to production and to our clients — making decisions with the long-term relationship in mind.`}
-            />
+            <Suspense fallback={<LeadershipHeading mdName={null} />}>
+              <LeadershipHeadingWithMd />
+            </Suspense>
             <Reveal delay={0.2} className="mt-10">
               <Link href="/managing-director" className={button("primary", "md")}>
                 Message from the MD <ArrowRight className="size-4" aria-hidden="true" />
@@ -156,11 +156,40 @@ export default function AboutPage() {
           <FeatureGrid items={whyUs} />
         </div>
         <div className="mt-24 rounded-[2rem] bg-night p-10 lg:p-16">
-          <StatsBand />
+          <Suspense fallback={<div className="h-56" aria-hidden="true" />}>
+            <HeadlineStats />
+          </Suspense>
         </div>
       </section>
 
       <InquiryCta image={img.fabricMarket} />
     </>
+  );
+}
+
+/* CMS-driven parts (loaded at request time, cached). */
+
+async function ValuesGrid() {
+  return <FeatureGrid items={await getValues()} columns={4} />;
+}
+
+async function HeadlineStats() {
+  return <StatsBand stats={await getStats("HEADLINE")} />;
+}
+
+async function LeadershipHeadingWithMd() {
+  const md = await getManagingDirector();
+  return <LeadershipHeading mdName={md?.name ?? null} />;
+}
+
+function LeadershipHeading({ mdName }: { mdName: string | null }) {
+  return (
+    <SectionHeading
+      id="philosophy-heading"
+      kicker="Philosophy & leadership"
+      title="Partnership over transactions."
+      accent={["Partnership"]}
+      description={`Led by ${mdName ? `Managing Director ${mdName}` : "our Managing Director"}, our leadership stays close to production and to our clients — making decisions with the long-term relationship in mind.`}
+    />
   );
 }

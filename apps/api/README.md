@@ -38,7 +38,7 @@ npm run start:dev               # http://localhost:4000/api/docs
 | `npm run db:seed` | Create missing roles, menus and page rows (safe to repeat; never changes existing rows). Run `npm run build` first |
 | `npm run db:import-content` | One-time import of the website's current content into an **empty** database (refuses otherwise). Run `npm run build` first |
 | `npm run admin:create -- --email <email> --name "<name>" [--role OWNER]` | Create an admin account (first Owner). Asks for the password (hidden) or reads it from stdin; never as an argument. Run `npm run build` first |
-| `npm run content:extract` | Re-create `src/database/import/web-content.snapshot.ts` from `apps/web/lib` (only before the first import) |
+| `npm run content:extract` | Retired in Phase 7: the website data files it read were removed; the committed snapshot is the import source |
 
 ## Database
 
@@ -65,8 +65,18 @@ Migration rules: never edit a migration that has been applied anywhere; keep cha
 | `GET /api/docs` · `/api/docs-json` | Swagger UI · OpenAPI JSON (off by default in production) |
 | `POST /api/v1/admin/auth/login` · `logout` · `GET me` · `POST change-password` · `GET/DELETE sessions` | Admin sign-in and sessions (Bearer token) |
 | `/api/v1/admin/users` · `/api/v1/admin/roles` | Admin user management (`users.manage`) |
+| `/api/v1/admin/settings` · `GET /api/v1/public/site` | Site settings (`settings.manage`); public settings + menus |
+| `/api/v1/admin/navigation/**` | Menus and links, ordering (`content.write`) |
+| `/api/v1/admin/{collection}` · `GET /api/v1/public/{collection}` | 11 content collections (services, testimonials, stats, certifications, markets, process-steps, quality-steps, capabilities, sustainability-pillars, values, team): CRUD + `PUT …/order` (`content.write`) |
+| `/api/v1/admin/catalog/**` · `/api/v1/public/catalog/**` | Categories, styles, galleries (`catalog.write`) |
+| `/api/v1/admin/media` | Image library, read only until Phase 9 |
+| `/api/v1/admin/revalidation` | Website cache status and "refresh everything" |
 
 Every route declares its access: `@Public()`, `@Authenticated()` or `@RequirePermissions(...)`. A route without one is denied (403). Details: [`docs/backend/05-auth.md`](../../docs/backend/05-auth.md).
+
+## Website revalidation
+
+After every content write the API POSTs the affected cache tags to the website (`REVALIDATE_URL`, normally `http://web:3000/api/revalidate`), signed with HMAC-SHA256 using `REVALIDATE_SECRET` (same value in `apps/web`, ≥ 32 characters). Leave `REVALIDATE_URL` empty to disable; the site then refreshes within a few hours. Details: [`docs/backend/07-content.md`](../../docs/backend/07-content.md).
 
 ## Conventions
 

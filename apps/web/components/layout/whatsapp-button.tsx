@@ -1,10 +1,11 @@
 import { MessageCircle } from "lucide-react";
-import { whatsappUrl } from "@/lib/site";
 
-export function WhatsAppButton() {
+/** Floating WhatsApp link; the number comes from the CMS settings (hidden when none is set). */
+export function WhatsAppButton({ href }: { href: string | null }) {
+  if (!href) return null;
   return (
     <a
-      href={whatsappUrl()}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className="group fixed right-5 bottom-5 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-[#1f7a4d] pr-5 pl-4 text-sm font-semibold text-white shadow-lift transition-all duration-300 hover:bg-[#17633e] sm:right-8 sm:bottom-8"

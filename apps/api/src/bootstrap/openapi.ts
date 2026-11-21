@@ -25,7 +25,31 @@ export function buildOpenApiDocument(app: INestApplication, env: Pick<Env, 'APP_
 
   return SwaggerModule.createDocument(app, config, {
     operationIdFactory: (_controllerKey, methodKey) => methodKey,
+    standardSchemaConverter: documentTransformsByInput,
   });
+}
+
+interface JsonSchemaCapable {
+  '~standard'?: { jsonSchema?: Record<'input' | 'output', (options: { target: string }) => unknown> };
+}
+
+/**
+ * Response schemas reuse request field schemas (e.g. collection views), and a
+ * few of those normalise input with `.transform()` ("" → null). JSON Schema
+ * cannot describe a transform's output, so when a response schema cannot be
+ * converted on its output side, its input side is documented instead. For
+ * these fields both sides have the same shape (e.g. string | null).
+ * Returning undefined keeps @nestjs/swagger's default conversion.
+ */
+function documentTransformsByInput(schema: unknown, { schemaType }: { schemaType: 'input' | 'output' }) {
+  const convert = (schema as JsonSchemaCapable)?.['~standard']?.jsonSchema;
+  if (schemaType !== 'output' || !convert) return undefined;
+  try {
+    convert.output({ target: 'openapi-3.0' });
+    return undefined;
+  } catch {
+    return { schema: convert.input({ target: 'openapi-3.0' }) };
+  }
 }
 
 /** Serves Swagger UI at /api/docs and the JSON spec at /api/docs-json. */

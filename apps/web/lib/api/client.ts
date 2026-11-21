@@ -62,6 +62,39 @@ export class ApiError extends Error {
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 
+type PublicPaths = { [P in Paths]: P extends `/api/v1/public/${string}` ? ("get" extends keyof paths[P] ? P : never) : never }[Paths];
+
+/**
+ * GET a public endpoint, for cached loaders ("use cache"). Reads no request
+ * headers (not allowed inside a cache scope) and THROWS on failure, so a
+ * failed answer is never stored in the cache; the caller's error boundary or
+ * the previous cached value is used instead.
+ */
+export async function publicGet<P extends PublicPaths>(
+  path: P,
+  options: { params?: PathParams<Op<P, "get">>; query?: QueryParams<Op<P, "get">> } = {},
+): Promise<Unwrap<SuccessBody<Op<P, "get">>>> {
+  let url = String(path);
+  for (const [key, value] of Object.entries((options.params ?? {}) as Record<string, string>)) {
+    url = url.replace(`{${key}}`, encodeURIComponent(value));
+  }
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries((options.query ?? {}) as Record<string, unknown>)) {
+    if (value !== undefined && value !== "") search.set(key, String(value));
+  }
+  const qs = search.toString();
+  const response = await fetch(`${serverEnv().apiInternalUrl}${url}${qs ? `?${qs}` : ""}`, {
+    headers: { accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  const body = (await response.json().catch(() => undefined)) as { data?: unknown; error?: ApiErrorBody } | undefined;
+  if (!response.ok) {
+    throw new ApiError(response.status, body?.error ?? { code: "API_ERROR", message: `Public API ${path} answered ${response.status}` });
+  }
+  return body?.data as Unwrap<SuccessBody<Op<P, "get">>>;
+}
+
 interface CallOptions<O> {
   token?: string;
   body?: JsonBody<O>;
@@ -158,6 +191,22 @@ export async function api<P extends Paths, M extends Method & keyof paths[P]>(
   const data = envelope && "meta" in envelope ? { items: envelope.data, meta: envelope.meta } : envelope?.data;
   return { ok: true, data: data as Unwrap<SuccessBody<Op<P, M>>> };
 }
+
+/**
+ * The same call without compile-time path typing, for screens generated from
+ * configuration (the admin's generic collection editor). Prefer `api()`.
+ */
+export const apiUntyped = api as unknown as (
+  method: Method,
+  path: string,
+  options: {
+    token?: string;
+    body?: unknown;
+    params?: Record<string, string>;
+    query?: Record<string, unknown>;
+    allowUnauthenticated?: boolean;
+  },
+) => Promise<ApiResult<any>>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /** Headers the API trusts only together with the internal key (design §8.2). */
 async function forwardedClientHeaders(internalApiKey: string): Promise<Record<string, string>> {

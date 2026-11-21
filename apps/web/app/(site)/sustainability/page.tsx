@@ -3,7 +3,8 @@ import { JsonLd } from "@/components/json-ld";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { InquiryCta, Marquee, SectionHeading } from "@/components/sections/blocks";
 import { PageHero } from "@/components/sections/page-hero";
-import { sustainability } from "@/lib/content";
+import { Suspense } from "react";
+import { getSustainability } from "@/lib/content/loaders";
 import { img } from "@/lib/images";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { photo } from "@/lib/site";
@@ -70,23 +71,9 @@ export default function SustainabilityPage() {
       </section>
 
       <section className="pb-12" aria-label="Pillars of our sustainability programme">
-        <ul className="container-page space-y-6">
-          {sustainability.map(({ icon: Icon, title, body, image }, i) => (
-            <Reveal as="li" key={title}>
-              <article className={`grid overflow-hidden rounded-[2rem] bg-surface shadow-card md:grid-cols-2 ${i % 2 ? "md:[&>*:first-child]:order-2" : ""}`}>
-                <div className="relative min-h-[18rem] md:min-h-[26rem]">
-                  <Image src={photo(image, 1400)} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
-                </div>
-                <div className="flex flex-col justify-center p-8 sm:p-12 lg:p-16">
-                  <span className="font-display text-xl text-gold">{String(i + 1).padStart(2, "0")}</span>
-                  <Icon className="mt-6 size-9 text-gold" strokeWidth={1.25} aria-hidden="true" />
-                  <h2 className="mt-6 font-display text-4xl font-medium text-ink">{title}</h2>
-                  <p className="mt-4 text-[1.0625rem] leading-8 text-muted">{body}</p>
-                </div>
-              </article>
-            </Reveal>
-          ))}
-        </ul>
+        <Suspense fallback={<div className="container-page h-[60rem] animate-pulse rounded-[2rem] bg-surface-muted" aria-hidden="true" />}>
+          <PillarList />
+        </Suspense>
       </section>
 
       <section className="grain bg-night py-24 text-white lg:py-32" aria-labelledby="fabrics-heading">
@@ -114,5 +101,31 @@ export default function SustainabilityPage() {
 
       <InquiryCta image={img.fabricRolls} title="Planning a more sustainable collection?" />
     </>
+  );
+}
+
+/** Sustainability pillars from the CMS (loaded at request time, cached). */
+async function PillarList() {
+  const pillars = await getSustainability();
+  return (
+    <ul className="container-page space-y-6">
+      {pillars.map(({ icon: Icon, title, body, image }, i) => (
+        <Reveal as="li" key={title}>
+          <article
+            className={`grid overflow-hidden rounded-[2rem] bg-surface shadow-card md:grid-cols-2 ${i % 2 ? "md:[&>*:first-child]:order-2" : ""}`}
+          >
+            <div className="relative min-h-[18rem] bg-surface-muted md:min-h-[26rem]">
+              {image && <Image src={photo(image, 1400)} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />}
+            </div>
+            <div className="flex flex-col justify-center p-8 sm:p-12 lg:p-16">
+              <span className="font-display text-xl text-gold">{String(i + 1).padStart(2, "0")}</span>
+              <Icon className="mt-6 size-9 text-gold" strokeWidth={1.25} aria-hidden="true" />
+              <h2 className="mt-6 font-display text-4xl font-medium text-ink">{title}</h2>
+              <p className="mt-4 text-[1.0625rem] leading-8 text-muted">{body}</p>
+            </div>
+          </article>
+        </Reveal>
+      ))}
+    </ul>
   );
 }

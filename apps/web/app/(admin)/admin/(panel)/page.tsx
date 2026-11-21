@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Badge, Card, PageHeader } from "@/components/admin/ui";
+import { SubmitButton } from "@/components/admin/submit-button";
+import { Badge, Card, DateTime, PageHeader } from "@/components/admin/ui";
+import { refreshWebsiteCache } from "@/lib/admin/content-actions";
 import { button } from "@/components/ui";
 import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
 import { api } from "@/lib/api/client";
@@ -17,9 +19,7 @@ export default function DashboardPage() {
 }
 
 const upcoming = [
-  { label: "Site settings & navigation", phase: 7 },
-  { label: "Collections & catalogue", phase: 7 },
-  { label: "Page sections", phase: 8 },
+  { label: "Page sections & page SEO", phase: 8 },
   { label: "Media library", phase: 9 },
   { label: "Buyer inquiries", phase: 10 },
 ];
@@ -63,6 +63,30 @@ async function Dashboard() {
           </Card>
         )}
 
+        {can(admin, PERMISSIONS.contentWrite) && (
+          <Card title="Website" description="Content you manage here and how fresh the public site is.">
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="/admin/content" className="font-medium text-gold hover:underline">Website content</Link>
+                <span className="text-muted"> — services, figures, testimonials, certifications and more</span>
+              </li>
+              <li>
+                <Link href="/admin/navigation" className="font-medium text-gold hover:underline">Navigation</Link>
+                <span className="text-muted"> — header and footer links</span>
+              </li>
+              {can(admin, PERMISSIONS.catalogWrite) && (
+                <li>
+                  <Link href="/admin/catalog" className="font-medium text-gold hover:underline">Catalog</Link>
+                  <span className="text-muted"> — product categories and styles</span>
+                </li>
+              )}
+            </ul>
+            <Suspense fallback={<p className="mt-5 text-sm text-muted">Checking the website cache…</p>}>
+              <CacheStatus />
+            </Suspense>
+          </Card>
+        )}
+
         <Card title="Coming next" description="Planned areas of this panel, in build order." className="md:col-span-2">
           <ul className="grid gap-2 sm:grid-cols-2">
             {upcoming.map((item) => (
@@ -75,6 +99,32 @@ async function Dashboard() {
         </Card>
       </div>
     </>
+  );
+}
+
+async function CacheStatus() {
+  const result = await api("get", "/api/v1/admin/revalidation", { token: await sessionToken() });
+  if (!result.ok) return null;
+  const s = result.data;
+  return (
+    <div className="mt-5 border-t border-line pt-4 text-sm">
+      {!s.configured ? (
+        <p className="text-danger">The website is not being notified of changes (REVALIDATE_URL / REVALIDATE_SECRET not set on the API). Edits appear within a few hours.</p>
+      ) : s.lastFailure ? (
+        <p className="text-danger">
+          The last website update failed (<DateTime value={s.lastFailure.at} />). If a change is not visible, refresh the website below.
+        </p>
+      ) : (
+        <p className="text-muted">
+          The website updates automatically after each change{s.lastSentAt ? <>; last update <DateTime value={s.lastSentAt} /></> : null}.
+        </p>
+      )}
+      <form action={refreshWebsiteCache} className="mt-3">
+        <SubmitButton variant="outline" size="sm" pendingText="Refreshing…">
+          Refresh the whole website
+        </SubmitButton>
+      </form>
+    </div>
   );
 }
 

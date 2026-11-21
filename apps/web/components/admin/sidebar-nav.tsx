@@ -1,16 +1,24 @@
 "use client";
 
-import { Gauge, UserCircle, Users, type LucideIcon } from "lucide-react";
+import { Gauge, LayoutList, Menu, Settings, Shirt, UserCircle, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: "dashboard" | "users" | "profile";
+  icon: "dashboard" | "users" | "profile" | "settings" | "navigation" | "content" | "catalog";
 }
 
-const icons: Record<NavItem["icon"], LucideIcon> = { dashboard: Gauge, users: Users, profile: UserCircle };
+const icons: Record<NavItem["icon"], LucideIcon> = {
+  dashboard: Gauge,
+  users: Users,
+  profile: UserCircle,
+  settings: Settings,
+  navigation: Menu,
+  content: LayoutList,
+  catalog: Shirt,
+};
 
 function isActive(pathname: string, href: string) {
   return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);

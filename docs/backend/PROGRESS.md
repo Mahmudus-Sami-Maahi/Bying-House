@@ -9,8 +9,8 @@ One phase at a time. Each phase starts only after explicit approval.
 | 3 | Production-grade backend foundation | ✅ Approved 2026-11-18 | [03-foundation.md](03-foundation.md) |
 | 4 | Database architecture & implementation | ✅ Approved 2026-11-18 | [04-database.md](04-database.md) |
 | 5 | Authentication & authorization | ✅ Approved 2026-11-21 | [05-auth.md](05-auth.md) |
-| 6 | Independent admin panel | ✅ Delivered 2026-11-21 — awaiting approval; all screens verified in a browser against the API | [06-admin-panel.md](06-admin-panel.md) |
-| 7 | Dynamic content management | ⏳ Not started | — |
+| 6 | Independent admin panel | ✅ Approved 2026-11-22 | [06-admin-panel.md](06-admin-panel.md) |
+| 7 | Dynamic content management | ✅ Delivered 2026-11-22 — awaiting approval; admin edits verified on the public site in a browser | [07-content.md](07-content.md) |
 | 8 | Design flexibility & modular content | ⏳ Not started | — |
 | 9 | Media & file management | ⏳ Not started | — |
 | 10 | API development & frontend integration | ⏳ Not started | — |
@@ -43,6 +43,13 @@ This supersedes the "backend inside Next.js" suggestion in [01-frontend-audit.md
 
 ## Carry-forward items
 
+From Phase 7:
+- Phase 14: set the same `REVALIDATE_SECRET` on API and web, and `REVALIDATE_URL=http://web:3000/api/revalidate` on the API.
+- Phase 8: page `<title>`/description for `/contact` and `/managing-director` still come from `lib/site.ts`; move the remaining page copy in `lib/content.ts` into page sections; styled confirm dialog for content deletes too.
+- Phase 9: image upload for the content and catalog pickers (they list the existing library).
+- Phase 11: a page section whose data is not cached shows the error page while the API is down; consider stale-on-error.
+- After running e2e against the local stand-in, recreate the local admin with `npm run admin:create`.
+
 From Phase 6:
 - Run the API and e2e tests with `DATABASE_POOL_MAX=1` when using the `npx prisma dev` stand-in (single-session PGlite); not needed on real PostgreSQL.
 - Phase 8: replace the browser confirm dialog on "Delete user" with a styled one.
@@ -55,7 +62,7 @@ From Phase 5:
 
 From Phase 4:
 - Run the e2e suite on PostgreSQL 18 (CI on next push, or locally after Docker Desktop; expected 40/40).
-- Phase 7: reorder endpoints must update positions in two passes (unique `(parent, position)` constraints).
+- ~~Phase 7: reorder endpoints must update positions in two passes~~ ✅ done in Phase 7.
 - Phase 8: import page-section content (hero texts, MD message, milestones, "Why choose us", etc.) once section types exist.
 - Phases 5/9/10: retention jobs (expired sessions, audit log after 2 years, sent outbox rows, soft-deleted media).
 
@@ -63,11 +70,11 @@ From Phase 3:
 - Run `test/database.e2e-spec.ts` once Docker Desktop is installed (expected 21/21 e2e).
 - First push must run CI: Docker image builds and DB tests have not run yet.
 - Configure branch protection, secret scanning and the `NEXT_PUBLIC_SITE_URL` variable on GitHub.
-- `SiteHeader` must move inside a Suspense boundary when the layout loads data at request time (Phase 7/10).
+- ~~`SiteHeader` must move inside a Suspense boundary~~ ✅ done in Phase 7.
 
 From Phase 1:
 
 - Inquiries are not stored or sent anywhere (`app/actions.ts → deliverInquiry()` only logs).
 - Components that will crash on empty data: `TestimonialCarousel`, `HeroSlideshow`, related/prev-next on `/products/[slug]`.
-- Hard-coded counts in headings ("Twelve", "Six", "Nine", "Four", "12").
+- ~~Hard-coded counts in headings~~ ✅ follow the data since Phase 7.
 - `app/global-error.tsx` missing.

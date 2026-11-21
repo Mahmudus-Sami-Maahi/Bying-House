@@ -1,6 +1,5 @@
 "use server";
 
-import { categories } from "@/lib/catalog";
 import { INQUIRY_TYPES } from "@/lib/inquiry";
 import { isSpam, validate, type FormState } from "@/lib/validation";
 
@@ -25,13 +24,16 @@ export async function submitInquiry(_prev: FormState, formData: FormData): Promi
     email: { required: true, email: true, max: 120, label: "Business email" },
     phone: { phone: true, label: "Phone / WhatsApp" },
     country: { required: true, max: 60, label: "Country" },
-    category: { oneOf: ["", ...categories.map((c) => c.slug)], label: "Product category" },
+    // Existence is checked by the API when inquiries move there (Phase 10); here only the format.
+    category: { max: 100, label: "Product category" },
     quantity: { max: 60, label: "Estimated quantity" },
     message: { required: true, min: 15, max: 3000, label: "Message" },
     consent: { required: true, label: "Consent" },
   });
 
-  if (!ok) {
+  if (values.category && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(values.category)) errors.category = "Choose a valid product category.";
+
+  if (!ok || Object.keys(errors).length > 0) {
     return { status: "error", message: "Please review the highlighted fields and try again.", errors, values };
   }
 

@@ -6,7 +6,8 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { FeatureGrid, InquiryCta, SectionHeading, Split } from "@/components/sections/blocks";
 import { PageHero } from "@/components/sections/page-hero";
 import { lead } from "@/components/ui";
-import { manufacturing, process, qualitySteps, standards } from "@/lib/content";
+import { Suspense } from "react";
+import { getCapabilities, getProcess, getQualitySteps, getStandards, getStats } from "@/lib/content/loaders";
 import { img } from "@/lib/images";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
@@ -17,13 +18,6 @@ export const metadata = pageMetadata({
   path: "/manufacturing",
   image: img.factoryFloor,
 });
-
-const capacity = [
-  { value: 40, suffix: "+", label: "Partner factories" },
-  { value: 250, suffix: "K+", label: "Pieces per month capacity" },
-  { value: 600, suffix: "+", label: "Sewing lines across the network" },
-  { value: 30, suffix: "+", label: "In-house QA & merchandising staff" },
-];
 
 const network = [
   { region: "Gazipur", focus: "Knit composites, fleece & activewear" },
@@ -54,16 +48,9 @@ export default function ManufacturingPage() {
 
       {/* Capacity */}
       <section className="border-b border-line bg-surface py-16" aria-label="Production capacity">
-        <Stagger as="ul" className="container-page grid grid-cols-2 gap-10 lg:grid-cols-4">
-          {capacity.map((c) => (
-            <StaggerItem as="li" key={c.label}>
-              <p className="font-display text-5xl text-ink tabular-nums sm:text-6xl">
-                <Counter value={c.value} suffix={c.suffix} />
-              </p>
-              <p className="mt-2 text-sm text-muted">{c.label}</p>
-            </StaggerItem>
-          ))}
-        </Stagger>
+        <Suspense fallback={<div className="container-page h-32" aria-hidden="true" />}>
+          <CapacityStats />
+        </Suspense>
       </section>
 
       {/* Capabilities */}
@@ -76,7 +63,9 @@ export default function ManufacturingPage() {
           description="We don't push every order through one factory. Each programme is placed where the equipment, skills and compliance match the product."
         />
         <div className="mt-16">
-          <FeatureGrid items={manufacturing} />
+          <Suspense fallback={<div className="h-[30rem] animate-pulse rounded-2xl bg-surface-muted" aria-hidden="true" />}>
+            <CapabilitiesGrid />
+          </Suspense>
         </div>
       </section>
 
@@ -111,15 +100,9 @@ export default function ManufacturingPage() {
       {/* Production process */}
       <section className="container-page py-24 lg:py-32" aria-labelledby="process-heading">
         <SectionHeading id="process-heading" kicker="Production process" title="Controlled at every stage." accent={["Controlled"]} align="center" />
-        <Stagger as="ol" className="mt-16 grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-2 lg:grid-cols-3">
-          {process.map((p) => (
-            <StaggerItem as="li" key={p.step} className="bg-surface p-8 lg:p-10">
-              <span className="font-display text-4xl text-gold/70">{p.step}</span>
-              <h3 className="mt-5 text-lg font-semibold text-ink">{p.title}</h3>
-              <p className="mt-3 text-[0.9375rem] leading-7 text-muted">{p.body}</p>
-            </StaggerItem>
-          ))}
-        </Stagger>
+        <Suspense fallback={<div className="mt-16 h-96" aria-hidden="true" />}>
+          <ProcessGrid />
+        </Suspense>
       </section>
 
       {/* QA */}
@@ -133,15 +116,9 @@ export default function ManufacturingPage() {
                 you in real time.
               </p>
             </Reveal>
-            <Stagger as="ol" className="mt-10 grid gap-4 sm:grid-cols-2">
-              {qualitySteps.map((q, i) => (
-                <StaggerItem as="li" key={q.title} className="rounded-2xl border border-line bg-surface p-5">
-                  <p className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">Step {i + 1}</p>
-                  <p className="mt-2 font-semibold text-ink">{q.title}</p>
-                  <p className="mt-1 text-sm leading-6 text-muted">{q.body}</p>
-                </StaggerItem>
-              ))}
-            </Stagger>
+            <Suspense fallback={<div className="mt-10 h-96" aria-hidden="true" />}>
+              <QualityGrid />
+            </Suspense>
           </Split>
         </div>
       </section>
@@ -155,18 +132,9 @@ export default function ManufacturingPage() {
           accent={["Standards"]}
           description="Certification scope varies by factory; we confirm the valid certificates for your specific programme during onboarding."
         />
-        <Stagger as="ul" className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-4">
-          {standards.map((s) => (
-            <StaggerItem
-              as="li"
-              key={s.name}
-              className="group rounded-2xl border border-line bg-surface p-6 transition-colors duration-500 hover:border-gold hover:bg-gold-soft"
-            >
-              <p className="font-display text-2xl font-medium text-ink">{s.name}</p>
-              <p className="mt-2 text-sm text-muted">{s.note}</p>
-            </StaggerItem>
-          ))}
-        </Stagger>
+        <Suspense fallback={<div className="mt-14 h-64" aria-hidden="true" />}>
+          <StandardsGrid />
+        </Suspense>
       </section>
 
       {/* Ethics */}
@@ -181,5 +149,75 @@ export default function ManufacturingPage() {
 
       <InquiryCta image={img.assemblyLine} title="Book a factory visit or virtual audit." />
     </>
+  );
+}
+
+/* CMS-driven sections (loaded at request time, cached; see lib/content/loaders.ts). */
+
+async function CapacityStats() {
+  const capacity = await getStats("CAPACITY");
+  return (
+    <Stagger as="ul" className="container-page grid grid-cols-2 gap-10 lg:grid-cols-4">
+      {capacity.map((c) => (
+        <StaggerItem as="li" key={c.label}>
+          <p className="font-display text-5xl text-ink tabular-nums sm:text-6xl">
+            <Counter value={c.value} decimals={c.decimals} suffix={c.suffix} />
+          </p>
+          <p className="mt-2 text-sm text-muted">{c.label}</p>
+        </StaggerItem>
+      ))}
+    </Stagger>
+  );
+}
+
+async function CapabilitiesGrid() {
+  return <FeatureGrid items={await getCapabilities()} />;
+}
+
+async function ProcessGrid() {
+  const process = await getProcess();
+  return (
+    <Stagger as="ol" className="mt-16 grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-2 lg:grid-cols-3">
+      {process.map((p) => (
+        <StaggerItem as="li" key={p.step} className="bg-surface p-8 lg:p-10">
+          <span className="font-display text-4xl text-gold/70">{p.step}</span>
+          <h3 className="mt-5 text-lg font-semibold text-ink">{p.title}</h3>
+          <p className="mt-3 text-[0.9375rem] leading-7 text-muted">{p.body}</p>
+        </StaggerItem>
+      ))}
+    </Stagger>
+  );
+}
+
+async function QualityGrid() {
+  const steps = await getQualitySteps();
+  return (
+    <Stagger as="ol" className="mt-10 grid gap-4 sm:grid-cols-2">
+      {steps.map((q, i) => (
+        <StaggerItem as="li" key={q.title} className="rounded-2xl border border-line bg-surface p-5">
+          <p className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">Step {i + 1}</p>
+          <p className="mt-2 font-semibold text-ink">{q.title}</p>
+          <p className="mt-1 text-sm leading-6 text-muted">{q.body}</p>
+        </StaggerItem>
+      ))}
+    </Stagger>
+  );
+}
+
+async function StandardsGrid() {
+  const standards = await getStandards();
+  return (
+    <Stagger as="ul" className="mt-14 grid grid-cols-2 gap-4 md:grid-cols-4">
+      {standards.map((s) => (
+        <StaggerItem
+          as="li"
+          key={s.name}
+          className="group rounded-2xl border border-line bg-surface p-6 transition-colors duration-500 hover:border-gold hover:bg-gold-soft"
+        >
+          <p className="font-display text-2xl font-medium text-ink">{s.name}</p>
+          <p className="mt-2 text-sm text-muted">{s.note}</p>
+        </StaggerItem>
+      ))}
+    </Stagger>
   );
 }

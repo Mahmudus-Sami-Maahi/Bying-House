@@ -1,8 +1,6 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { ArrowUpRight, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
-import { categories } from "@/lib/catalog";
-import { site, whatsappUrl } from "@/lib/site";
 import { Logo } from "../brand/logo";
 
 async function CopyrightYear() {
@@ -11,23 +9,25 @@ async function CopyrightYear() {
   return <>{new Date().getFullYear()}</>;
 }
 
-const company = [
-  { href: "/about", label: "About Us" },
-  { href: "/managing-director", label: "Managing Director" },
-  { href: "/sustainability", label: "Sustainability" },
-  { href: "/partnerships", label: "Global Partnerships" },
-  { href: "/contact", label: "Contact" },
-];
+export interface FooterLink {
+  label: string;
+  href: string;
+}
 
-const expertise = [
-  { href: "/services", label: "Services" },
-  { href: "/custom-design", label: "Design & Development" },
-  { href: "/manufacturing", label: "Manufacturing & Quality" },
-  { href: "/contact?type=sample", label: "Request a Sample" },
-  { href: "/contact?type=quotation", label: "Request a Quotation" },
-];
+export interface FooterData {
+  description: string;
+  legalName: string;
+  email: string;
+  phones: { display: string; e164: string }[];
+  whatsappUrl: string | null;
+  address: { lines: string[]; cityLine: string };
+  company: FooterLink[];
+  expertise: FooterLink[];
+  collections: FooterLink[];
+}
 
-export function SiteFooter() {
+/** All content comes from the CMS (settings, footer menus, published categories). */
+export function SiteFooter({ data }: { data: FooterData }) {
   return (
     <footer className="grain relative overflow-hidden bg-night text-white">
       <div className="container-page pt-20 pb-10">
@@ -50,11 +50,11 @@ export function SiteFooter() {
         <div className="grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           <div className="max-w-sm">
             <Logo tone="light" />
-            <p className="mt-6 text-sm leading-7 text-white/60">{site.description}</p>
+            <p className="mt-6 text-sm leading-7 text-white/60">{data.description}</p>
           </div>
 
-          <FooterColumn title="Company" links={company} />
-          <FooterColumn title="Expertise" links={expertise} />
+          <FooterColumn title="Company" links={data.company} />
+          <FooterColumn title="Expertise" links={data.expertise} />
 
           <div>
             <h2 className="text-xs font-semibold tracking-[0.24em] text-gold-bright uppercase">Head office</h2>
@@ -62,33 +62,35 @@ export function SiteFooter() {
               <li className="flex gap-3">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" />
                 <address className="not-italic">
-                  {site.address.lines.join(", ")}
+                  {data.address.lines.join(", ")}
                   <br />
-                  {site.address.city}-{site.address.postalCode}, {site.address.country}
+                  {data.address.cityLine}
                 </address>
               </li>
               <li className="flex gap-3">
                 <Mail className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" />
-                <a href={`mailto:${site.email}`} className="hover:text-white">
-                  {site.email}
+                <a href={`mailto:${data.email}`} className="hover:text-white">
+                  {data.email}
                 </a>
               </li>
               <li className="flex gap-3">
                 <Phone className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" />
                 <span className="flex flex-col gap-1">
-                  {site.phones.map((p) => (
-                    <a key={p.tel} href={`tel:${p.tel}`} className="hover:text-white">
+                  {data.phones.map((p) => (
+                    <a key={p.e164} href={`tel:${p.e164}`} className="hover:text-white">
                       {p.display}
                     </a>
                   ))}
                 </span>
               </li>
-              <li className="flex gap-3">
-                <MessageCircle className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" />
-                <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-                  WhatsApp Business<span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              </li>
+              {data.whatsappUrl && (
+                <li className="flex gap-3">
+                  <MessageCircle className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" />
+                  <a href={data.whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+                    WhatsApp Business<span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
         </div>
@@ -96,17 +98,17 @@ export function SiteFooter() {
         <div className="border-t border-white/10 pt-8">
           <h2 className="sr-only">Collections</h2>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/50">
-            {categories.map((c) => (
-              <li key={c.slug}>
-                <Link href={`/products/${c.slug}`} className="hover:text-white">
-                  {c.name}
+            {data.collections.map((c) => (
+              <li key={c.href}>
+                <Link href={c.href} className="hover:text-white">
+                  {c.label}
                 </Link>
               </li>
             ))}
           </ul>
           <div className="mt-8 flex flex-col gap-2 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
             <p>
-              © <CopyrightYear /> {site.legalName}. All rights reserved.
+              © <CopyrightYear /> {data.legalName}. All rights reserved.
             </p>
             <p>Garments Buying House · Dhaka, Bangladesh</p>
           </div>
@@ -116,7 +118,7 @@ export function SiteFooter() {
   );
 }
 
-function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) {
   return (
     <div>
       <h2 className="text-xs font-semibold tracking-[0.24em] text-gold-bright uppercase">{title}</h2>

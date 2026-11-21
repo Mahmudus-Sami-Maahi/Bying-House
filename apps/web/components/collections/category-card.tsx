@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { Category } from "@/lib/catalog";
+import type { CategoryCardData } from "@/lib/content/loaders";
 import { photo } from "@/lib/site";
 
 export function CategoryCard({
@@ -10,7 +10,7 @@ export function CategoryCard({
   className = "",
   sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
 }: {
-  category: Category;
+  category: CategoryCardData;
   index?: number;
   className?: string;
   sizes?: string;

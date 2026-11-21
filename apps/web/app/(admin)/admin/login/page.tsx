@@ -42,7 +42,8 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
           </div>
           <h1 className="font-display text-3xl font-medium">Sign in</h1>
           <p className="mt-2 mb-8 text-sm text-muted">Use the email and password your administrator gave you.</p>
-          <Suspense fallback={<LoginForm next="/admin" />}>
+          {/* The placeholder must not be a working form: anything typed into it would be lost when the real form arrives. */}
+          <Suspense fallback={<LoginFormSkeleton />}>
             <LoginFormWithTarget searchParams={searchParams} />
           </Suspense>
           <p className="mt-8 text-xs text-muted">
@@ -51,6 +52,20 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
         </div>
       </section>
     </main>
+  );
+}
+
+function LoginFormSkeleton() {
+  return (
+    <div className="space-y-5" aria-hidden="true">
+      {[0, 1].map((i) => (
+        <div key={i}>
+          <div className="mb-1.5 h-4 w-20 rounded bg-surface-muted" />
+          <div className="h-12 rounded-lg border border-line bg-surface" />
+        </div>
+      ))}
+      <div className="h-14 rounded-full bg-surface-muted" />
+    </div>
   );
 }
 

@@ -45,6 +45,22 @@ describe('validateEnv: authentication secrets', () => {
   });
 });
 
+describe('validateEnv: website revalidation', () => {
+  it('treats empty REVALIDATE_URL / REVALIDATE_SECRET as not set (webhooks disabled)', () => {
+    const env = validateEnv({ ...base, REVALIDATE_URL: '', REVALIDATE_SECRET: '  ' });
+    expect(env.REVALIDATE_URL).toBeUndefined();
+    expect(env.REVALIDATE_SECRET).toBeUndefined();
+  });
+
+  it('validates them when set', () => {
+    expect(() => validateEnv({ ...base, REVALIDATE_URL: 'not a url' })).toThrow(/REVALIDATE_URL/);
+    expect(() => validateEnv({ ...base, REVALIDATE_SECRET: 'short' })).toThrow(/REVALIDATE_SECRET/);
+    expect(validateEnv({ ...base, REVALIDATE_URL: 'http://web:3000/api/revalidate' }).REVALIDATE_URL).toBe(
+      'http://web:3000/api/revalidate',
+    );
+  });
+});
+
 describe('validateEnv', () => {
   it('applies development defaults', () => {
     const env = validateEnv(base);

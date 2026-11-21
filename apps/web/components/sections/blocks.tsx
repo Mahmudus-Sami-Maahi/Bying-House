@@ -1,8 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight, MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { stats } from "@/lib/content";
-import { whatsappUrl } from "@/lib/site";
+
+import { Suspense } from "react";
+import { getSite, whatsappLink } from "@/lib/content/loaders";
 import { AnimatedHeading } from "../motion/animated-heading";
 import { Counter } from "../motion/counter";
 import { ParallaxImage } from "../motion/parallax-image";
@@ -110,7 +111,16 @@ export function FeatureGrid({
 
 /* --------------------------------- Stats band -------------------------------- */
 
-export function StatsBand({ tone = "light" }: { tone?: "dark" | "light" }) {
+export interface StatItem {
+  value: number;
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
+  label: string;
+  detail?: string;
+}
+
+export function StatsBand({ stats, tone = "light" }: { stats: StatItem[]; tone?: "dark" | "light" }) {
   const light = tone === "light";
   return (
     <Stagger as="ul" className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
@@ -196,11 +206,9 @@ export function InquiryCta({
               Request a quotation
               <ArrowUpRight className="size-4 transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" aria-hidden="true" />
             </Link>
-            <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className={button("outlineLight", "lg")}>
-              <MessageCircle className="size-4" aria-hidden="true" />
-              Chat on WhatsApp
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+            <Suspense fallback={null}>
+              <WhatsAppCtaLink />
+            </Suspense>
           </Reveal>
         </div>
       </div>
@@ -236,5 +244,19 @@ export function Split({
       </Reveal>
       <div>{children}</div>
     </div>
+  );
+}
+
+/** WhatsApp button with the number from the CMS settings; omitted when no number is set. */
+async function WhatsAppCtaLink() {
+  const { settings } = await getSite();
+  const href = whatsappLink(settings);
+  if (!href) return null;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={button("outlineLight", "lg")}>
+      <MessageCircle className="size-4" aria-hidden="true" />
+      Chat on WhatsApp
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
   );
 }

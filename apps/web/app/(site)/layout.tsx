@@ -1,12 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Geist } from "next/font/google";
-import { JsonLd } from "@/components/json-ld";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
-import { WhatsAppButton } from "@/components/layout/whatsapp-button";
+import { Suspense } from "react";
+import { Logo } from "@/components/brand/logo";
+import { Footer, Header, OrganizationJsonLd, WhatsApp } from "@/components/layout/site-chrome";
 import { IntroLoader, introScript } from "@/components/motion/intro-loader";
 import { MotionProvider } from "@/components/motion/reveal";
-import { organizationJsonLd } from "@/lib/seo";
 import { site } from "@/lib/site";
 import "../globals.css";
 
@@ -78,17 +76,37 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <JsonLd data={organizationJsonLd()} />
+        <Suspense>
+          <OrganizationJsonLd />
+        </Suspense>
         <IntroLoader />
         <MotionProvider>
-          <SiteHeader />
+          {/* Header, footer and WhatsApp link come from the CMS at request time (design D14). */}
+          <Suspense fallback={<HeaderPlaceholder />}>
+            <Header />
+          </Suspense>
           <main id="main" className="flex-1">
             {children}
           </main>
-          <SiteFooter />
-          <WhatsAppButton />
+          <Suspense fallback={<footer className="min-h-[36rem] bg-night" aria-hidden="true" />}>
+            <Footer />
+          </Suspense>
+          <Suspense>
+            <WhatsApp />
+          </Suspense>
         </MotionProvider>
       </body>
     </html>
+  );
+}
+
+/** Same height and logo as the real header, so nothing moves when the menu arrives. */
+function HeaderPlaceholder() {
+  return (
+    <header className="fixed inset-x-0 top-0 z-50">
+      <div className="container-page flex h-20 items-center">
+        <Logo tone="light" />
+      </div>
+    </header>
   );
 }

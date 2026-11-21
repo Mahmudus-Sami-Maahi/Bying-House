@@ -1,12 +1,14 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/json-ld";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { TestimonialCarousel } from "@/components/motion/testimonials";
 import { FeatureGrid, InquiryCta, Marquee, SectionHeading, Split, StatsBand } from "@/components/sections/blocks";
 import { PageHero } from "@/components/sections/page-hero";
 import { button, lead } from "@/components/ui";
-import { markets, partnership, testimonials } from "@/lib/content";
+import { partnership } from "@/lib/content";
+import { getMarkets, getStats, getTestimonials } from "@/lib/content/loaders";
 import { img } from "@/lib/images";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
@@ -46,7 +48,9 @@ export default function PartnershipsPage() {
       />
 
       <div className="border-b border-line bg-surface">
-        <Marquee items={markets} label="Markets we serve" />
+        <Suspense fallback={<div className="h-24" aria-hidden="true" />}>
+          <MarketsMarquee />
+        </Suspense>
       </div>
 
       <section className="container-page py-24 lg:py-32" aria-labelledby="partners-heading">
@@ -105,12 +109,16 @@ export default function PartnershipsPage() {
 
       <section className="grain bg-night py-24 text-white lg:py-32" aria-labelledby="partner-voices">
         <div className="container-page">
-          <StatsBand />
+          <Suspense fallback={<div className="h-56" aria-hidden="true" />}>
+            <HeadlineStats />
+          </Suspense>
           <div className="mt-24 grid gap-14 lg:grid-cols-[1fr_2fr]">
             <h2 id="partner-voices" className="font-display text-4xl leading-tight font-medium sm:text-5xl">
               Partners in their own words.
             </h2>
-            <TestimonialCarousel items={testimonials} />
+            <Suspense fallback={<div className="min-h-[22rem]" aria-hidden="true" />}>
+              <Testimonials />
+            </Suspense>
           </div>
           <Reveal className="mt-16">
             <Link href="/contact?type=partnership" className={button("light", "lg")}>
@@ -123,4 +131,20 @@ export default function PartnershipsPage() {
       <InquiryCta image={img.jeansStacks} />
     </>
   );
+}
+
+/* CMS-driven parts (loaded at request time, cached). */
+
+async function MarketsMarquee() {
+  const markets = await getMarkets();
+  return markets.length > 0 ? <Marquee items={markets} label="Markets we serve" /> : null;
+}
+
+async function HeadlineStats() {
+  return <StatsBand stats={await getStats("HEADLINE")} />;
+}
+
+async function Testimonials() {
+  const items = await getTestimonials();
+  return items.length > 0 ? <TestimonialCarousel items={items} /> : null;
 }

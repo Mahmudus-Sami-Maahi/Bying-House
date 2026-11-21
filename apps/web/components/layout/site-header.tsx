@@ -5,8 +5,6 @@ import { ArrowUpRight, ChevronDown, Mail, Menu, MessageCircle, Phone, X } from "
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { nav } from "@/lib/content";
-import { site, whatsappUrl } from "@/lib/site";
 import { Logo } from "../brand/logo";
 import { button } from "../ui";
 
@@ -16,7 +14,18 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SiteHeader() {
+/** A plain link, or a dropdown of links (from the CMS header menu). */
+export type HeaderNavItem =
+  | { label: string; href: string }
+  | { label: string; children: { label: string; href: string; description: string }[] };
+
+export interface HeaderContact {
+  email: string;
+  phone: { display: string; e164: string } | null;
+  whatsappUrl: string | null;
+}
+
+export function SiteHeader({ nav, contact }: { nav: HeaderNavItem[]; contact: HeaderContact }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -215,23 +224,27 @@ export function SiteHeader() {
                 animate={{ opacity: 1, transition: { delay: 0.6 } }}
                 className="mt-10 grid gap-4 text-sm text-white/70 sm:grid-cols-3"
               >
-                <a href={`mailto:${site.email}`} className="flex items-center gap-2 hover:text-white">
+                <a href={`mailto:${contact.email}`} className="flex items-center gap-2 hover:text-white">
                   <Mail className="size-4 text-gold-bright" aria-hidden="true" />
-                  {site.email}
+                  {contact.email}
                 </a>
-                <a href={`tel:${site.phones[0].tel}`} className="flex items-center gap-2 hover:text-white">
-                  <Phone className="size-4 text-gold-bright" aria-hidden="true" />
-                  {site.phones[0].display}
-                </a>
-                <a
-                  href={whatsappUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 hover:text-white"
-                >
-                  <MessageCircle className="size-4 text-gold-bright" aria-hidden="true" />
-                  WhatsApp us
-                </a>
+                {contact.phone && (
+                  <a href={`tel:${contact.phone.e164}`} className="flex items-center gap-2 hover:text-white">
+                    <Phone className="size-4 text-gold-bright" aria-hidden="true" />
+                    {contact.phone.display}
+                  </a>
+                )}
+                {contact.whatsappUrl && (
+                  <a
+                    href={contact.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 hover:text-white"
+                  >
+                    <MessageCircle className="size-4 text-gold-bright" aria-hidden="true" />
+                    WhatsApp us
+                  </a>
+                )}
               </motion.div>
               <Link
                 href="/contact?type=quotation"

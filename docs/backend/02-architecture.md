@@ -756,3 +756,13 @@ Details and reasons: [06-admin-panel.md §4](06-admin-panel.md#4-choices-and-cha
 - Next.js does not send `X-Request-Id`; it logs the API's echoed ID.
 - `app/global-not-found.tsx` (experimental flag) provides the 404 for URLs outside the `(site)` and `(admin)` root layouts.
 - API: optional `DATABASE_POOL_MAX`.
+
+## 26. Amendments made during Phase 7
+
+Details and reasons: [07-content.md §4](07-content.md#4-choices-and-changes-from-the-phase-2-design-and-why).
+
+- The webhook receiver `app/api/revalidate/route.ts` was built in Phase 7 (planned for Phase 10).
+- Public loaders live in `lib/content/loaders.ts`; `/products/[slug]` no longer uses `generateStaticParams` (D14).
+- Collections share one generic API module (one definition per collection).
+- The admin panel layout sets `export const instant = false` (session-reading routes).
+- API: empty `REVALIDATE_URL` / `REVALIDATE_SECRET` count as unset; the OpenAPI generator documents transformed schemas by their input side.

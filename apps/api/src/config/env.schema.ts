@@ -20,6 +20,10 @@ const commaSeparatedOrigins = z
   )
   .pipe(z.array(z.url({ protocol: /^https?$/ })));
 
+/** `VAR=` (empty) in an env file means "not set", as the .env.example comments promise. */
+const emptyAsUnset = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (typeof value === 'string' && value.trim() === '' ? undefined : value), schema);
+
 /** A random secret: at least 32 characters (e.g. `openssl rand -base64 48`). */
 const secret = z.string().min(32, 'must be at least 32 characters (use: openssl rand -base64 48)');
 
@@ -63,6 +67,19 @@ export const envFields = z.object({
   /** Login attempts allowed per client IP within LOGIN_RATE_WINDOW_SECONDS. */
   LOGIN_RATE_LIMIT: z.coerce.number().int().min(1).max(10000).default(10),
   LOGIN_RATE_WINDOW_SECONDS: z.coerce.number().int().min(1).max(86400).default(900),
+
+  // --- Content (Phase 7) ---
+  /** Where Next.js receives cache-revalidation webhooks (e.g. http://web:3000/api/revalidate). Unset = disabled. */
+  REVALIDATE_URL: emptyAsUnset(z.url({ protocol: /^https?$/ }).optional()),
+  /** HMAC-SHA256 secret shared with the web app for those webhooks. */
+  REVALIDATE_SECRET: emptyAsUnset(
+    z.string().min(32, 'must be at least 32 characters (use: openssl rand -base64 48)').optional(),
+  ),
+  /** Public base URL for uploaded media (Phase 9); external assets keep their own URL. */
+  MEDIA_PUBLIC_BASE_URL: z
+    .string()
+    .regex(/^(https?:\/\/\S+|\/\S*)$/, 'must be a URL or an absolute path')
+    .default('/media'),
 });
 
 export const envSchema = envFields

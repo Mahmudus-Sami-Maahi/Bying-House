@@ -8,7 +8,10 @@ import { InquiryCta, SectionHeading } from "@/components/sections/blocks";
 import { eyebrowLight } from "@/components/ui";
 import { mdMessage } from "@/lib/content";
 import { img } from "@/lib/images";
-import { absoluteUrl, site, whatsappUrl } from "@/lib/site";
+import { absoluteUrl, site } from "@/lib/site";
+import { getManagingDirector, getSite, whatsappLink } from "@/lib/content/loaders";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -19,7 +22,24 @@ export const metadata = pageMetadata({
 });
 
 export default function ManagingDirectorPage() {
-  const { md } = site;
+  return (
+    <Suspense fallback={<div className="min-h-svh bg-night" aria-hidden="true" />}>
+      <ManagingDirectorContent />
+    </Suspense>
+  );
+}
+
+/** The director comes from the CMS team list (featured member); the message text is page copy (Phase 8). */
+async function ManagingDirectorContent() {
+  const [director, { settings }] = await Promise.all([getManagingDirector(), getSite()]);
+  if (!director) notFound();
+  const md = {
+    ...director,
+    nickname: director.nickname ?? director.name.split(" ")[0],
+    email: director.email ?? settings.primaryEmail,
+  };
+  const phone = settings.phones[0];
+  const whatsapp = whatsappLink(settings, `Hello ${md.nickname}, I would like to discuss a sourcing partnership.`);
   const personLd = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -84,12 +104,16 @@ export default function ManagingDirectorPage() {
               <a href={`mailto:${md.email}`} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 hover:border-gold-bright hover:text-gold-bright">
                 <Mail className="size-4" aria-hidden="true" /> {md.email}
               </a>
-              <a href={`tel:${site.phones[0].tel}`} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 hover:border-gold-bright hover:text-gold-bright">
-                <Phone className="size-4" aria-hidden="true" /> {site.phones[0].display}
-              </a>
-              <a href={whatsappUrl(`Hello ${md.nickname}, I would like to discuss a sourcing partnership.`)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 hover:border-gold-bright hover:text-gold-bright">
-                <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp<span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              {phone && (
+                <a href={`tel:${phone.e164}`} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 hover:border-gold-bright hover:text-gold-bright">
+                  <Phone className="size-4" aria-hidden="true" /> {phone.display}
+                </a>
+              )}
+              {whatsapp && (
+                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 hover:border-gold-bright hover:text-gold-bright">
+                  <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              )}
             </Reveal>
           </div>
         </div>

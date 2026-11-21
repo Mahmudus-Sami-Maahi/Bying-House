@@ -11,6 +11,14 @@ import { can, PERMISSIONS, requireAdmin } from "@/lib/admin/session";
  * The session is read inside Suspense boundaries (Cache Components), so the
  * static frame renders at once and the personalised parts stream in.
  */
+/**
+ * Every admin screen reads the session, so none can be prerendered into an
+ * instant static shell. As the Next.js "authentication with Cache Components"
+ * guide recommends, the panel opts out of instant-navigation validation and
+ * renders on the server per request (it is never cached for other users).
+ */
+export const instant = false;
+
 export default function PanelLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="flex min-h-svh flex-col md:flex-row">
@@ -53,6 +61,12 @@ export default function PanelLayout({ children }: LayoutProps<"/admin">) {
 async function Navigation() {
   const admin = await requireAdmin();
   const items: NavItem[] = [{ href: "/admin", label: "Dashboard", icon: "dashboard" }];
+  if (can(admin, PERMISSIONS.contentWrite)) {
+    items.push({ href: "/admin/content", label: "Website content", icon: "content" });
+    items.push({ href: "/admin/navigation", label: "Navigation", icon: "navigation" });
+  }
+  if (can(admin, PERMISSIONS.catalogWrite)) items.push({ href: "/admin/catalog", label: "Catalog", icon: "catalog" });
+  if (can(admin, PERMISSIONS.settingsManage)) items.push({ href: "/admin/settings", label: "Site settings", icon: "settings" });
   if (can(admin, PERMISSIONS.usersManage)) items.push({ href: "/admin/users", label: "Admin users", icon: "users" });
   items.push({ href: "/admin/profile", label: "My account", icon: "profile" });
   return <SidebarNav items={items} />;

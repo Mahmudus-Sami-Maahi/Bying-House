@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { CategoryCard } from "@/components/collections/category-card";
 import { DesignShowcase } from "@/components/home/design-showcase";
 import { AnimatedHeading } from "@/components/motion/animated-heading";
@@ -10,8 +11,18 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { TestimonialCarousel } from "@/components/motion/testimonials";
 import { FeatureGrid, InquiryCta, Marquee, SectionHeading, Split, StatsBand } from "@/components/sections/blocks";
 import { button, eyebrowLight, lead } from "@/components/ui";
-import { categories } from "@/lib/catalog";
-import { manufacturing, markets, pillars, qualitySteps, standards, sustainability, testimonials, values } from "@/lib/content";
+import { pillars } from "@/lib/content";
+import {
+  getCapabilities,
+  getCategories,
+  getMarkets,
+  getQualitySteps,
+  getStandards,
+  getStats,
+  getSustainability,
+  getTestimonials,
+  getValues,
+} from "@/lib/content/loaders";
 import { img } from "@/lib/images";
 import { photo, site } from "@/lib/site";
 
@@ -23,10 +34,6 @@ const heroSlides = [
 ];
 
 export default function HomePage() {
-  // 10 cards with two double-width tiles fill a clean 3 × 4 grid on desktop.
-  const featured = categories.slice(0, 10);
-  const wide = (i: number) => i === 0 || i === 7;
-
   return (
     <>
       {/* ------------------------------------------------------------ Hero */}
@@ -84,7 +91,11 @@ export default function HomePage() {
           imageAlt="Skilled garment technician sewing a sample at a partner factory"
           badge={
             <div className="absolute -right-4 -bottom-8 hidden w-60 rounded-2xl bg-ink p-6 text-white shadow-lift sm:block lg:-right-10">
-              <p className="font-display text-5xl">12</p>
+              <p className="font-display text-5xl">
+                <Suspense fallback="12">
+                  <CategoryCount />
+                </Suspense>
+              </p>
               <p className="mt-2 text-sm leading-6 text-white/70">Apparel categories developed and produced under one roof of expertise.</p>
             </div>
           }
@@ -106,16 +117,9 @@ export default function HomePage() {
               compliance and shipment, so you can focus on building your brand.
             </p>
           </Reveal>
-          <Stagger as="ul" className="mt-10 grid gap-4 sm:grid-cols-2">
-            {values.map((v) => (
-              <StaggerItem as="li" key={v.title} className="flex gap-3">
-                <span className="mt-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold">
-                  <Check className="size-3" aria-hidden="true" />
-                </span>
-                <span className="text-[0.9375rem] font-medium text-ink">{v.title}</span>
-              </StaggerItem>
-            ))}
-          </Stagger>
+          <Suspense fallback={<div className="mt-10 h-28" aria-hidden="true" />}>
+            <ValuesChecklist />
+          </Suspense>
           <Reveal delay={0.2} className="mt-12">
             <Link href="/about" className={button("outline", "md")}>
               Discover our story <ArrowRight className="size-4" aria-hidden="true" />
@@ -141,18 +145,9 @@ export default function HomePage() {
               </Link>
             </Reveal>
           </div>
-          <Stagger as="ul" className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {featured.map((c, i) => (
-              <StaggerItem as="li" key={c.slug} className={wide(i) ? "sm:col-span-2 lg:col-span-2" : ""}>
-                <CategoryCard
-                  category={c}
-                  index={i}
-                  sizes={wide(i) ? "(min-width: 1024px) 50vw, 100vw" : undefined}
-                  className="h-full"
-                />
-              </StaggerItem>
-            ))}
-          </Stagger>
+          <Suspense fallback={<GridSkeleton className="mt-16" />}>
+            <FeaturedCategories />
+          </Suspense>
         </div>
       </section>
 
@@ -201,7 +196,9 @@ export default function HomePage() {
               </Link>
             </Reveal>
           </div>
-          <FeatureGrid items={manufacturing} columns={2} numbered />
+          <Suspense fallback={<GridSkeleton />}>
+            <CapabilitiesGrid />
+          </Suspense>
         </div>
       </section>
 
@@ -225,30 +222,17 @@ export default function HomePage() {
               title="Quality is checked, not assumed."
               accent={["checked,"]}
             />
-            <Stagger as="ol" className="mt-10 space-y-6">
-              {qualitySteps.slice(0, 5).map((q, i) => (
-                <StaggerItem as="li" key={q.title} className="flex gap-5 border-b border-line pb-6 last:border-0">
-                  <span className="font-display text-2xl text-gold">{String(i + 1).padStart(2, "0")}</span>
-                  <span>
-                    <span className="block font-semibold text-ink">{q.title}</span>
-                    <span className="mt-1 block text-[0.9375rem] leading-7 text-muted">{q.body}</span>
-                  </span>
-                </StaggerItem>
-              ))}
-            </Stagger>
+            <Suspense fallback={<div className="mt-10 h-96" aria-hidden="true" />}>
+              <QualityStepList />
+            </Suspense>
           </Split>
           <Reveal className="mt-20">
             <p className="text-center text-xs font-semibold tracking-[0.24em] text-muted uppercase">
               Partner factories audited & certified against
             </p>
-            <ul className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
-              {standards.map((s) => (
-                <li key={s.name} className="bg-surface px-6 py-7 text-center">
-                  <p className="font-display text-2xl font-medium text-ink">{s.name}</p>
-                  <p className="mt-1 text-xs text-muted">{s.note}</p>
-                </li>
-              ))}
-            </ul>
+            <Suspense fallback={<div className="mt-8 h-56" aria-hidden="true" />}>
+              <StandardsGrid />
+            </Suspense>
           </Reveal>
         </div>
       </section>
@@ -268,26 +252,9 @@ export default function HomePage() {
             </Link>
           </Reveal>
         </div>
-        <Stagger as="ul" className="mt-16 grid gap-6 md:grid-cols-3">
-          {sustainability.slice(0, 3).map(({ icon: Icon, title, body, image }) => (
-            <StaggerItem as="li" key={title} className="group">
-              <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem]">
-                <Image
-                  src={photo(image, 1000)}
-                  alt=""
-                  fill
-                  sizes="(min-width: 768px) 33vw, 100vw"
-                  className="object-cover transition-transform duration-[1.4s] ease-[var(--ease-luxe)] group-hover:scale-105"
-                />
-                <span className="absolute top-5 left-5 inline-flex size-12 items-center justify-center rounded-full bg-surface/90 text-gold backdrop-blur">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
-              </div>
-              <h3 className="mt-6 font-display text-2xl font-medium text-ink">{title}</h3>
-              <p className="mt-2 text-[0.9375rem] leading-7 text-muted">{body}</p>
-            </StaggerItem>
-          ))}
-        </Stagger>
+        <Suspense fallback={<GridSkeleton className="mt-16" />}>
+          <SustainabilityCards />
+        </Suspense>
       </section>
 
       {/* ------------------------------------------------ Stats + global */}
@@ -304,11 +271,15 @@ export default function HomePage() {
             description="We ship to brands, retailers and importers worldwide, with experience in the labelling, testing and logistics requirements of every major market."
           />
           <div className="mt-20">
-            <StatsBand />
+            <Suspense fallback={<div className="h-56" aria-hidden="true" />}>
+              <HeadlineStats />
+            </Suspense>
           </div>
         </div>
         <div className="mt-20 border-y border-white/10">
-          <Marquee items={markets} tone="light" label="Markets we export to" />
+          <Suspense fallback={<div className="h-24" aria-hidden="true" />}>
+            <MarketsMarquee />
+          </Suspense>
         </div>
         <div className="container-page mt-16 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-xl text-white/70">
@@ -364,11 +335,140 @@ export default function HomePage() {
               Long-term relationships with brands, retailers and importers are the true measure of our work.
             </p>
           </div>
-          <TestimonialCarousel items={testimonials} />
+          <Suspense fallback={<div className="min-h-[22rem]" aria-hidden="true" />}>
+            <Testimonials />
+          </Suspense>
         </div>
       </section>
 
       <InquiryCta image={img.rackShowroom} />
     </>
   );
+}
+
+/* ---------------------------------------------------------------------------
+ * CMS-driven sections. Each one loads its data at request time (cached) and
+ * renders inside the <Suspense> boundary placed in the page above.
+ * ------------------------------------------------------------------------- */
+
+async function CategoryCount() {
+  return <>{(await getCategories()).length}</>;
+}
+
+async function ValuesChecklist() {
+  const values = await getValues();
+  return (
+    <Stagger as="ul" className="mt-10 grid gap-4 sm:grid-cols-2">
+      {values.map((v) => (
+        <StaggerItem as="li" key={v.title} className="flex gap-3">
+          <span className="mt-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold-soft text-gold">
+            <Check className="size-3" aria-hidden="true" />
+          </span>
+          <span className="text-[0.9375rem] font-medium text-ink">{v.title}</span>
+        </StaggerItem>
+      ))}
+    </Stagger>
+  );
+}
+
+async function FeaturedCategories() {
+  // 10 cards with two double-width tiles fill a clean 3 × 4 grid on desktop.
+  const featured = (await getCategories()).slice(0, 10);
+  const wide = (i: number) => i === 0 || i === 7;
+  return (
+    <Stagger as="ul" className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {featured.map((c, i) => (
+        <StaggerItem as="li" key={c.slug} className={wide(i) ? "sm:col-span-2 lg:col-span-2" : ""}>
+          <CategoryCard
+            category={c}
+            index={i}
+            sizes={wide(i) ? "(min-width: 1024px) 50vw, 100vw" : undefined}
+            className="h-full"
+          />
+        </StaggerItem>
+      ))}
+    </Stagger>
+  );
+}
+
+async function CapabilitiesGrid() {
+  return <FeatureGrid items={await getCapabilities()} columns={2} numbered />;
+}
+
+async function QualityStepList() {
+  const steps = (await getQualitySteps()).slice(0, 5);
+  return (
+    <Stagger as="ol" className="mt-10 space-y-6">
+      {steps.map((q, i) => (
+        <StaggerItem as="li" key={q.title} className="flex gap-5 border-b border-line pb-6 last:border-0">
+          <span className="font-display text-2xl text-gold">{String(i + 1).padStart(2, "0")}</span>
+          <span>
+            <span className="block font-semibold text-ink">{q.title}</span>
+            <span className="mt-1 block text-[0.9375rem] leading-7 text-muted">{q.body}</span>
+          </span>
+        </StaggerItem>
+      ))}
+    </Stagger>
+  );
+}
+
+async function StandardsGrid() {
+  const standards = await getStandards();
+  return (
+    <ul className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
+      {standards.map((s) => (
+        <li key={s.name} className="bg-surface px-6 py-7 text-center">
+          <p className="font-display text-2xl font-medium text-ink">{s.name}</p>
+          <p className="mt-1 text-xs text-muted">{s.note}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function SustainabilityCards() {
+  const pillars = (await getSustainability()).slice(0, 3);
+  return (
+    <Stagger as="ul" className="mt-16 grid gap-6 md:grid-cols-3">
+      {pillars.map(({ icon: Icon, title, body, image }) => (
+        <StaggerItem as="li" key={title} className="group">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] bg-surface-muted">
+            {image && (
+              <Image
+                src={photo(image, 1000)}
+                alt=""
+                fill
+                sizes="(min-width: 768px) 33vw, 100vw"
+                className="object-cover transition-transform duration-[1.4s] ease-[var(--ease-luxe)] group-hover:scale-105"
+              />
+            )}
+            <span className="absolute top-5 left-5 inline-flex size-12 items-center justify-center rounded-full bg-surface/90 text-gold backdrop-blur">
+              <Icon className="size-5" aria-hidden="true" />
+            </span>
+          </div>
+          <h3 className="mt-6 font-display text-2xl font-medium text-ink">{title}</h3>
+          <p className="mt-2 text-[0.9375rem] leading-7 text-muted">{body}</p>
+        </StaggerItem>
+      ))}
+    </Stagger>
+  );
+}
+
+async function HeadlineStats() {
+  return <StatsBand stats={await getStats("HEADLINE")} />;
+}
+
+async function MarketsMarquee() {
+  const markets = await getMarkets();
+  return markets.length > 0 ? <Marquee items={markets} tone="light" label="Markets we export to" /> : null;
+}
+
+async function Testimonials() {
+  const items = await getTestimonials();
+  // The carousel needs at least one item (Phase 1 finding: it crashed on an empty list).
+  return items.length > 0 ? <TestimonialCarousel items={items} /> : null;
+}
+
+function GridSkeleton({ className = "" }: { className?: string }) {
+  return <div className={`h-[26rem] animate-pulse rounded-[1.5rem] bg-surface-muted ${className}`} aria-hidden="true" />;
 }

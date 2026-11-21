@@ -1,70 +1,37 @@
 import {
   BadgeCheck,
   Boxes,
-  ClipboardCheck,
   Compass,
-  Droplets,
-  Eye,
   Factory,
   FileText,
-  Gem,
   Globe,
   Handshake,
-  HeartHandshake,
-  Layers,
-  Leaf,
-  MessageCircle,
-  Microscope,
   Palette,
   PenTool,
-  Recycle,
   Ruler,
-  Scissors,
-  SearchCheck,
   Shirt,
   Sparkles,
-  Sprout,
   SwatchBook,
   Target,
   Truck,
   Users,
-  Workflow,
   type LucideIcon,
 } from "lucide-react";
-import { img } from "./images";
 
 /*
- * Editorial content for every page. Figures, testimonials and certification
- * claims below are representative placeholders — review and replace them with
- * MetaMax's verified numbers before launch.
+ * Page copy that is still written in code. Shared content (navigation,
+ * settings, services, catalog, testimonials, stats, certifications, markets,
+ * process and quality steps, capabilities, sustainability pillars, values,
+ * team) now lives in the database and is edited in the admin panel; it is
+ * read through lib/content/loaders.ts.
+ *
+ * What remains here belongs to single pages and moves into editable page
+ * sections in Phase 8.
  */
 
 type Item = { icon: LucideIcon; title: string; body: string };
 
-export const nav = [
-  {
-    label: "Company",
-    children: [
-      { href: "/about", label: "About Us", description: "Our story, mission and values" },
-      { href: "/managing-director", label: "Managing Director", description: "Leadership message & vision" },
-      { href: "/sustainability", label: "Sustainability", description: "Responsible sourcing & ethics" },
-      { href: "/partnerships", label: "Global Partnerships", description: "Working with international buyers" },
-    ],
-  },
-  { href: "/services", label: "Services" },
-  { href: "/products", label: "Collections" },
-  { href: "/custom-design", label: "Design & Development" },
-  { href: "/manufacturing", label: "Manufacturing & Quality" },
-  { href: "/contact", label: "Contact" },
-] as const;
-
-export const stats = [
-  { value: 40, suffix: "+", label: "Partner factories", detail: "Audited knit, woven, denim & sweater units" },
-  { value: 2.5, suffix: "M+", decimals: 1, label: "Pieces shipped yearly", detail: "Across fashion, basics and kidswear" },
-  { value: 20, suffix: "+", label: "Export markets", detail: "Europe, North America, Asia-Pacific & more" },
-  { value: 98, suffix: "%", label: "On-time delivery", detail: "Measured against confirmed ex-factory dates" },
-];
-
+/** Home page marquee. */
 export const pillars = [
   "Reliable Apparel Sourcing Partner",
   "Quality-Driven Manufacturing",
@@ -75,157 +42,7 @@ export const pillars = [
   "Long-Term Business Partnerships",
 ];
 
-export const services: (Item & { slug: string; points: string[] })[] = [
-  {
-    slug: "apparel-sourcing",
-    icon: SearchCheck,
-    title: "Apparel Sourcing",
-    body: "We match every programme to the right factory from our vetted network — balancing capability, capacity, compliance and cost.",
-    points: ["Factory matching by product & price point", "Capacity planning for seasonal peaks", "Competitive FOB costing"],
-  },
-  {
-    slug: "manufacturing-coordination",
-    icon: Factory,
-    title: "Garment Manufacturing Coordination",
-    body: "A single point of contact for every factory involved, so your orders move with one plan, one timeline and one standard.",
-    points: ["Multi-factory programme management", "Critical-path & T&A tracking", "Weekly production reporting"],
-  },
-  {
-    slug: "custom-design",
-    icon: PenTool,
-    title: "Custom Clothing Design",
-    body: "Our design team turns mood boards and references into commercial, manufacturable garments that fit your brand DNA.",
-    points: ["Trend research & concept boards", "Flat sketches & artwork", "Range planning support"],
-  },
-  {
-    slug: "product-development",
-    icon: Sparkles,
-    title: "Fashion Product Development",
-    body: "From first idea to production-ready style: pattern development, fit refinement and cost engineering in one workflow.",
-    points: ["Pattern making & grading", "Fit sessions & comments", "Cost engineering"],
-  },
-  {
-    slug: "fabric-sourcing",
-    icon: SwatchBook,
-    title: "Fabric Sourcing & Selection",
-    body: "Access to spinning, knitting, weaving and dyeing partners for conventional, organic and recycled materials.",
-    points: ["Fabric & trim libraries", "Lab dips & strike-offs", "Certified sustainable inputs"],
-  },
-  {
-    slug: "sampling",
-    icon: Scissors,
-    title: "Sampling & Prototyping",
-    body: "Fast, accurate sampling — proto, fit, salesman, size-set and pre-production — so decisions are made on real garments.",
-    points: ["Proto samples in 7–10 days", "Salesman sample runs", "Size-set & PP approval"],
-  },
-  {
-    slug: "merchandising",
-    icon: Layers,
-    title: "Merchandising",
-    body: "Experienced merchandisers manage approvals, costing, trims and documentation so nothing falls between the cracks.",
-    points: ["Tech pack & BOM management", "Trims & packaging approvals", "Order documentation"],
-  },
-  {
-    slug: "production-management",
-    icon: Workflow,
-    title: "Production Management",
-    body: "On-floor teams follow cutting, sewing, washing and finishing daily, resolving issues before they become delays.",
-    points: ["Daily line monitoring", "Bottleneck resolution", "Ex-factory date control"],
-  },
-  {
-    slug: "quality-assurance",
-    icon: Microscope,
-    title: "Quality Assurance",
-    body: "Independent QA at every stage — from fabric inspection to final AQL audit — against your specifications.",
-    points: ["Inline & pre-final inspections", "AQL 2.5 final audits", "Measurement & lab testing"],
-  },
-  {
-    slug: "compliance",
-    icon: ClipboardCheck,
-    title: "Compliance & Factory Auditing",
-    body: "We only produce in factories that meet social, safety and environmental standards, and we verify it continuously.",
-    points: ["Social & structural audit review", "Corrective action follow-up", "Chemical (RSL/MRSL) management"],
-  },
-  {
-    slug: "shipping",
-    icon: Truck,
-    title: "Packaging & Shipment Coordination",
-    body: "Retail-ready packaging, labelling and logistics coordination to your warehouse — by sea, air or sea-air.",
-    points: ["Barcode, hangtag & polybag compliance", "FOB, CIF & DDP terms", "Booking, documents & tracking"],
-  },
-];
-
-export const process = [
-  { step: "01", title: "Inquiry & brief", body: "Share your tech pack, references, target price and quantities. We respond within one business day." },
-  { step: "02", title: "Costing & factory match", body: "We propose the best-fit factory, fabric options and a transparent FOB quotation." },
-  { step: "03", title: "Development & sampling", body: "Proto and fit samples, lab dips and trims are developed and approved with you." },
-  { step: "04", title: "Bulk production", body: "Materials are booked and production runs with daily monitoring and inline QC." },
-  { step: "05", title: "Final inspection", body: "Independent AQL audit, measurement checks and packing verification before release." },
-  { step: "06", title: "Shipment & aftercare", body: "We coordinate logistics and documents, then review the programme for the next season." },
-];
-
-export const standards = [
-  { name: "amfori BSCI", note: "Social compliance" },
-  { name: "WRAP", note: "Responsible production" },
-  { name: "Sedex / SMETA", note: "Ethical trade audits" },
-  { name: "OEKO-TEX® 100", note: "Tested for harmful substances" },
-  { name: "GOTS", note: "Organic textiles" },
-  { name: "GRS", note: "Recycled content" },
-  { name: "Better Cotton", note: "Sustainable cotton sourcing" },
-  { name: "ISO 9001", note: "Quality management" },
-];
-
-export const markets = [
-  "United Kingdom",
-  "Germany",
-  "France",
-  "Netherlands",
-  "Spain",
-  "Italy",
-  "Scandinavia",
-  "Poland",
-  "United States",
-  "Canada",
-  "Australia",
-  "Japan",
-  "United Arab Emirates",
-  "South Africa",
-];
-
-export const testimonials = [
-  {
-    quote:
-      "MetaMax brought structure to our Bangladesh programme. Communication is clear, samples arrive on time and bulk quality matches what we approved.",
-    name: "Head of Sourcing",
-    company: "Fashion retailer, United Kingdom",
-  },
-  {
-    quote:
-      "Their team handled fabric development, fit and compliance documentation for our organic basics line. It felt like an extension of our own office.",
-    name: "Product Director",
-    company: "Sustainable lifestyle brand, Germany",
-  },
-  {
-    quote:
-      "We moved our denim and fleece orders to MetaMax two seasons ago. On-time delivery and transparent costing are why we keep growing with them.",
-    name: "Import Manager",
-    company: "Wholesale apparel importer, Canada",
-  },
-  {
-    quote:
-      "Fast proto turnaround and honest feedback on what is achievable at our price point. Exactly what a growing brand needs from a sourcing partner.",
-    name: "Founder",
-    company: "Streetwear label, Australia",
-  },
-];
-
-export const values: Item[] = [
-  { icon: Gem, title: "Quality without compromise", body: "We measure success by the garments your customers receive, not by the orders we ship." },
-  { icon: MessageCircle, title: "Transparent communication", body: "Honest timelines, open costing and proactive updates — good news and bad news alike." },
-  { icon: HeartHandshake, title: "Ethical responsibility", body: "Safe workplaces, fair treatment and responsible chemistry are non-negotiable." },
-  { icon: Handshake, title: "Long-term partnership", body: "We invest in understanding your brand so every season gets better than the last." },
-];
-
+/** About page: "Why international brands choose us". */
 export const whyUs: Item[] = [
   { icon: Users, title: "Your team in Bangladesh", body: "Merchandisers, technicians and QA specialists on the ground, working in your time zone when it matters." },
   { icon: Factory, title: "Vetted factory network", body: "Specialist partners for knit, woven, denim, sweater and outerwear — matched to each order." },
@@ -235,6 +52,7 @@ export const whyUs: Item[] = [
   { icon: Compass, title: "Design-led thinking", body: "We bring ideas to the table — fabrics, finishes and styles that elevate your range." },
 ];
 
+/** Custom design page services. */
 export const customDesign: Item[] = [
   { icon: PenTool, title: "Custom apparel design", body: "Original designs developed around your brand identity, target customer and price architecture." },
   { icon: Compass, title: "Fashion concept development", body: "Trend direction, mood boards and capsule concepts translated into commercial ranges." },
@@ -247,32 +65,7 @@ export const customDesign: Item[] = [
   { icon: Boxes, title: "Private-label & OEM solutions", body: "Your brand, your labels, your packaging — produced end-to-end under your name." },
 ];
 
-export const manufacturing: Item[] = [
-  { icon: Shirt, title: "Knit & circular knitting", body: "Tees, polos, fleece and activewear from vertically integrated knit composites." },
-  { icon: Layers, title: "Woven & shirting", body: "Shirts, bottoms, dresses and utility wovens with precision cutting and finishing." },
-  { icon: Droplets, title: "Denim & washing", body: "Laser, ozone and eco-wash laundries for authentic, lower-impact denim." },
-  { icon: Sparkles, title: "Sweater & flat knitting", body: "Computerised flat-knitting from 3GG to 14GG with linking and hand finishing." },
-  { icon: Factory, title: "Outerwear & technical", body: "Padded, seam-sealed and multi-layer constructions in specialised facilities." },
-  { icon: Eye, title: "Print, embroidery & wash", body: "In-house and partner print, embroidery and garment-wash units for added value." },
-];
-
-export const qualitySteps = [
-  { title: "Fabric inspection", body: "4-point system inspection, shade banding and shrinkage testing before cutting." },
-  { title: "Pre-production meeting", body: "Approved samples, specs and risks reviewed with factory management and line supervisors." },
-  { title: "Inline inspection", body: "Daily checks on sewing lines catch workmanship and measurement issues early." },
-  { title: "Pre-final audit", body: "Inspection at 80% packing to confirm quality, measurement and packaging accuracy." },
-  { title: "Final AQL inspection", body: "Random sampling to AQL 2.5 (or your standard) with full photo report before shipment." },
-  { title: "Lab testing", body: "Third-party testing for colour-fastness, dimensional stability, pilling and chemicals." },
-];
-
-export const sustainability: (Item & { image: string })[] = [
-  { icon: Leaf, title: "Responsible sourcing", body: "We prioritise mills and factories with credible environmental and social certifications, and we trace inputs to origin where possible.", image: img.fabricRolls },
-  { icon: Recycle, title: "Sustainable fabrics", body: "Organic and Better Cotton, recycled polyester and nylon, Tencel™, linen and hemp — offered as standard options, not exceptions.", image: img.whiteTextile },
-  { icon: Droplets, title: "Eco-conscious production", body: "Low-water washing, laser and ozone denim finishing, and factories investing in solar power and effluent treatment.", image: img.jeansStacks },
-  { icon: HeartHandshake, title: "Ethical labour practices", body: "Safe buildings, fair wages, regulated hours and freedom of association — verified through recognised audit programmes.", image: img.sewingWoman },
-  { icon: Sprout, title: "Environmental responsibility", body: "Chemical management aligned with ZDHC MRSL, waste reduction in cutting rooms and consolidated shipments to cut emissions.", image: img.fabricSorting },
-];
-
+/** Partnerships page: "Why partner with us". */
 export const partnership: Item[] = [
   { icon: Users, title: "International buyers & sourcing partners", body: "We work with brands, retailers, wholesalers, importers and sourcing offices — as a direct partner or an extension of your team." },
   { icon: Globe, title: "Global market experience", body: "Product, labelling and testing requirements for Europe, the UK, North America, Australia, Japan and the Middle East." },
@@ -281,6 +74,7 @@ export const partnership: Item[] = [
   { icon: Boxes, title: "B2B collaboration opportunities", body: "Private label, OEM programmes, capsule collaborations and agency partnerships for overseas offices." },
 ];
 
+/** Managing Director page and About page: the leadership message. */
 export const mdMessage = {
   headline: "“Every garment we ship carries our name and your reputation. We treat both with the same care.”",
   paragraphs: [

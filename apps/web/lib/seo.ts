@@ -23,39 +23,6 @@ export function pageMetadata({
   };
 }
 
-export function organizationJsonLd() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "@id": absoluteUrl("/#organization"),
-    name: site.name,
-    url: site.url,
-    logo: absoluteUrl("/icon.svg"),
-    description: site.description,
-    email: site.email,
-    telephone: site.phones[0].tel,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: site.address.street,
-      addressLocality: site.address.city,
-      postalCode: site.address.postalCode,
-      addressCountry: site.address.countryCode,
-    },
-    founder: { "@type": "Person", name: site.md.name, jobTitle: site.md.title },
-    contactPoint: [
-      {
-        "@type": "ContactPoint",
-        contactType: "sales",
-        email: site.email,
-        telephone: site.phones[0].tel,
-        availableLanguage: ["English", "Bengali"],
-        areaServed: "Worldwide",
-      },
-    ],
-    knowsAbout: ["Apparel sourcing", "Garment manufacturing", "Product development", "Quality assurance", "Textile compliance"],
-  };
-}
-
 export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
   return {
     "@context": "https://schema.org",

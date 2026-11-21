@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Clock, Package, Ruler } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CategoryCard } from "@/components/collections/category-card";
 import { JsonLd } from "@/components/json-ld";
@@ -11,21 +10,16 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { InquiryCta, SectionHeading } from "@/components/sections/blocks";
 import { PageHero } from "@/components/sections/page-hero";
 import { button } from "@/components/ui";
-import { categories, getCategory, type Category } from "@/lib/catalog";
+import { type CategoryPageData, getCategories, getCategory, getSite } from "@/lib/content/loaders";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { absoluteUrl, photo, site } from "@/lib/site";
 
-export function generateStaticParams() {
-  return categories.map((c) => ({ slug: c.slug }));
-}
-
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const c = getCategory(slug);
-  if (!c) return { title: "Collection not found", robots: { index: false } };
+  const c = await getCategory(slug);
   return pageMetadata({
-    title: `${c.name} Manufacturer & Sourcing in Bangladesh`,
-    description: `${c.description} MOQ ${c.moq}, lead time ${c.leadTime}.`,
+    title: c.seoTitle ?? `${c.name} Manufacturer & Sourcing in Bangladesh`,
+    description: c.seoDescription ?? `${c.description} MOQ ${c.moq}, lead time ${c.leadTime}.`,
     path: `/products/${c.slug}`,
     image: c.cover,
   });
@@ -41,23 +35,22 @@ export default function CategoryPage({ params }: PageProps<"/products/[slug]">) 
 
 async function CategoryContent({ params }: Pick<PageProps<"/products/[slug]">, "params">) {
   const { slug } = await params;
-  const c = getCategory(slug);
-  if (!c) notFound();
-
-  const index = categories.indexOf(c);
-  const prev = categories[(index - 1 + categories.length) % categories.length];
-  const next = categories[(index + 1) % categories.length];
-  const related = [next, categories[(index + 2) % categories.length], categories[(index + 3) % categories.length]];
+  const [c, categories, { settings }] = await Promise.all([getCategory(slug), getCategories(), getSite()]);
+  const index = c.index - 1;
+  const others = categories.filter((other) => other.slug !== c.slug);
+  // The next three collections after this one (wrapping around), as before.
+  const related = [...others.slice(index), ...others.slice(0, index)].slice(0, 3);
+  const email = settings.primaryEmail;
 
   return (
     <>
       <JsonLd data={[collectionJsonLd(c), breadcrumbJsonLd([{ name: "Collections", path: "/products" }, { name: c.name, path: `/products/${c.slug}` }])]} />
       <PageHero
-        eyebrow={`Collection ${String(index + 1).padStart(2, "0")} / ${categories.length}`}
+        eyebrow={`Collection ${String(c.index).padStart(2, "0")} / ${c.total}`}
         title={c.name}
         description={c.description}
         image={c.cover}
-        imageAlt={c.name}
+        imageAlt={c.coverAlt || c.name}
         crumbs={[{ href: "/products", label: "Collections" }, { label: c.name }]}
       >
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -157,24 +150,27 @@ async function CategoryContent({ params }: Pick<PageProps<"/products/[slug]">, "
             <Link href="/custom-design" className={button("outline", "lg")}>
               Design & development services
             </Link>
-            <a href={`mailto:${site.email}?subject=${encodeURIComponent(`${c.name} inquiry`)}`} className="text-center text-sm font-medium text-gold hover:underline">
-              or email {site.email}
+            <a href={`mailto:${email}?subject=${encodeURIComponent(`${c.name} inquiry`)}`} className="text-center text-sm font-medium text-gold hover:underline">
+              or email {email}
             </a>
           </Reveal>
         </div>
 
+        {c.previous && c.next && (
         <nav aria-label="Other collections" className="mt-16 flex items-center justify-between gap-4 border-t border-line pt-8 text-sm">
-          <Link href={`/products/${prev.slug}`} className="group inline-flex items-center gap-2 font-medium text-ink-soft hover:text-ink">
+          <Link href={`/products/${c.previous.slug}`} className="group inline-flex items-center gap-2 font-medium text-ink-soft hover:text-ink">
             <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
-            {prev.name}
+            {c.previous.name}
           </Link>
-          <Link href={`/products/${next.slug}`} className="group inline-flex items-center gap-2 text-right font-medium text-ink-soft hover:text-ink">
-            {next.name}
+          <Link href={`/products/${c.next.slug}`} className="group inline-flex items-center gap-2 text-right font-medium text-ink-soft hover:text-ink">
+            {c.next.name}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </Link>
         </nav>
+        )}
       </section>
 
+      {related.length > 0 && (
       <section className="bg-surface-muted py-24" aria-labelledby="related-heading">
         <div className="container-page">
           <h2 id="related-heading" className="font-display text-4xl font-medium text-ink">
@@ -189,8 +185,9 @@ async function CategoryContent({ params }: Pick<PageProps<"/products/[slug]">, "
           </ul>
         </div>
       </section>
+      )}
 
-      <InquiryCta image={c.gallery[0]} />
+      <InquiryCta image={c.gallery[0] ?? c.cover} />
     </>
   );
 }
@@ -211,7 +208,7 @@ function SpecList({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-function collectionJsonLd(c: Category) {
+function collectionJsonLd(c: CategoryPageData) {
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",

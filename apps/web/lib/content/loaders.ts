@@ -1,0 +1,278 @@
+import "server-only";
+import type { LucideIcon } from "lucide-react";
+import { cacheLife, cacheTag } from "next/cache";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { ApiError, publicGet } from "@/lib/api/client";
+import { iconFor } from "@/lib/icons";
+
+/*
+ * Public content, read from the API and cached by Next.js (design §10.5, D14).
+ *
+ * - Each `cached*` function is a "use cache" scope tagged with the same names
+ *   the API sends in its revalidation webhooks, so an admin edit refreshes
+ *   exactly the pages that show it. `cacheLife("hours")` is only a safety net.
+ * - Each exported `get*` first awaits `connection()`: the API is called at
+ *   request time, never during `next build`, so the web image builds without
+ *   a running API. Callers must therefore sit inside a <Suspense> boundary.
+ * - A failed API call throws and is NOT cached; the page's error boundary shows.
+ * - Return shapes match what the existing components already render.
+ */
+
+type Item = { icon: LucideIcon; title: string; body: string };
+
+// ---------------------------------------------------------------- site
+
+async function cachedSite() {
+  "use cache";
+  cacheTag("settings", "navigation");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/site");
+}
+
+export type SiteData = Awaited<ReturnType<typeof cachedSite>>;
+export type SiteSettings = SiteData["settings"];
+export type MenuItem = SiteData["menus"][string][number];
+
+export async function getSite(): Promise<SiteData> {
+  await connection();
+  return cachedSite();
+}
+
+export function whatsappLink(settings: Pick<SiteSettings, "whatsappNumber">, text = "Hello MetaMax Fashions, I would like to discuss a sourcing inquiry.") {
+  return settings.whatsappNumber ? `https://wa.me/${settings.whatsappNumber}?text=${encodeURIComponent(text)}` : null;
+}
+
+// ------------------------------------------------------------- catalog
+
+async function cachedCategories() {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/catalog/categories");
+}
+
+export interface CategoryCardData {
+  slug: string;
+  name: string;
+  short: string;
+  tagline: string;
+  description: string;
+  cover: string;
+  coverAlt: string;
+  moq: string;
+  leadTime: string;
+  sizes: string;
+}
+
+export async function getCategories(): Promise<CategoryCardData[]> {
+  await connection();
+  return (await cachedCategories()).map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    short: c.shortName,
+    tagline: c.tagline,
+    description: c.description,
+    cover: c.cover.url,
+    coverAlt: c.cover.alt,
+    moq: c.moq,
+    leadTime: c.leadTime,
+    sizes: c.sizes,
+  }));
+}
+
+async function cachedCategory(slug: string) {
+  "use cache";
+  cacheTag("catalog", `category:${slug}`);
+  cacheLife("hours");
+  try {
+    return await publicGet("/api/v1/public/catalog/categories/{slug}", { params: { slug } });
+  } catch (error) {
+    // "Not found" is a stable answer worth caching (until the catalog changes).
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+/** A published category page, or notFound(). */
+export async function getCategory(slug: string) {
+  await connection();
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) notFound();
+  const c = await cachedCategory(slug);
+  if (!c) notFound();
+  return {
+    ...c,
+    short: c.shortName,
+    cover: c.cover.url,
+    coverAlt: c.cover.alt,
+    gallery: c.gallery.map((g) => g.url),
+    styles: c.styles.map((s) => ({ name: s.name, image: s.image.url, fabric: s.fabric, detail: s.detail })),
+  };
+}
+
+export type CategoryPageData = Awaited<ReturnType<typeof getCategory>>;
+
+async function cachedStyles() {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/catalog/styles");
+}
+
+/** Styles for the collections explorer. */
+export async function getAllStyles() {
+  await connection();
+  return (await cachedStyles()).map((s) => ({
+    name: s.name,
+    image: s.image.url,
+    fabric: s.fabric,
+    detail: s.detail,
+    category: s.categorySlug,
+    categoryName: s.categoryName,
+  }));
+}
+
+// --------------------------------------------------------- collections
+
+async function cachedServices() {
+  "use cache";
+  cacheTag("services");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/services");
+}
+
+export async function getServices(): Promise<(Item & { slug: string; points: string[] })[]> {
+  await connection();
+  return (await cachedServices()).map((s) => ({ slug: s.slug, icon: iconFor(s.iconKey), title: s.title, body: s.body, points: s.points }));
+}
+
+async function cachedTestimonials() {
+  "use cache";
+  cacheTag("testimonials");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/testimonials");
+}
+
+export async function getTestimonials() {
+  await connection();
+  return (await cachedTestimonials()).map((t) => ({ quote: t.quote, name: t.authorRole, company: t.company }));
+}
+
+async function cachedStats(group: "HEADLINE" | "CAPACITY") {
+  "use cache";
+  cacheTag("stats");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/stats", { query: { group } });
+}
+
+export async function getStats(group: "HEADLINE" | "CAPACITY") {
+  await connection();
+  return (await cachedStats(group)).map((s) => ({
+    value: s.value,
+    decimals: s.decimals,
+    prefix: s.prefix,
+    suffix: s.suffix,
+    label: s.label,
+    detail: s.detail ?? undefined,
+  }));
+}
+
+async function cachedCertifications() {
+  "use cache";
+  cacheTag("certifications");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/certifications");
+}
+
+export async function getStandards() {
+  await connection();
+  return (await cachedCertifications()).map((c) => ({ name: c.name, note: c.note }));
+}
+
+async function cachedMarkets() {
+  "use cache";
+  cacheTag("markets");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/markets");
+}
+
+export async function getMarkets(): Promise<string[]> {
+  await connection();
+  return (await cachedMarkets()).map((m) => m.name);
+}
+
+async function cachedProcessSteps() {
+  "use cache";
+  cacheTag("process-steps");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/process-steps");
+}
+
+/** "How we work" steps; the number shown is the position (01, 02…). */
+export async function getProcess() {
+  await connection();
+  return (await cachedProcessSteps()).map((p, i) => ({ step: String(i + 1).padStart(2, "0"), title: p.title, body: p.body }));
+}
+
+async function cachedQualitySteps() {
+  "use cache";
+  cacheTag("quality-steps");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/quality-steps");
+}
+
+export async function getQualitySteps() {
+  await connection();
+  return (await cachedQualitySteps()).map((q) => ({ title: q.title, body: q.body }));
+}
+
+async function cachedCapabilities() {
+  "use cache";
+  cacheTag("capabilities");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/capabilities");
+}
+
+export async function getCapabilities(): Promise<Item[]> {
+  await connection();
+  return (await cachedCapabilities()).map((c) => ({ icon: iconFor(c.iconKey), title: c.title, body: c.body }));
+}
+
+async function cachedPillars() {
+  "use cache";
+  cacheTag("sustainability-pillars");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/sustainability-pillars");
+}
+
+export async function getSustainability(): Promise<(Item & { image: string })[]> {
+  await connection();
+  return (await cachedPillars()).map((p) => ({ icon: iconFor(p.iconKey), title: p.title, body: p.body, image: p.image?.url ?? "" }));
+}
+
+async function cachedValues() {
+  "use cache";
+  cacheTag("values");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/values");
+}
+
+export async function getValues(): Promise<Item[]> {
+  await connection();
+  return (await cachedValues()).map((v) => ({ icon: iconFor(v.iconKey), title: v.title, body: v.body }));
+}
+
+async function cachedFeaturedTeam() {
+  "use cache";
+  cacheTag("team");
+  cacheLife("hours");
+  return publicGet("/api/v1/public/team", { query: { featured: "true" } });
+}
+
+/** The Managing Director (first featured team member), or null. */
+export async function getManagingDirector() {
+  await connection();
+  const md = (await cachedFeaturedTeam())[0];
+  if (!md) return null;
+  return { name: md.name, nickname: md.nickname, title: md.jobTitle, email: md.email, portrait: md.portrait?.url ?? null };
+}

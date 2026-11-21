@@ -18,10 +18,6 @@ export default function DashboardPage() {
   );
 }
 
-const upcoming = [
-  { label: "Buyer inquiries", phase: 10 },
-];
-
 async function Dashboard() {
   const admin = await requireAdmin();
   const manageUsers = can(admin, PERMISSIONS.usersManage);
@@ -93,16 +89,16 @@ async function Dashboard() {
           </Card>
         )}
 
-        <Card title="Coming next" description="Planned areas of this panel, in build order." className="md:col-span-2">
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {upcoming.map((item) => (
-              <li key={item.label} className="flex items-center justify-between rounded-xl border border-dashed border-line px-4 py-3 text-sm text-muted">
-                {item.label}
-                <Badge>Phase {item.phase}</Badge>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        {can(admin, PERMISSIONS.inquiriesRead) && (
+          <Card title="Inquiries" description="Requests from buyers through the website.">
+            <Suspense fallback={<p className="text-sm text-muted">Counting…</p>}>
+              <InquirySummary />
+            </Suspense>
+            <Link href="/admin/inquiries" className={button("primary", "sm", "mt-5")}>
+              Open the inbox
+            </Link>
+          </Card>
+        )}
       </div>
     </>
   );
@@ -130,6 +126,26 @@ async function CacheStatus() {
           Refresh the whole website
         </SubmitButton>
       </form>
+    </div>
+  );
+}
+
+async function InquirySummary() {
+  const result = await api("get", "/api/v1/admin/inquiries/stats", { token: await sessionToken() });
+  if (!result.ok) return <p className="text-sm text-muted">The inquiry figures are not available right now.</p>;
+  const { byStatus, newLast7Days, emails } = result.data;
+  return (
+    <div className="space-y-2">
+      <p className="font-display text-4xl font-medium">
+        {byStatus.NEW} <span className="text-base font-normal text-muted">new, waiting for a reply</span>
+      </p>
+      <p className="text-sm text-muted">
+        {newLast7Days} received in the last 7 days · {byStatus.IN_PROGRESS + byStatus.QUOTED} in progress
+      </p>
+      {emails.transport === "disabled" && (
+        <p className="text-sm text-danger">E-mail sending is not set up on the server; {emails.pending} e-mail(s) are waiting.</p>
+      )}
+      {emails.failed > 0 && <p className="text-sm text-danger">{emails.failed} e-mail(s) could not be sent.</p>}
     </div>
   );
 }

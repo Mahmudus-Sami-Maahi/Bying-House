@@ -106,9 +106,11 @@ interface CallOptions<O> {
    * Set this to handle the 401 yourself instead.
    */
   allowUnauthenticated?: boolean;
+  /** Extra request headers, e.g. Idempotency-Key. */
+  headers?: Record<string, string>;
 }
 
-type OptionsFor<O> = Pick<CallOptions<O>, "token" | "allowUnauthenticated"> &
+type OptionsFor<O> = Pick<CallOptions<O>, "token" | "allowUnauthenticated" | "headers"> &
   ([JsonBody<O>] extends [never] ? { body?: never } : { body: JsonBody<O> }) &
   ([PathParams<O>] extends [never] ? { params?: never } : { params: PathParams<O> }) &
   ([QueryParams<O>] extends [never] ? { query?: never } : { query?: QueryParams<O> });
@@ -124,7 +126,7 @@ export async function api<P extends Paths, M extends Method & keyof paths[P]>(
   options: OptionsFor<Op<P, M>>,
 ): Promise<ApiResult<Unwrap<SuccessBody<Op<P, M>>>>> {
   const env = serverEnv();
-  const { token, body, params, query, allowUnauthenticated } = options as CallOptions<Op<P, M>>;
+  const { token, body, params, query, allowUnauthenticated, headers: extraHeaders } = options as CallOptions<Op<P, M>>;
 
   let url = String(path);
   for (const [key, value] of Object.entries((params ?? {}) as Record<string, string>)) {
@@ -142,6 +144,7 @@ export async function api<P extends Paths, M extends Method & keyof paths[P]>(
   const requestHeaders: Record<string, string> = {
     accept: "application/json",
     ...(await forwardedClientHeaders(env.internalApiKey)),
+    ...extraHeaders,
   };
   if (token) requestHeaders.authorization = `Bearer ${token}`;
   if (body !== undefined) requestHeaders["content-type"] = "application/json";

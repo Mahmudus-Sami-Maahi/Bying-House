@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { SidebarNav, type NavItem } from "@/components/admin/sidebar-nav";
 import { logout } from "@/lib/admin/actions";
-import { can, PERMISSIONS, requireAdmin } from "@/lib/admin/session";
+import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
+import { api } from "@/lib/api/client";
 
 /*
  * Panel shell: sidebar with the navigation the signed-in admin may use.
@@ -61,6 +62,10 @@ export default function PanelLayout({ children }: LayoutProps<"/admin">) {
 async function Navigation() {
   const admin = await requireAdmin();
   const items: NavItem[] = [{ href: "/admin", label: "Dashboard", icon: "dashboard" }];
+  if (can(admin, PERMISSIONS.inquiriesRead)) {
+    const stats = await api("get", "/api/v1/admin/inquiries/stats", { token: await sessionToken() });
+    items.push({ href: "/admin/inquiries", label: "Inquiries", icon: "inquiries", badge: stats.ok ? stats.data.byStatus.NEW : undefined });
+  }
   if (can(admin, PERMISSIONS.contentWrite)) {
     items.push({ href: "/admin/pages", label: "Pages", icon: "pages" });
     items.push({ href: "/admin/content", label: "Website content", icon: "content" });

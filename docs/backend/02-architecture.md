@@ -788,3 +788,14 @@ Details and reasons: [09-media.md §4](09-media.md#4-choices-and-changes-from-th
 - External (Unsplash) assets can be copied into storage in place (same id).
 - New cache tag `pages` on every page; the full website refresh now includes pages.
 - Readiness also checks that media storage is writable.
+
+## 29. Amendments made during Phase 10
+
+Details and reasons: [10-inquiries.md §4](10-inquiries.md#4-choices-and-changes-from-the-phase-2-design-and-why).
+
+- Inquiry rate limit: own in-memory sliding window per IP (not the named login throttler).
+- `MAIL_TRANSPORT` = `smtp` | `file` (development, `.eml` files) | `disabled`; outbox worker in the API process with `FOR UPDATE SKIP LOCKED`, backoff 1/5/30/120/360 min.
+- Honeypot submissions are stored as SPAM and never answered.
+- Real 404 status codes for public pages and categories via `proxy.ts` (published list cached 60 s); the soft-404 decision is closed.
+- `npm run maintenance` runs all retention rules daily.
+- New API setting `SITE_URL` for links in e-mails.

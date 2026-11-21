@@ -8,6 +8,9 @@ import { validateEnv } from './config/validate-env.js';
 import { PrismaModule } from './infrastructure/prisma/prisma.module.js';
 import { RevalidationModule } from './infrastructure/revalidation/revalidation.module.js';
 import { StorageModule } from './infrastructure/storage/storage.module.js';
+import { MailModule } from './infrastructure/mail/mail.module.js';
+import { MaintenanceModule } from './infrastructure/maintenance/maintenance.module.js';
+import { InquiriesModule } from './modules/inquiries/inquiries.module.js';
 import { AdminUsersModule } from './modules/admin-users/admin-users.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -30,12 +33,15 @@ import { SettingsModule } from './modules/settings/settings.module.js';
     AdminUsersModule,
     RevalidationModule,
     StorageModule,
+    MailModule,
     MediaModule,
     SettingsModule,
     NavigationModule,
     CollectionsModule,
     CatalogModule,
     PagesModule,
+    InquiriesModule,
+    MaintenanceModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },

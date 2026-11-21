@@ -1,17 +1,20 @@
 "use client";
 
-import { FileText, Gauge, Images, LayoutList, Menu, Settings, Shirt, UserCircle, Users, type LucideIcon } from "lucide-react";
+import { FileText, Gauge, Images, Inbox, LayoutList, Menu, Settings, Shirt, UserCircle, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: "dashboard" | "users" | "profile" | "settings" | "navigation" | "content" | "catalog" | "pages" | "media";
+  icon: "dashboard" | "users" | "profile" | "settings" | "navigation" | "content" | "catalog" | "pages" | "media" | "inquiries";
+  /** Small count shown after the label (e.g. new inquiries). */
+  badge?: number;
 }
 
 const icons: Record<NavItem["icon"], LucideIcon> = {
   pages: FileText,
+  inquiries: Inbox,
   media: Images,
   dashboard: Gauge,
   users: Users,
@@ -44,6 +47,12 @@ export function SidebarNav({ items }: { items: NavItem[] }) {
           >
             <Icon className={`size-4 shrink-0 ${active ? "text-gold-bright" : ""}`} aria-hidden="true" />
             {item.label}
+            {item.badge ? (
+              <span className="ml-auto rounded-full bg-gold-bright px-2 py-0.5 text-[0.7rem] font-bold text-night">
+                {item.badge}
+                <span className="sr-only"> new</span>
+              </span>
+            ) : null}
           </Link>
         );
       })}

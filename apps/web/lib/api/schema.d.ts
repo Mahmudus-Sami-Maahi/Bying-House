@@ -1583,6 +1583,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit an inquiry (quotation, sample, partnership, general) */
+        post: operations["publicSubmitInquiry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List inquiries, newest first (spam only with ?status=SPAM) */
+        get: operations["adminListInquiries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inquiries/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counts per status and the e-mail queue */
+        get: operations["adminInquiryStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inquiries/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the (filtered) inquiries as CSV */
+        get: operations["adminExportInquiries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inquiries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One inquiry with notes and e-mail status */
+        get: operations["adminGetInquiry"];
+        put?: never;
+        post?: never;
+        /** Erase an inquiry with its notes and e-mails (data-erasure requests) */
+        delete: operations["adminDeleteInquiry"];
+        options?: never;
+        head?: never;
+        /** Change the status and/or who handles it */
+        patch: operations["adminUpdateInquiry"];
+        trace?: never;
+    };
+    "/api/v1/admin/inquiries/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an internal note */
+        post: operations["adminAddInquiryNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inquiries/{id}/emails/{emailId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a failed e-mail again */
+        post: operations["adminRetryInquiryEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9731,6 +9852,638 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    publicSubmitInquiry: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Same key = same inquiry (protects against double submits) */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    type: "quotation" | "sample" | "partnership" | "general";
+                    name: string;
+                    company: string;
+                    email: string;
+                    phone?: string;
+                    country: string;
+                    categorySlug?: string | null;
+                    quantity?: string;
+                    message: string;
+                    /** @enum {boolean} */
+                    consent: true;
+                    /** @default 2026-11 */
+                    consentTextVersion?: string;
+                    website?: string;
+                    sourcePath?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            receivedAt: string;
+                        };
+                    };
+                };
+            };
+            /** @description INQUIRY_RATE_LIMITED; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminListInquiries: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                status?: "NEW" | "IN_PROGRESS" | "QUOTED" | "CLOSED_WON" | "CLOSED_LOST" | "SPAM";
+                type?: "QUOTATION" | "SAMPLE" | "PARTNERSHIP" | "GENERAL";
+                /** @description Name, company, e-mail or message */
+                q?: string;
+                /** @description Received on or after (YYYY-MM-DD, Dhaka time) */
+                from?: string;
+                /** @description Received on or before (YYYY-MM-DD, Dhaka time) */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            type: string;
+                            /** @enum {string} */
+                            status: "NEW" | "IN_PROGRESS" | "QUOTED" | "CLOSED_WON" | "CLOSED_LOST" | "SPAM";
+                            name: string;
+                            company: string | null;
+                            email: string;
+                            country: string | null;
+                            category: string | null;
+                            handledBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            noteCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        meta: {
+                            page: number;
+                            pageSize: number;
+                            total: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: inquiries.read (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminInquiryStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            byStatus: {
+                                [key: string]: number;
+                            };
+                            newLast7Days: number;
+                            emails: {
+                                pending: number;
+                                failed: number;
+                                /** @enum {string} */
+                                transport: "smtp" | "file" | "disabled";
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: inquiries.read (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminExportInquiries: {
+        parameters: {
+            query?: {
+                status?: "NEW" | "IN_PROGRESS" | "QUOTED" | "CLOSED_WON" | "CLOSED_LOST" | "SPAM";
+                type?: "QUOTATION" | "SAMPLE" | "PARTNERSHIP" | "GENERAL";
+                /** @description Name, company, e-mail or message */
+                q?: string;
+                /** @description Received on or after (YYYY-MM-DD, Dhaka time) */
+                from?: string;
+                /** @description Received on or before (YYYY-MM-DD, Dhaka time) */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description text/csv */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: inquiries.manage (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminGetInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            type: string;
+                            /** @enum {string} */
+                            status: "NEW" | "IN_PROGRESS" | "QUOTED" | "CLOSED_WON" | "CLOSED_LOST" | "SPAM";
+                            name: string;
+                            company: string | null;
+                            email: string;
+                            country: string | null;
+                            category: string | null;
+                            handledBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            noteCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            phone: string | null;
+                            quantity: string | null;
+                            message: string;
+                            categorySlug: string | null;
+                            /** Format: date-time */
+                            consentAt: string;
+                            consentTextVersion: string;
+                            sourcePath: string | null;
+                            userAgent: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            notes: {
+                                /** Format: uuid */
+                                id: string;
+                                body: string;
+                                author: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                            }[];
+                            emails: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "INQUIRY_NOTIFICATION" | "INQUIRY_ACKNOWLEDGEMENT";
+                                to: string[];
+                                /** @enum {string} */
+                                status: "PENDING" | "SENDING" | "SENT" | "FAILED";
+                                attempts: number;
+                                lastError: string | null;
+                                /** Format: date-time */
+                                sentAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: inquiries.read (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminDeleteInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: inquiries.manage (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminUpdateInquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status?: "NEW" | "IN_PROGRESS" | "QUOTED" | "CLOSED_WON" | "CLOSED_LOST" | "SPAM";
+                    /** Format: uuid */
+                    handledById?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            type: string;
+                            /** @enum {string} */
+                            status: "NEW" | "IN_PROGRESS" | "QUOTED" | "CLOSED_WON" | "CLOSED_LOST" | "SPAM";
+                            name: string;
+                            company: string | null;
+                            email: string;
+                            country: string | null;
+                            category: string | null;
+                            handledBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            noteCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            phone: string | null;
+                            quantity: string | null;
+                            message: string;
+                            categorySlug: string | null;
+                            /** Format: date-time */
+                            consentAt: string;
+                            consentTextVersion: string;
+                            sourcePath: string | null;
+                            userAgent: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            notes: {
+                                /** Format: uuid */
+                                id: string;
+                                body: string;
+                                author: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                            }[];
+                            emails: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "INQUIRY_NOTIFICATION" | "INQUIRY_ACKNOWLEDGEMENT";
+                                to: string[];
+                                /** @enum {string} */
+                                status: "PENDING" | "SENDING" | "SENT" | "FAILED";
+                                attempts: number;
+                                lastError: string | null;
+                                /** Format: date-time */
+                                sentAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: inquiries.manage (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminAddInquiryNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            type: string;
+                            /** @enum {string} */
+                            status: "NEW" | "IN_PROGRESS" | "QUOTED" | "CLOSED_WON" | "CLOSED_LOST" | "SPAM";
+                            name: string;
+                            company: string | null;
+                            email: string;
+                            country: string | null;
+                            category: string | null;
+                            handledBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            noteCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            phone: string | null;
+                            quantity: string | null;
+                            message: string;
+                            categorySlug: string | null;
+                            /** Format: date-time */
+                            consentAt: string;
+                            consentTextVersion: string;
+                            sourcePath: string | null;
+                            userAgent: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            notes: {
+                                /** Format: uuid */
+                                id: string;
+                                body: string;
+                                author: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                            }[];
+                            emails: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "INQUIRY_NOTIFICATION" | "INQUIRY_ACKNOWLEDGEMENT";
+                                to: string[];
+                                /** @enum {string} */
+                                status: "PENDING" | "SENDING" | "SENT" | "FAILED";
+                                attempts: number;
+                                lastError: string | null;
+                                /** Format: date-time */
+                                sentAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: inquiries.manage (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminRetryInquiryEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                emailId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            type: string;
+                            /** @enum {string} */
+                            status: "NEW" | "IN_PROGRESS" | "QUOTED" | "CLOSED_WON" | "CLOSED_LOST" | "SPAM";
+                            name: string;
+                            company: string | null;
+                            email: string;
+                            country: string | null;
+                            category: string | null;
+                            handledBy: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            noteCount: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            phone: string | null;
+                            quantity: string | null;
+                            message: string;
+                            categorySlug: string | null;
+                            /** Format: date-time */
+                            consentAt: string;
+                            consentTextVersion: string;
+                            sourcePath: string | null;
+                            userAgent: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            notes: {
+                                /** Format: uuid */
+                                id: string;
+                                body: string;
+                                author: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                } | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                            }[];
+                            emails: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "INQUIRY_NOTIFICATION" | "INQUIRY_ACKNOWLEDGEMENT";
+                                to: string[];
+                                /** @enum {string} */
+                                status: "PENDING" | "SENDING" | "SENT" | "FAILED";
+                                attempts: number;
+                                lastError: string | null;
+                                /** Format: date-time */
+                                sentAt: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: inquiries.manage (FORBIDDEN) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

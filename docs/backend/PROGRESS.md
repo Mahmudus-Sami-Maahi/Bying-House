@@ -12,8 +12,8 @@ One phase at a time. Each phase starts only after explicit approval.
 | 6 | Independent admin panel | ✅ Approved 2026-11-22 | [06-admin-panel.md](06-admin-panel.md) |
 | 7 | Dynamic content management | ✅ Approved 2026-11-22 | [07-content.md](07-content.md) |
 | 8 | Design flexibility & modular content | ✅ Approved 2026-11-22 | [08-sections.md](08-sections.md) |
-| 9 | Media & file management | ✅ Delivered 2026-11-22 — awaiting approval; uploads, usage, safe delete and Unsplash copies verified in a browser against the API | [09-media.md](09-media.md) |
-| 10 | API development & frontend integration | ⏳ Not started | — |
+| 9 | Media & file management | ✅ Approved 2026-11-22 | [09-media.md](09-media.md) |
+| 10 | API development & frontend integration | ✅ Delivered 2026-11-22 — awaiting approval; inquiry form, e-mails and inbox verified in a browser against the API | [10-inquiries.md](10-inquiries.md) |
 | 11 | Error handling & change resilience | ⏳ Not started | — |
 | 12 | Security audit | ⏳ Not started | — |
 | 13 | Testing & QA | ⏳ Not started | — |
@@ -38,10 +38,18 @@ This supersedes the "backend inside Next.js" suggestion in [01-frontend-audit.md
 
 ## Pending decisions
 
+- Who receives inquiry notifications (`INQUIRY_NOTIFY_TO`; default: primary e-mail in Site settings) and the sending mailbox (Phase 14).
+- Retention period for inquiries (personal data), for the privacy policy and an automatic clean-up.
+
 - Off-server backup destination (needed by Phase 14).
-- Soft-404 handling for unknown slugs (Phase 10; see [03-foundation.md §3](03-foundation.md#3-build-independence-spike-phase-2-decision-d14--result)).
+- ~~Soft-404 handling for unknown slugs~~ ✅ decided in Phase 10: real 404s via the proxy.
 
 ## Carry-forward items
+
+From Phase 10:
+- Phase 14: schedule `npm run maintenance` daily (replaces a separate `media:purge` schedule); set `MAIL_TRANSPORT=smtp`, `SMTP_*`, `MAIL_FROM`, `INQUIRY_NOTIFY_TO`, `SITE_URL` on the API.
+- Phase 15: send a real test inquiry after deployment and confirm both e-mails arrive (and land outside spam: SPF/DKIM for the sending domain).
+- Phase 11: per-section error boundaries, `global-error.tsx`, Phase 1 empty-data cases, stale content when the API is down with a cold cache.
 
 From Phase 9:
 - Phase 14: Nginx serves `/media/*` read-only from the `media` volume (immutable caching, `nosniff`), with a 12 MB body limit on `/admin/media/upload`; the API mounts the volume read-write at `MEDIA_ROOT=/data/media`; the Docker image must install sharp's Linux (musl) build.
@@ -69,13 +77,13 @@ From Phase 6:
 From Phase 5:
 - GitHub Actions is blocked by an account billing lock ("account is locked due to a billing issue"); the repo was made public on 2026-11-18 but that does not lift the lock. CI has never run.
 - Phase 6: Next.js must send `X-Internal-Key`, `X-Client-Ip`, `X-Client-User-Agent` on admin calls, and keep the token in a `__Host-` HttpOnly cookie.
-- Phase 10: scheduled clean-up of expired sessions (now pruned per admin at sign-in).
+- ~~Phase 10: scheduled clean-up of expired sessions~~ ✅ `npm run maintenance` (Phase 10).
 
 From Phase 4:
 - Run the e2e suite on PostgreSQL 18 (CI on next push, or locally after Docker Desktop; expected 40/40).
 - ~~Phase 7: reorder endpoints must update positions in two passes~~ ✅ done in Phase 7.
 - ~~Phase 8: import page-section content~~ ✅ done in Phase 8 (`db:import-sections`).
-- Phases 5/9/10: retention jobs (expired sessions, audit log after 2 years, sent outbox rows, soft-deleted media).
+- ~~Phases 5/9/10: retention jobs~~ ✅ `npm run maintenance` (Phase 10).
 
 From Phase 3:
 - Run `test/database.e2e-spec.ts` once Docker Desktop is installed (expected 21/21 e2e).
@@ -85,7 +93,7 @@ From Phase 3:
 
 From Phase 1:
 
-- Inquiries are not stored or sent anywhere (`app/actions.ts → deliverInquiry()` only logs).
+- ~~Inquiries are not stored or sent anywhere~~ ✅ Phase 10.
 - Components that will crash on empty data: `TestimonialCarousel`, `HeroSlideshow`, related/prev-next on `/products/[slug]`.
 - ~~Hard-coded counts in headings~~ ✅ follow the data since Phase 7.
 - `app/global-error.tsx` missing.

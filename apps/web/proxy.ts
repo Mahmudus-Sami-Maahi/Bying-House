@@ -1,10 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /*
- * Optimistic admin redirects (design §8.2 "Route protection").
- * This only checks whether the session cookie EXISTS, to spare visitors a
- * flash of the panel or the login page. Every admin page and Server Action
- * still verifies the session with the API, which is the real protection.
+ * Runs before a page renders:
+ *
+ * 1. Admin: optimistic redirects (design §8.2 "Route protection"). Only
+ *    checks whether the session cookie EXISTS, to spare visitors a flash of
+ *    the panel or the login page. Every admin page and Server Action still
+ *    verifies the session with the API, which is the real protection.
+ *
+ * 2. Public pages: real 404 status codes. Pages stream (Cache Components), so
+ *    once a page has started, notFound() can only show the not-found page with
+ *    a `noindex` tag, under status 200 (a "soft 404"). Unknown categories and
+ *    unpublished pages are therefore detected here, before rendering, from a
+ *    short-lived list of what is published, and get a true 404 (Phase 10).
  */
 
 const LOGIN_PATH = "/admin/login";
@@ -19,7 +27,7 @@ function cookieName(request: NextRequest): string {
   return secure ? "__Host-mmf_admin" : "mmf_admin";
 }
 
-export function proxy(request: NextRequest) {
+function adminProxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const hasSession = request.cookies.has(cookieName(request));
 
@@ -45,6 +53,71 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
+// --- Published pages and categories (for real 404s) -------------------------------------
+
+const TTL_MS = 60_000;
+interface PublishedRoutes {
+  pages: Set<string>;
+  categories: Set<string>;
+  at: number;
+}
+let published: PublishedRoutes | null = null;
+let loading: Promise<PublishedRoutes | null> | null = null;
+
+/** What is published, refreshed at most once a minute; null when the API cannot be reached. */
+async function publishedRoutes(): Promise<PublishedRoutes | null> {
+  if (published && Date.now() - published.at < TTL_MS) return published;
+  loading ??= (async () => {
+    try {
+      const api = (process.env.API_INTERNAL_URL ?? "http://localhost:4000").replace(/\/$/, "");
+      const get = async <T,>(path: string) => {
+        const response = await fetch(`${api}${path}`, { cache: "no-store", signal: AbortSignal.timeout(3_000) });
+        if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+        return ((await response.json()) as { data: T }).data;
+      };
+      const [pages, categories] = await Promise.all([
+        get<{ path: string }[]>("/api/v1/public/pages"),
+        get<{ slug: string }[]>("/api/v1/public/catalog/categories"),
+      ]);
+      published = { pages: new Set(pages.map((p) => p.path)), categories: new Set(categories.map((c) => c.slug)), at: Date.now() };
+    } catch {
+      // Fail open: the page renders normally and shows its own not-found page (with noindex) if needed.
+      published = null;
+    } finally {
+      loading = null;
+    }
+    return published;
+  })();
+  return loading;
+}
+
+/** Serves the site's 404 page with status 404 (app/(site)/page-not-found calls notFound()). */
+function notFound(request: NextRequest) {
+  return NextResponse.rewrite(new URL("/page-not-found", request.url));
+}
+
+async function publicProxy(request: NextRequest) {
+  const routes = await publishedRoutes();
+  if (!routes) return NextResponse.next();
+  const { pathname } = request.nextUrl;
+  const category = /^\/products\/([^/]+)\/?$/.exec(pathname);
+  if (category) return routes.categories.has(category[1]) ? NextResponse.next() : notFound(request);
+  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  return routes.pages.has(path) ? NextResponse.next() : notFound(request);
+}
+
+export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/admin" || request.nextUrl.pathname.startsWith("/admin/")) return adminProxy(request);
+  return publicProxy(request);
+}
+
 export const config = {
-  matcher: ["/admin", "/admin/:path*"],
+  matcher: [
+    "/admin",
+    "/admin/:path*",
+    // Every public page route (the CMS can unpublish any of them) and the category pages.
+    "/",
+    "/(about|managing-director|services|products|custom-design|manufacturing|sustainability|partnerships|contact|privacy)",
+    "/products/:slug",
+  ],
 };

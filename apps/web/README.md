@@ -35,9 +35,10 @@ npm run typecheck
 | Page sections: type → component registry | `components/page-sections/page-view.tsx` |
 | Section editor (generated from the API's section types) | `components/admin/section-form.tsx`, `lib/admin/page-actions.ts` |
 | Revalidation webhook from the API | `app/api/revalidate/route.ts` |
+| Inquiry inbox and CSV export | `app/(admin)/admin/(panel)/inquiries/**`, `app/(admin)/admin/inquiries/export/route.ts` |
 | Media library, streamed upload, uploaded files | `app/(admin)/admin/(panel)/media/**`, `app/(admin)/admin/media/upload/route.ts`, `app/media/[...key]/route.ts` |
-| Optimistic redirects (`/admin/*` without a cookie → login) | `proxy.ts` |
-| Screens: login, dashboard, my account, admin users, pages, website content, navigation, media library, catalog, site settings | `app/(admin)/admin/**` |
+| Optimistic redirects (`/admin/*` without a cookie → login); real 404s for unknown categories and unpublished pages | `proxy.ts` |
+| Screens: login, dashboard, my account, admin users, inquiries, pages, website content, navigation, media library, catalog, site settings | `app/(admin)/admin/**` |
 | Shared admin UI | `components/admin/**` |
 
 Sign-in needs an admin account; create the first one with `npm run admin:create` in `apps/api`. The session cookie is `__Host-mmf_admin` on HTTPS and `mmf_admin` on plain `http://localhost`.
@@ -65,7 +66,7 @@ Public pages need the API at request time (`API_INTERNAL_URL`); `npm run build` 
 - **Placeholder figures**: statistics (factories, pieces per year, markets, capacity), testimonials (anonymised), and the certification list are representative. Replace them with verified MetaMax data in Admin → Website content.
 - **Managing Director**: set the official portrait and details in Admin → Website content → Team (the featured member; image upload arrives in Phase 9); review the leadership message in Admin → Pages → Managing Director.
 - **Logo**: `components/brand/logo.tsx` and `app/icon.svg` are an SVG redraw of the business-card monogram — swap in the official vector logo when available.
-- **Inquiry delivery**: `app/actions.ts → deliverInquiry()` currently only validates and logs. Connect it to your email provider or CRM.
+- **Inquiry e-mails**: the form sends to the API, which stores the inquiry and e-mails your team and the buyer. Set the SMTP mailbox and `INQUIRY_NOTIFY_TO` on the API before launch.
 - **Photography**: stock images from Unsplash; replacing them with your own factory and product photos (Admin → Media library) will strengthen credibility. The library can also copy the Unsplash photos onto your own server.
 
 ## Structure

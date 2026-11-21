@@ -15,6 +15,8 @@ export interface TestAppOptions {
   env?: Record<string, string>;
   /** Point Prisma at a different database URL (e.g. an unreachable one). */
   databaseUrl?: string;
+  /** Providers replaced by test doubles, e.g. the mail sender. */
+  overrides?: { provide: unknown; useValue: unknown }[];
 }
 
 /** Boots the real AppModule with the same HTTP configuration as production. */
@@ -28,6 +30,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<NestE
   builder = builder.overrideProvider(ConfigService).useValue(config);
   if (options.databaseUrl) {
     builder = builder.overrideProvider(PrismaService).useValue(new PrismaService(config));
+  }
+  for (const override of options.overrides ?? []) {
+    builder = builder.overrideProvider(override.provide as never).useValue(override.useValue);
   }
   const moduleRef = await builder.compile();
 

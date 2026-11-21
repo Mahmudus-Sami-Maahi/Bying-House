@@ -37,6 +37,7 @@ npm run start:dev               # http://localhost:4000/api/docs
 | `npm run db:status` | Show which migrations are applied |
 | `npm run db:seed` | Create missing roles, menus and page rows (safe to repeat; never changes existing rows). Run `npm run build` first |
 | `npm run db:import-content` | One-time import of the website's current content into an **empty** database (refuses otherwise), then the page sections. Run `npm run build` first |
+| `npm run maintenance` | Daily retention jobs: ended sessions (30 days), sent e-mails (30 days), failed e-mails (90 days), audit log (2 years), deleted images (7 days). Run `npm run build` first |
 | `npm run media:purge` | Removes images deleted more than 7 days ago (file and row); still-used images are skipped. Run daily. Run `npm run build` first |
 | `npm run media:copy-external` | Copies every Unsplash image onto our storage; each keeps its id, so the website switches without edits. Safe to stop and repeat. Run `npm run build` first |
 | `npm run db:import-sections` | Creates the page sections for pages that have none yet and publishes them; never touches a page that has sections (safe to repeat). Run `npm run build` first |
@@ -72,6 +73,7 @@ Migration rules: never edit a migration that has been applied anywhere; keep cha
 | `/api/v1/admin/navigation/**` | Menus and links, ordering (`content.write`) |
 | `/api/v1/admin/{collection}` · `GET /api/v1/public/{collection}` | 11 content collections (services, testimonials, stats, certifications, markets, process-steps, quality-steps, capabilities, sustainability-pillars, values, team): CRUD + `PUT …/order` (`content.write`) |
 | `/api/v1/admin/catalog/**` · `/api/v1/public/catalog/**` | Categories, styles, galleries (`catalog.write`) |
+| `POST /api/v1/public/inquiries` · `/api/v1/admin/inquiries/**` | Inquiry form (rate-limited, `Idempotency-Key`), inbox (`inquiries.read`), status/notes/export/erasure (`inquiries.manage`) |
 | `/api/v1/admin/pages/**` · `/api/v1/admin/sections/{id}` · `GET /api/v1/admin/section-types` · `GET /api/v1/public/pages[/{slug}]` | Pages made of typed sections (`content.write`; publishing `content.publish`) |
 | `/api/v1/admin/media/**` · `GET /api/v1/public/media/{yyyy}/{mm}/{file}` | Media library: upload (`media.write`, multipart `file` + `alt`), alt text, where used, delete (409 while used; restorable 7 days), copy Unsplash images; uploaded files |
 | `/api/v1/admin/revalidation` | Website cache status and "refresh everything" |
@@ -85,6 +87,10 @@ Section types live in `src/modules/pages/section-types.ts`: one field list per t
 ## Media
 
 Uploads are checked by their real file type, re-encoded as WebP by `sharp` (EXIF/GPS removed, at most 3200 px) and stored through `src/infrastructure/storage` (`STORAGE_DRIVER=local`, files under `MEDIA_ROOT`, default `.data/media`, git-ignored). In production Nginx serves `/media` from the volume. Details: [`docs/backend/09-media.md`](../../docs/backend/09-media.md).
+
+## E-mail
+
+Inquiry e-mails are queued in the `email_outbox` table with the inquiry and sent by a worker in the API (retries with backoff). `MAIL_TRANSPORT=smtp` sends through `SMTP_*` (Hostinger business mail); `file` writes `.eml` files to `MAIL_FILE_DIR` for development (default `.data/mail`, git-ignored); `disabled` keeps them queued. Notifications go to `INQUIRY_NOTIFY_TO` (default: the primary e-mail in Site settings). Details: [`docs/backend/10-inquiries.md`](../../docs/backend/10-inquiries.md).
 
 ## Website revalidation
 

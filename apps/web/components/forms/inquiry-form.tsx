@@ -2,8 +2,8 @@
 
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useActionState, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useActionState, useRef, useState } from "react";
 import { submitInquiry } from "@/app/actions";
 import { INQUIRY_TYPES, inquiryLabels, type InquiryType } from "@/lib/inquiry";
 import { initialFormState, type FormState } from "@/lib/validation";
@@ -25,17 +25,40 @@ export function InquiryForm({ categories, privacyHref = null }: Props) {
   const [state, action, pending] = useActionState(submitInquiry, initialFormState);
   const [type, setType] = useState<InquiryType>(() => asType(params.get("type")));
   const [dismissed, setDismissed] = useState<FormState | null>(null);
+  const pathname = usePathname();
+  // One key per submission attempt series: a double click or a retry after a
+  // network error sends the same key, so the API stores the inquiry once.
+  const submissionId = useRef<string | null>(null);
   const presetCategory = categories.some((c) => c.slug === params.get("category")) ? params.get("category")! : "";
 
   if (state.status === "success" && state !== dismissed) {
-    return <FormSuccess message={state.message} onReset={() => setDismissed(state)} />;
+    return (
+      <FormSuccess
+        message={state.message}
+        onReset={() => {
+          submissionId.current = null;
+          setDismissed(state);
+        }}
+      />
+    );
   }
 
   const copy = inquiryLabels[type];
 
   return (
-    <form action={action} noValidate className="relative space-y-6">
+    <form
+      action={action}
+      noValidate
+      className="relative space-y-6"
+      onSubmit={(event) => {
+        submissionId.current ??= crypto.randomUUID();
+        const field = event.currentTarget.elements.namedItem("submissionId");
+        if (field instanceof HTMLInputElement) field.value = submissionId.current;
+      }}
+    >
       <Honeypot />
+      <input type="hidden" name="submissionId" defaultValue="" />
+      <input type="hidden" name="sourcePath" value={pathname} />
       <fieldset>
         <legend className="mb-3 block text-[0.8125rem] font-medium text-ink-soft">What can we help you with?</legend>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">

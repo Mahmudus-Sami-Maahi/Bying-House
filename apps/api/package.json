@@ -32,6 +32,7 @@
     "db:import-content": "node dist/scripts/import-content.js",
     "db:import-sections": "node dist/scripts/import-sections.js",
     "media:purge": "node dist/scripts/media-purge.js",
+    "maintenance": "node dist/scripts/maintenance.js",
     "media:copy-external": "node dist/scripts/media-copy-external.js",
     "admin:create": "node dist/scripts/admin-create.js",
     "content:extract": "node tools/extract-web-content.mjs && prettier --write src/database/import/web-content.snapshot.ts"
@@ -48,6 +49,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "dotenv": "18.0.10",
+    "nodemailer": "10.4.0",
     "prisma": "7.10.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",

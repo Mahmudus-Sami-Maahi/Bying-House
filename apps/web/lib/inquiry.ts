@@ -23,3 +23,9 @@ export const inquiryLabels: Record<InquiryType, { tab: string; title: string; pr
     prompt: "How can we help?",
   },
 };
+
+/**
+ * Version of the consent sentence in the inquiry form. Stored with every
+ * inquiry; change it whenever the wording changes.
+ */
+export const CONSENT_VERSION = "2026-11";

@@ -84,10 +84,50 @@ export const envFields = z.object({
     .string()
     .regex(/^(https?:\/\/\S+|\/\S*)$/, 'must be a URL or an absolute path')
     .default('/media'),
+
+  // --- Inquiries and e-mail (Phase 10) ---
+  /** The public website (e.g. https://www.metamaxfashions.com), for links in e-mails. Unset = no links. */
+  SITE_URL: emptyAsUnset(z.url({ protocol: /^https?$/ }).optional()),
+  /**
+   * How e-mails leave the outbox (design D16): "smtp" (production, Hostinger
+   * business mail), "file" (development: .eml files in MAIL_FILE_DIR) or
+   * "disabled" (e-mails stay queued until a transport is configured).
+   */
+  MAIL_TRANSPORT: z.enum(['smtp', 'file', 'disabled']).default('disabled'),
+  SMTP_HOST: emptyAsUnset(z.string().trim().min(1).optional()),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
+  /** TLS from the first byte (port 465). With false, STARTTLS is required (port 587). */
+  SMTP_SECURE: booleanFlag.default(true),
+  SMTP_USER: emptyAsUnset(z.string().trim().min(1).optional()),
+  SMTP_PASS: emptyAsUnset(z.string().min(1).optional()),
+  /** Sender, e.g. "MetaMax Fashions <no-reply@metamaxfashions.com>". */
+  MAIL_FROM: emptyAsUnset(z.string().trim().min(3).max(200).optional()),
+  MAIL_FILE_DIR: z.string().trim().min(1).default('.data/mail'),
+  /** Who is told about new inquiries (comma-separated). Empty = the primary e-mail in Site settings. */
+  INQUIRY_NOTIFY_TO: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((address) => address.trim().toLowerCase())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.email('INQUIRY_NOTIFY_TO must list e-mail addresses'))),
+  /** Inquiries accepted per visitor (IP) within INQUIRY_RATE_WINDOW_SECONDS. */
+  INQUIRY_RATE_LIMIT: z.coerce.number().int().min(1).max(1000).default(5),
+  INQUIRY_RATE_WINDOW_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
+  /** How often the outbox is checked for e-mails to send. */
+  OUTBOX_POLL_SECONDS: z.coerce.number().int().min(2).max(3600).default(15),
 });
 
 export const envSchema = envFields
   .superRefine((env, ctx) => {
+    if (env.MAIL_TRANSPORT === 'smtp') {
+      for (const key of ['SMTP_HOST', 'MAIL_FROM'] as const) {
+        if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'is required when MAIL_TRANSPORT=smtp' });
+      }
+    }
     if (env.NODE_ENV !== 'production') return;
     for (const key of ['SESSION_PEPPER', 'INTERNAL_API_KEY'] as const) {
       if (/change-me|example|dev-only|test-only/i.test(env[key])) {

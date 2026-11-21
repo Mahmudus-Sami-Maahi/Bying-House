@@ -52,8 +52,3 @@ export function validate(formData: FormData, rules: Record<string, Rule>) {
   return { values, errors, ok: Object.keys(errors).length === 0 };
 }
 
-/** Bots fill hidden fields; humans never see this one. */
-export function isSpam(formData: FormData) {
-  const trap = formData.get("company_website");
-  return typeof trap === "string" && trap.length > 0;
-}

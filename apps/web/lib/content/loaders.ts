@@ -134,6 +134,7 @@ async function cachedStyles() {
 export async function getAllStyles() {
   await connection();
   return (await cachedStyles()).map((s) => ({
+    id: s.id,
     name: s.name,
     image: s.image.url,
     fabric: s.fabric,

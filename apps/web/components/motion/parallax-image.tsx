@@ -30,8 +30,12 @@ export function ParallaxImage({
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], [`-${strength / 2}%`, `${strength / 2}%`]);
 
+  // Callers may position the frame themselves (e.g. "absolute inset-0" behind a hero); adding "relative" too would
+  // override that and collapse the frame to zero height.
+  const position = /(^|\s)(absolute|fixed|sticky)(\s|$)/.test(className) ? "" : "relative ";
+
   return (
-    <div ref={ref} className={`relative overflow-hidden ${className}`}>
+    <div ref={ref} className={`${position}overflow-hidden ${className}`}>
       <motion.div style={{ y }} className="absolute -inset-y-[10%] inset-x-0">
         {/* A missing image (e.g. removed from the library) leaves the frame empty instead of a broken request. */}
         {id ? <Image src={photo(id, width)} alt={alt} fill sizes={sizes} preload={preload} className="object-cover" /> : null}

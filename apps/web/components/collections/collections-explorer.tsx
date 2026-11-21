@@ -9,6 +9,8 @@ import { useMemo, useState } from "react";
 import { photo } from "@/lib/site";
 
 export interface ExplorerStyle {
+  /** Unique per style; names can repeat (e.g. the same cut in two washes). */
+  id: string;
   name: string;
   image: string;
   fabric: string;
@@ -102,7 +104,7 @@ export function CollectionsExplorer({ styles, categories }: Props) {
         <AnimatePresence mode="popLayout">
           {visible.map((s) => (
             <motion.li
-              key={`${s.category}-${s.name}`}
+              key={s.id}
               layout
               initial={{ opacity: 0, scale: 0.96, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}

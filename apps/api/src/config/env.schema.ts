@@ -7,9 +7,7 @@ import { z } from 'zod';
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'log', 'debug', 'verbose'] as const;
 
-const booleanFlag = z
-  .enum(['true', 'false'])
-  .transform((value) => value === 'true');
+const booleanFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
 
 const commaSeparatedOrigins = z
   .string()
@@ -22,30 +20,60 @@ const commaSeparatedOrigins = z
   )
   .pipe(z.array(z.url({ protocol: /^https?$/ })));
 
-export const envSchema = z
-  .object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-    APP_VERSION: z.string().min(1).default('dev'),
+/** A random secret: at least 32 characters (e.g. `openssl rand -base64 48`). */
+const secret = z.string().min(32, 'must be at least 32 characters (use: openssl rand -base64 48)');
 
-    DATABASE_URL: z
-      .string()
-      .min(1)
-      .refine((value) => /^postgres(ql)?:\/\//.test(value), {
-        message: 'must be a postgresql:// connection string',
-      }),
+/** The variables and their rules, before cross-field checks and defaults that depend on NODE_ENV. */
+export const envFields = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  APP_VERSION: z.string().min(1).default('dev'),
 
-    CORS_ORIGINS: commaSeparatedOrigins,
-    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
-    REQUEST_BODY_LIMIT: z
-      .string()
-      .regex(/^\d+(kb|mb)$/)
-      .default('512kb'),
+  DATABASE_URL: z
+    .string()
+    .min(1)
+    .refine((value) => /^postgres(ql)?:\/\//.test(value), {
+      message: 'must be a postgresql:// connection string',
+    }),
 
-    LOG_LEVEL: z.enum(LOG_LEVELS).default('log'),
-    LOG_FORMAT: z.enum(['json', 'pretty']).optional(),
+  CORS_ORIGINS: commaSeparatedOrigins,
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+  REQUEST_BODY_LIMIT: z
+    .string()
+    .regex(/^\d+(kb|mb)$/)
+    .default('512kb'),
 
-    SWAGGER_ENABLED: booleanFlag.optional(),
+  LOG_LEVEL: z.enum(LOG_LEVELS).default('log'),
+  LOG_FORMAT: z.enum(['json', 'pretty']).optional(),
+
+  SWAGGER_ENABLED: booleanFlag.optional(),
+
+  // --- Authentication (Phase 5) ---
+  /** Secret mixed into session-token hashes (HMAC-SHA256). Changing it signs everyone out. */
+  SESSION_PEPPER: secret,
+  /** Shared secret between web and api: lets Next.js forward the visitor's IP (X-Client-Ip). */
+  INTERNAL_API_KEY: secret,
+  /** Sign out after this many minutes without activity. */
+  SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(1440).default(120),
+  /** Sign out this many hours after sign-in, whatever the activity. */
+  SESSION_ABSOLUTE_HOURS: z.coerce.number().int().min(1).max(168).default(12),
+  /** Login attempts allowed per client IP within LOGIN_RATE_WINDOW_SECONDS. */
+  LOGIN_RATE_LIMIT: z.coerce.number().int().min(1).max(10000).default(10),
+  LOGIN_RATE_WINDOW_SECONDS: z.coerce.number().int().min(1).max(86400).default(900),
+});
+
+export const envSchema = envFields
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    for (const key of ['SESSION_PEPPER', 'INTERNAL_API_KEY'] as const) {
+      if (/change-me|example|dev-only|test-only/i.test(env[key])) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'must be a real random secret in production',
+        });
+      }
+    }
   })
   .transform((env) => ({
     ...env,

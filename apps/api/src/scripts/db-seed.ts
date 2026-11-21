@@ -5,12 +5,11 @@
  * Run with: npm run db:seed   (container: node dist/scripts/db-seed.js)
  */
 import '../config/load-env.js'; // must stay first
-import { validateEnv } from '../config/validate-env.js';
+import { readDatabaseUrl } from '../config/validate-env.js';
 import { createScriptPrismaClient } from '../database/db-client.js';
 import { seedReferenceData } from '../database/seed/reference-seed.js';
 
-const env = validateEnv(process.env);
-const prisma = createScriptPrismaClient(env.DATABASE_URL);
+const prisma = createScriptPrismaClient(readDatabaseUrl(process.env));
 try {
   const result = await seedReferenceData(prisma);
   console.log(

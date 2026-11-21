@@ -6,6 +6,9 @@ import { ResponseEnvelopeInterceptor } from './common/interceptors/response-enve
 import { createValidationPipe } from './common/pipes/create-validation-pipe.js';
 import { validateEnv } from './config/validate-env.js';
 import { PrismaModule } from './infrastructure/prisma/prisma.module.js';
+import { AdminUsersModule } from './modules/admin-users/admin-users.module.js';
+import { AuditModule } from './modules/audit/audit.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
@@ -13,7 +16,10 @@ import { HealthModule } from './modules/health/health.module.js';
     // Env files are loaded before bootstrap (see main.ts); this validates them.
     ConfigModule.forRoot({ isGlobal: true, cache: true, ignoreEnvFile: true, validate: validateEnv }),
     PrismaModule,
+    AuditModule,
+    AuthModule,
     HealthModule,
+    AdminUsersModule,
   ],
   providers: [
     { provide: APP_PIPE, useFactory: createValidationPipe },

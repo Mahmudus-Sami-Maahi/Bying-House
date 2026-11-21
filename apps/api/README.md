@@ -37,6 +37,7 @@ npm run start:dev               # http://localhost:4000/api/docs
 | `npm run db:status` | Show which migrations are applied |
 | `npm run db:seed` | Create missing roles, menus and page rows (safe to repeat; never changes existing rows). Run `npm run build` first |
 | `npm run db:import-content` | One-time import of the website's current content into an **empty** database (refuses otherwise). Run `npm run build` first |
+| `npm run admin:create -- --email <email> --name "<name>" [--role OWNER]` | Create an admin account (first Owner). Asks for the password (hidden) or reads it from stdin; never as an argument. Run `npm run build` first |
 | `npm run content:extract` | Re-create `src/database/import/web-content.snapshot.ts` from `apps/web/lib` (only before the first import) |
 
 ## Database
@@ -60,8 +61,10 @@ Migration rules: never edit a migration that has been applied anywhere; keep cha
 | `GET /api/health/live` | Liveness (process up, app version) |
 | `GET /api/health/ready` | Readiness (database reachable) |
 | `GET /api/docs` · `/api/docs-json` | Swagger UI · OpenAPI JSON (off by default in production) |
+| `POST /api/v1/admin/auth/login` · `logout` · `GET me` · `POST change-password` · `GET/DELETE sessions` | Admin sign-in and sessions (Bearer token) |
+| `/api/v1/admin/users` · `/api/v1/admin/roles` | Admin user management (`users.manage`) |
 
-Feature endpoints live under `/api/v1/public/*` and `/api/v1/admin/*` from Phase 4 onward.
+Every route declares its access: `@Public()`, `@Authenticated()` or `@RequirePermissions(...)`. A route without one is denied (403). Details: [`docs/backend/05-auth.md`](../../docs/backend/05-auth.md).
 
 ## Conventions
 

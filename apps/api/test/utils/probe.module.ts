@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Module, Post } from '@nestjs/common';
 import { z } from 'zod';
+import { Public } from '../../src/common/auth/decorators.js';
 import { PaginatedResult } from '../../src/common/interceptors/response-envelope.interceptor.js';
 
 /** Test-only endpoints that exercise validation, envelopes and error handling. */
@@ -8,6 +9,7 @@ const echoSchema = z.strictObject({
   email: z.email(),
 });
 
+@Public()
 @Controller('probe')
 class ProbeController {
   @Post('echo')
@@ -26,5 +28,14 @@ class ProbeController {
   }
 }
 
-@Module({ controllers: [ProbeController] })
+/** A route whose author "forgot" the access decorator: must be denied (deny by default). */
+@Controller('probe-undeclared')
+class UndeclaredAccessController {
+  @Get()
+  open() {
+    return { leaked: true };
+  }
+}
+
+@Module({ controllers: [ProbeController, UndeclaredAccessController] })
 export class ProbeModule {}

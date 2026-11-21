@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
-import { currentRequestId } from '../request-context.js';
+import { currentRequestContext, currentRequestId } from '../request-context.js';
 
 const logger = new Logger('HTTP');
 
@@ -14,6 +14,8 @@ const QUIET_PATHS = /^\/api\/health(\/|$)/;
 export function requestLoggerMiddleware(req: Request, res: Response, next: NextFunction): void {
   const startedAt = process.hrtime.bigint();
   const requestId = currentRequestId();
+  // Same object the auth guard fills in later, so the admin ID is known at "finish".
+  const context = currentRequestContext();
   // Captured now: routers rewrite req.url/req.path while handling the request.
   const path = req.originalUrl.split('?')[0];
 
@@ -25,6 +27,7 @@ export function requestLoggerMiddleware(req: Request, res: Response, next: NextF
       path,
       status: res.statusCode,
       durationMs: Math.round(durationMs * 10) / 10,
+      ...(context?.adminId ? { adminId: context.adminId } : {}),
     };
     const message = `${req.method} ${path} ${res.statusCode}`;
 

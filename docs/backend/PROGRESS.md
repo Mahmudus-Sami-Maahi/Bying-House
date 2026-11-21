@@ -6,9 +6,9 @@ One phase at a time. Each phase starts only after explicit approval.
 |---|---|---|---|
 | 1 | Frontend audit & backend requirements | ✅ Approved 2026-11-17 | [01-frontend-audit.md](01-frontend-audit.md) |
 | 2 | Backend architecture & technical design | ✅ Approved 2026-11-17 (recommended options) | [02-architecture.md](02-architecture.md), [02b-cicd-design.md](02b-cicd-design.md) |
-| 3 | Production-grade backend foundation | ✅ Delivered 2026-11-17 — awaiting approval; DB tests pending Docker Desktop | [03-foundation.md](03-foundation.md) |
-| 4 | Database architecture & implementation | ✅ Delivered 2026-11-17 — awaiting approval; verified on a local PostgreSQL 17.5 stand-in, PostgreSQL 18 run pending (CI / Docker Desktop) | [04-database.md](04-database.md) |
-| 5 | Authentication & authorization | ⏳ Not started | — |
+| 3 | Production-grade backend foundation | ✅ Approved 2026-11-18 | [03-foundation.md](03-foundation.md) |
+| 4 | Database architecture & implementation | ✅ Approved 2026-11-18 | [04-database.md](04-database.md) |
+| 5 | Authentication & authorization | ✅ Delivered 2026-11-18 — awaiting approval; verified on the local PostgreSQL 17.5 stand-in, PostgreSQL 18 run pending (CI blocked by GitHub billing lock) | [05-auth.md](05-auth.md) |
 | 6 | Independent admin panel | ⏳ Not started | — |
 | 7 | Dynamic content management | ⏳ Not started | — |
 | 8 | Design flexibility & modular content | ⏳ Not started | — |
@@ -42,6 +42,11 @@ This supersedes the "backend inside Next.js" suggestion in [01-frontend-audit.md
 - Soft-404 handling for unknown slugs (Phase 10; see [03-foundation.md §3](03-foundation.md#3-build-independence-spike-phase-2-decision-d14--result)).
 
 ## Carry-forward items
+
+From Phase 5:
+- GitHub Actions is blocked by an account billing lock ("account is locked due to a billing issue"); the repo was made public on 2026-11-18 but that does not lift the lock. CI has never run.
+- Phase 6: Next.js must send `X-Internal-Key`, `X-Client-Ip`, `X-Client-User-Agent` on admin calls, and keep the token in a `__Host-` HttpOnly cookie.
+- Phase 10: scheduled clean-up of expired sessions (now pruned per admin at sign-in).
 
 From Phase 4:
 - Run the e2e suite on PostgreSQL 18 (CI on next push, or locally after Docker Desktop; expected 40/40).

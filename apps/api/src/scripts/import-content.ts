@@ -5,7 +5,7 @@
  * Run with: npm run db:import-content   (container: node dist/scripts/import-content.js)
  */
 import '../config/load-env.js'; // must stay first
-import { validateEnv } from '../config/validate-env.js';
+import { readDatabaseUrl } from '../config/validate-env.js';
 import { createScriptPrismaClient } from '../database/db-client.js';
 import {
   ContentAlreadyImportedError,
@@ -13,8 +13,7 @@ import {
 } from '../database/import/import-web-content.js';
 import { webContentSnapshot } from '../database/import/web-content.snapshot.js';
 
-const env = validateEnv(process.env);
-const prisma = createScriptPrismaClient(env.DATABASE_URL);
+const prisma = createScriptPrismaClient(readDatabaseUrl(process.env));
 try {
   const result = await importWebContent(prisma, webContentSnapshot);
   console.log('Content import done:');

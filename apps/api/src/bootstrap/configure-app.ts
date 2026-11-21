@@ -1,5 +1,6 @@
 import { VersioningType } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { clientIpMiddleware } from '../common/http/client-ip.js';
 import { requestIdMiddleware } from '../common/middleware/request-id.middleware.js';
 import { requestLoggerMiddleware } from '../common/middleware/request-logger.middleware.js';
 import type { Env } from '../config/env.schema.js';
@@ -23,6 +24,8 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
 
   // Behind Nginx: trust exactly the configured number of proxy hops for req.ip.
   app.set('trust proxy', env.TRUST_PROXY_HOPS);
+  // Client IP / user agent (forwarded by Next.js only with the internal key).
+  app.use(clientIpMiddleware(env.INTERNAL_API_KEY));
   app.useBodyParser('json', { limit: env.REQUEST_BODY_LIMIT });
 
   // Browsers do not call this API directly (Next.js calls it server-side), so

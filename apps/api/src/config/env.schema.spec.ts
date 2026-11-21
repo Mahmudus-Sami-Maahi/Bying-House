@@ -1,6 +1,49 @@
 import { validateEnv } from './validate-env.js';
 
-const base = { DATABASE_URL: 'postgresql://user:pass@localhost:5432/db' };
+const base = {
+  DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+  SESSION_PEPPER: 'k3Jx9mQv2Lr8Tz5Wp1Yc7Nh4Bd6Fs0Ga',
+  INTERNAL_API_KEY: 'Qe8Rt2Yu6Io0Pa4Sd9Fg3Hj7Kl1Zx5Cv',
+};
+
+describe('validateEnv: authentication secrets', () => {
+  it('applies session and login-throttle defaults', () => {
+    expect(validateEnv(base)).toMatchObject({
+      SESSION_IDLE_MINUTES: 120,
+      SESSION_ABSOLUTE_HOURS: 12,
+      LOGIN_RATE_LIMIT: 10,
+      LOGIN_RATE_WINDOW_SECONDS: 900,
+    });
+  });
+
+  it('requires both secrets', () => {
+    const { SESSION_PEPPER: _p, INTERNAL_API_KEY: _k, ...rest } = base;
+    expect(() => validateEnv(rest)).toThrow(/SESSION_PEPPER[\s\S]*INTERNAL_API_KEY/);
+  });
+
+  it('rejects secrets shorter than 32 characters without echoing them', () => {
+    const error = (() => {
+      try {
+        validateEnv({ ...base, SESSION_PEPPER: 'too-short-secret' });
+      } catch (e) {
+        return e as Error;
+      }
+    })();
+    expect(error?.message).toMatch(/SESSION_PEPPER: must be at least 32 characters/);
+    expect(error?.message).not.toContain('too-short-secret');
+  });
+
+  it('rejects placeholder secrets in production only', () => {
+    const placeholder = {
+      ...base,
+      INTERNAL_API_KEY: 'dev-only-internal-api-key-change-me-00000000',
+    };
+    expect(() => validateEnv(placeholder)).not.toThrow();
+    expect(() => validateEnv({ ...placeholder, NODE_ENV: 'production' })).toThrow(
+      /INTERNAL_API_KEY: must be a real random secret in production/,
+    );
+  });
+});
 
 describe('validateEnv', () => {
   it('applies development defaults', () => {
@@ -28,7 +71,10 @@ describe('validateEnv', () => {
   });
 
   it('parses a comma-separated CORS origin list', () => {
-    const env = validateEnv({ ...base, CORS_ORIGINS: 'https://example.com, http://localhost:3000 ,' });
+    const env = validateEnv({
+      ...base,
+      CORS_ORIGINS: 'https://example.com, http://localhost:3000 ,',
+    });
     expect(env.CORS_ORIGINS).toEqual(['https://example.com', 'http://localhost:3000']);
   });
 
@@ -43,7 +89,10 @@ describe('validateEnv', () => {
   it('names every invalid variable without echoing secret values', () => {
     let message = '';
     try {
-      validateEnv({ DATABASE_URL: 'mysql://user:supersecret@localhost/db', PORT: 'abc' });
+      validateEnv({
+        DATABASE_URL: 'mysql://user:supersecret@localhost/db',
+        PORT: 'abc',
+      });
     } catch (error) {
       message = (error as Error).message;
     }

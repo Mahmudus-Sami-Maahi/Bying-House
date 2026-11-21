@@ -737,3 +737,12 @@ Schema details and reasons: [04-database.md §6](04-database.md#6-changes-from-t
 - "40+ Partner factories" stays as two `stat` rows (one per group).
 - Content import uses a committed snapshot extracted from `apps/web/lib`, so the API never imports website code.
 - 61 CHECK constraints and one `NULLS NOT DISTINCT` index are hand-written in the init migration.
+
+## 24. Amendments made during Phase 5
+
+Details and reasons: [05-auth.md §3](05-auth.md#3-choices-and-changes-from-the-phase-2-design-and-why).
+
+- Session tokens are stored as `HMAC-SHA256(SESSION_PEPPER, token)` (instead of plain SHA-256).
+- One global `AccessGuard` replaces `SessionAuthGuard` + `PermissionsGuard`; routes must declare `@Public()`, `@Authenticated()` or `@RequirePermissions()`, otherwise 403.
+- Services query Prisma directly (no repository layer for now).
+- Next.js also forwards the browser user agent (`X-Client-User-Agent`), trusted only with `X-Internal-Key`.

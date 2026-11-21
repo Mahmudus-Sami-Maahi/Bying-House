@@ -47,6 +47,10 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://metamax:metamax_ci@localhost:5432/metamax_test?schema=public
+      # Test-only values (not secrets); production values live on the server only.
+      SESSION_PEPPER: test-only-session-pepper-0000000000000000000
+      INTERNAL_API_KEY: test-only-internal-api-key-000000000000000000
+      LOGIN_RATE_LIMIT: "1000"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

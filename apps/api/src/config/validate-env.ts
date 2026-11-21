@@ -1,4 +1,4 @@
-import { envSchema, type Env } from './env.schema.js';
+import { envFields, envSchema, type Env } from './env.schema.js';
 
 /**
  * Validates raw environment variables. On failure it throws one error that
@@ -29,4 +29,16 @@ export function loadEnvFileIfPresent(path: string): void {
       throw error;
     }
   }
+}
+
+/**
+ * For command-line database scripts (seed, import, admin:create), which only
+ * need the database connection and must not require the HTTP server's secrets.
+ */
+export function readDatabaseUrl(raw: Record<string, unknown>): string {
+  const result = envFields.shape.DATABASE_URL.safeParse(raw['DATABASE_URL']);
+  if (!result.success) {
+    throw new Error('Invalid environment configuration:\n  - DATABASE_URL: must be a postgresql:// connection string');
+  }
+  return result.data;
 }

@@ -2,6 +2,7 @@ import { Controller, Get, VERSION_NEUTRAL } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
+import { Public } from '../../common/auth/decorators.js';
 import { RawResponse } from '../../common/interceptors/response-envelope.interceptor.js';
 import type { Env } from '../../config/env.schema.js';
 import { DatabaseHealthIndicator } from './database.health.js';
@@ -12,6 +13,7 @@ import { DatabaseHealthIndicator } from './database.health.js';
  * - ready: the API can serve requests; checks the database.
  */
 @ApiTags('Health')
+@Public()
 @RawResponse()
 @Controller({ path: 'health', version: VERSION_NEUTRAL })
 export class HealthController {

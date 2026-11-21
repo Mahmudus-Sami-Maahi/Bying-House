@@ -168,7 +168,7 @@ export async function StyleGallerySection({ id, data }: SectionProps) {
   return (
     <section className="container-page py-20 lg:py-28" aria-labelledby={headingId(id, data)}>
       <Heading id={id} data={data} className="mb-12" />
-      <CollectionsExplorer styles={styles} categories={categories.map((c) => ({ slug: c.slug, short: c.short }))} />
+      <CollectionsExplorer styles={styles} categories={categories.map((c) => ({ slug: c.slug, short: c.short, name: c.name }))} />
     </section>
   );
 }

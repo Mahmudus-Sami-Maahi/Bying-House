@@ -75,7 +75,7 @@ async function MediaLibrary({ searchParams }: Pick<PageProps<"/admin/media">, "s
         title="Media library"
         description="Every image the website can use. Upload new ones here; they are checked, cleaned of hidden data (such as GPS position) and saved as WebP."
       />
-      <Notices sp={sp} />
+      <Notices sp={sp} token={token} />
 
       {canWrite && (
         <Card title="Upload images" className="mb-6">
@@ -176,7 +176,7 @@ async function MediaLibrary({ searchParams }: Pick<PageProps<"/admin/media">, "s
   );
 }
 
-function Notices({ sp }: { sp: Record<string, string | string[] | undefined> }) {
+async function Notices({ sp, token }: { sp: Record<string, string | string[] | undefined>; token: string | undefined }) {
   const n = (key: string) => Number(sp[key]) || 0;
   const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
   if (sp.notice === "bulk-deleted") {
@@ -187,9 +187,10 @@ function Notices({ sp }: { sp: Record<string, string | string[] | undefined> }) 
       <div className="mb-6">
         <Notice tone={kept > 0 || failed > 0 ? "danger" : "success"}>
           {deleted > 0 ? `${plural(deleted, "image was", "images were")} deleted (restorable from “Recently deleted” for 7 days).` : "Nothing was deleted."}
-          {kept > 0 ? ` ${plural(kept, "image is", "images are")} still used on the website and ${kept === 1 ? "was" : "were"} kept — open ${kept === 1 ? "it" : "them"} to see where.` : ""}
+          {kept > 0 ? ` ${plural(kept, "image is", "images are")} still used on the website and ${kept === 1 ? "was" : "were"} kept. Replace ${kept === 1 ? "it" : "them"} there first, then delete again.` : ""}
           {failed > 0 ? ` ${plural(failed, "image", "images")} could not be deleted; try again.` : ""}
         </Notice>
+        <KeptImages ids={typeof sp.keptIds === "string" ? sp.keptIds : ""} more={kept} token={token} />
       </div>
     );
   }
@@ -225,4 +226,26 @@ function Notices({ sp }: { sp: Record<string, string | string[] | undefined> }) 
     );
   }
   return null;
+}
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** Links to the images a delete kept because they are in use; each image's page lists where. */
+async function KeptImages({ ids, more, token }: { ids: string; more: number; token: string | undefined }) {
+  const list = ids.split(",").filter((id) => UUID.test(id)).slice(0, 12);
+  if (list.length === 0) return null;
+  const images = await Promise.all(list.map((id) => api("get", "/api/v1/admin/media/{id}", { token, params: { id } })));
+  return (
+    <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+      {images.map((r, i) => (
+        <li key={list[i]}>
+          <Link href={`/admin/media/${list[i]}`} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1.5 text-ink hover:border-gold">
+            {r.ok ? r.data.alt || "Image without description" : "Open image"}
+            <span className="text-muted">· where it is used</span>
+          </Link>
+        </li>
+      ))}
+      {more > list.length && <li className="self-center text-muted">and {more - list.length} more</li>}
+    </ul>
+  );
 }

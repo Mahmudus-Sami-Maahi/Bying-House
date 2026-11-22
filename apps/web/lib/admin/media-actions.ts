@@ -38,6 +38,8 @@ export async function deleteMedia(id: string): Promise<void> {
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const MAX_SELECTION = 100;
+/** Kept (in use) images named in the notice after a bulk delete (media/page.tsx reads as many). */
+const MAX_KEPT_LINKS = 12;
 
 /** The ticked image ids of a library form (`id` fields), and where to go back to afterwards. */
 function selection(formData: FormData): { ids: string[]; back: string } {
@@ -50,7 +52,7 @@ function selection(formData: FormData): { ids: string[]; back: string } {
 
 function withNotice(back: string, params: Record<string, string | number>): string {
   const url = new URL(back, "http://local");
-  for (const key of ["notice", "deleted", "kept", "restored", "failed"]) url.searchParams.delete(key);
+  for (const key of ["notice", "deleted", "kept", "keptIds", "restored", "failed"]) url.searchParams.delete(key);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
   return `${url.pathname}${url.search}`;
 }
@@ -64,15 +66,26 @@ export async function deleteMediaSelection(formData: FormData): Promise<void> {
   const { ids, back } = selection(formData);
   const t = await token();
   let deleted = 0;
-  let kept = 0;
+  const kept: string[] = [];
   let failed = 0;
   for (const id of ids) {
     const result = await api("delete", "/api/v1/admin/media/{id}", { token: t, params: { id } });
     if (result.ok || result.error.status === 404) deleted++;
-    else if (result.error.status === 409) kept++;
+    else if (result.error.status === 409) kept.push(id);
     else failed++;
   }
-  redirect(withNotice(back, { notice: "bulk-deleted", deleted, kept, failed }));
+  // Only one image, and it is in use: open it, so the places it is used are listed right away.
+  if (ids.length === 1 && kept.length === 1) redirect(`/admin/media/${kept[0]}?notice=in-use`);
+  // Several: the notice links to the kept ones (the first few, to keep the address short).
+  redirect(
+    withNotice(back, {
+      notice: "bulk-deleted",
+      deleted,
+      kept: kept.length,
+      failed,
+      ...(kept.length ? { keptIds: kept.slice(0, MAX_KEPT_LINKS).join(",") } : {}),
+    }),
+  );
 }
 
 /** Restores the selected images from "Recently deleted". */

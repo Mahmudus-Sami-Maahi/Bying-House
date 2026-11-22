@@ -36,6 +36,20 @@ export async function deleteMedia(id: string): Promise<void> {
   redirect("/admin/media?notice=deleted");
 }
 
+/**
+ * "Delete anyway": the API removes the image from every place it is used (those places are left
+ * without it; page sections that need it are hidden), then deletes it (restorable for 7 days).
+ */
+export async function deleteMediaEverywhere(id: string): Promise<void> {
+  const result = await api("post", "/api/v1/admin/media/{id}/delete-everywhere", { token: await token(), params: { id } });
+  if (!result.ok) {
+    if (result.error.status === 404) redirect("/admin/media?notice=deleted");
+    const notice = result.error.code === "MEDIA_STYLE_PHOTO" ? "style-photo" : result.error.status === 403 ? "places-forbidden" : "delete-failed";
+    redirect(`/admin/media/${id}?notice=${notice}`);
+  }
+  redirect(`/admin/media?notice=deleted-everywhere&removed=${result.data.removedFrom}&hidden=${result.data.hiddenSections}`);
+}
+
 const UUID = /^[0-9a-f-]{36}$/i;
 const MAX_SELECTION = 100;
 /** Kept (in use) images named in the notice after a bulk delete (media/page.tsx reads as many). */

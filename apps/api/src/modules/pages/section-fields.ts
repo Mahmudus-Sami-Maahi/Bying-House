@@ -299,3 +299,30 @@ export function mapImages<T>(
   }
   return out;
 }
+
+/**
+ * Returns a copy of `data` without the image `id` ("delete anyway" in the media library):
+ * an image field holding it is emptied (null); a list item whose required image it was is
+ * dropped. The result may no longer be valid (a required image is now empty, a list is below
+ * its minimum); the caller checks that and hides the section.
+ */
+export function withoutImage(fields: readonly SectionField[], data: Record<string, unknown>, id: string): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...data };
+  for (const field of fields) {
+    if (field.kind === 'image') {
+      if (data[field.name] === id) out[field.name] = null;
+    } else if (field.kind === 'list' && field.fields.some((sub) => sub.kind === 'image')) {
+      const items = Array.isArray(data[field.name]) ? (data[field.name] as Record<string, unknown>[]) : [];
+      out[field.name] = items.flatMap((item) => {
+        const copy: Record<string, unknown> = { ...item };
+        for (const sub of field.fields) {
+          if (sub.kind !== 'image' || item[sub.name] !== id) continue;
+          if (!sub.optional) return [];
+          copy[sub.name] = null;
+        }
+        return [copy];
+      });
+    }
+  }
+  return out;
+}

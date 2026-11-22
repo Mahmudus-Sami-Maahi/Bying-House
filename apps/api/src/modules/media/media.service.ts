@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { hasPermission, type AuthenticatedAdmin } from '../../common/auth/authenticated-admin.js';
 import { AppError, NotFoundError } from '../../common/errors/app-error.js';
 import { paginated, skipTake } from '../../common/http/pagination.js';
 import type { Env } from '../../config/env.schema.js';
@@ -8,9 +9,13 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { ALL_TAGS, RevalidationService } from '../../infrastructure/revalidation/revalidation.service.js';
 import { STORAGE_DRIVER, type StorageDriver } from '../../infrastructure/storage/storage.driver.js';
+import { PERMISSIONS, type Permission } from '../access-control/permissions.js';
 import { AuditService } from '../audit/audit.service.js';
+import { withoutImage } from '../pages/section-fields.js';
+import { sectionDataSchema, sectionType } from '../pages/section-types.js';
+import { blockType } from '../site-blocks/block-types.js';
 import { cleanFilename, MAX_UPLOAD_BYTES, processImage, UnsupportedImageError } from './image-processing.js';
-import { UnknownMediaError } from './media.errors.js';
+import { MediaPlacesForbiddenError, StylePhotoError, UnknownMediaError } from './media.errors.js';
 import type { ListMediaQuery, MediaItem, MediaUsage } from './media.schemas.js';
 import { mediaSelect, type MediaRow, type MediaView, toMediaView } from './media-view.js';
 
@@ -30,6 +35,21 @@ const itemSelect = {
   uploadedBy: { select: { id: true, name: true } },
 } satisfies Prisma.MediaAssetSelect;
 type ItemRow = Prisma.MediaAssetGetPayload<{ select: typeof itemSelect }>;
+
+/** The permission needed to change each kind of place an image is used in ("delete anyway"). */
+const PLACE_PERMISSION: Record<MediaUsage['kind'], Permission> = {
+  settings_logo: PERMISSIONS.SETTINGS_MANAGE,
+  settings_og_image: PERMISSIONS.SETTINGS_MANAGE,
+  site_block: PERMISSIONS.SETTINGS_MANAGE,
+  page_og_image: PERMISSIONS.CONTENT_WRITE,
+  page_section: PERMISSIONS.CONTENT_WRITE,
+  certification: PERMISSIONS.CONTENT_WRITE,
+  sustainability_pillar: PERMISSIONS.CONTENT_WRITE,
+  team_member: PERMISSIONS.CONTENT_WRITE,
+  category_cover: PERMISSIONS.CATALOG_WRITE,
+  category_gallery: PERMISSIONS.CATALOG_WRITE,
+  style: PERMISSIONS.CATALOG_WRITE,
+};
 
 export class MediaInUseError extends AppError {
   constructor(usage: MediaUsage[]) {
@@ -242,6 +262,78 @@ export class MediaService {
       await tx.mediaAsset.update({ where: { id }, data: { deletedAt: new Date() } });
       await this.audit.record({ action: 'media.delete', entityType: 'media_asset', entityId: id }, tx);
     });
+  }
+
+  /**
+   * "Delete anyway": removes the image from every place it is used, then soft-deletes it.
+   * Each place is left without the image: optional image fields are emptied, gallery entries and
+   * list items that needed it are removed, and a page section that no longer has the images it
+   * requires is hidden (Admin shows it as hidden, to fix and show again). A style always needs a
+   * photo, so an image that is a style's photo is refused (409 MEDIA_STYLE_PHOTO). Restoring the
+   * image later does not put it back in those places.
+   */
+  async deleteEverywhere(id: string, admin: AuthenticatedAdmin): Promise<{ removedFrom: number; hiddenSections: number }> {
+    const row = await this.prisma.mediaAsset.findUnique({ where: { id }, select: { id: true, deletedAt: true } });
+    if (!row || row.deletedAt) throw new NotFoundError('Image not found.');
+    const usage = await this.usage(id);
+
+    const styles = usage.filter((u) => u.kind === 'style').map((u) => u.label);
+    if (styles.length > 0) throw new StylePhotoError(styles);
+    const forbidden = usage
+      .map((u) => ({ permission: PLACE_PERMISSION[u.kind], label: u.label }))
+      .filter((p) => !hasPermission(admin, p.permission));
+    if (forbidden.length > 0) throw new MediaPlacesForbiddenError(forbidden);
+
+    const hiddenSections = await this.prisma.$transaction(async (tx) => {
+      await tx.siteSettings.updateMany({ where: { logoId: id }, data: { logoId: null } });
+      await tx.siteSettings.updateMany({ where: { defaultOgImageId: id }, data: { defaultOgImageId: null } });
+      await tx.page.updateMany({ where: { ogImageId: id }, data: { ogImageId: null } });
+      await tx.productCategory.updateMany({ where: { coverId: id }, data: { coverId: null } });
+      await tx.categoryGalleryImage.deleteMany({ where: { mediaId: id } });
+      await tx.certification.updateMany({ where: { logoId: id }, data: { logoId: null } });
+      await tx.sustainabilityPillar.updateMany({ where: { imageId: id }, data: { imageId: null } });
+      await tx.teamMember.updateMany({ where: { portraitId: id }, data: { portraitId: null } });
+
+      // Page sections and site blocks keep image ids in their JSON data.
+      let hidden = 0;
+      const sectionIds = usage.filter((u) => u.kind === 'page_section').map((u) => u.id);
+      const sections = await tx.pageSection.findMany({ where: { id: { in: sectionIds } }, select: { id: true, type: true, data: true, isVisible: true } });
+      for (const section of sections) {
+        const definition = sectionType(section.type);
+        if (!definition) continue;
+        const data = withoutImage(definition.fields, section.data as Record<string, unknown>, id);
+        const valid = sectionDataSchema(section.type)!.safeParse(data).success;
+        if (!valid && section.isVisible) hidden += 1;
+        await tx.pageSection.update({
+          where: { id: section.id },
+          data: { data: data as Prisma.InputJsonValue, ...(valid ? {} : { isVisible: false }) },
+        });
+      }
+      const blockKeys = usage.filter((u) => u.kind === 'site_block').map((u) => u.id);
+      const blocks = await tx.siteBlock.findMany({ where: { key: { in: blockKeys } } });
+      for (const block of blocks) {
+        const type = blockType(block.key);
+        if (!type) continue;
+        const data = withoutImage(type.fields, block.data as Record<string, unknown>, id);
+        await tx.siteBlock.update({ where: { key: block.key }, data: { data: data as Prisma.InputJsonValue } });
+      }
+
+      await tx.mediaAsset.update({ where: { id }, data: { deletedAt: new Date() } });
+      await this.audit.record(
+        {
+          action: 'media.delete_everywhere',
+          entityType: 'media_asset',
+          entityId: id,
+          changes: { removedFrom: usage.map((u) => u.label), hiddenSections: hidden },
+        },
+        tx,
+      );
+      return hidden;
+    });
+
+    // Something on the website changed wherever the image was used.
+    if (usage.length > 0) this.revalidation.notify(ALL_TAGS);
+    return { removedFrom: usage.length, hiddenSections };
   }
 
   async restore(id: string): Promise<MediaItem> {

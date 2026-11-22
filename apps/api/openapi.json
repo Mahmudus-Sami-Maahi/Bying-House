@@ -2432,6 +2432,83 @@
         ]
       }
     },
+    "/api/v1/admin/media/{id}/delete-everywhere": {
+      "post": {
+        "description": "Optional image fields are emptied, gallery entries and list items that needed the image are removed, and page sections that no longer have their required images are hidden. Refused with 409 MEDIA_STYLE_PHOTO when the image is a style photo, and with 403 when a place needs a permission the admin lacks (settings.manage, catalog.write). Restoring the image does not put it back.",
+        "operationId": "adminDeleteMediaEverywhere",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "removedFrom": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "hiddenSections": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "removedFrom",
+                        "hiddenSections"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (UNAUTHENTICATED)"
+          },
+          "403": {
+            "description": "A place needs a permission the admin lacks; details list the places\n\nRequires permission: media.write (FORBIDDEN)"
+          },
+          "409": {
+            "description": "The image is a style photo (MEDIA_STYLE_PHOTO)"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete anyway: remove the image from every place it is used, then delete it (restorable for 7 days)",
+        "tags": [
+          "Admin: media"
+        ]
+      }
+    },
     "/api/v1/admin/media/{id}/restore": {
       "post": {
         "operationId": "adminRestoreMedia",

@@ -301,6 +301,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/media/{id}/delete-everywhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete anyway: remove the image from every place it is used, then delete it (restorable for 7 days)
+         * @description Optional image fields are emptied, gallery entries and list items that needed the image are removed, and page sections that no longer have their required images are hidden. Refused with 409 MEDIA_STYLE_PHOTO when the image is a style photo, and with 403 when a place needs a permission the admin lacks (settings.manage, catalog.write). Restoring the image does not put it back.
+         */
+        post: operations["adminDeleteMediaEverywhere"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/media/{id}/restore": {
         parameters: {
             query?: never;
@@ -3046,6 +3066,57 @@ export interface operations {
             };
             /** @description Requires permission: content.write (FORBIDDEN) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminDeleteMediaEverywhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            removedFrom: number;
+                            hiddenSections: number;
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description A place needs a permission the admin lacks; details list the places
+             *
+             *     Requires permission: media.write (FORBIDDEN)
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The image is a style photo (MEDIA_STYLE_PHOTO) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

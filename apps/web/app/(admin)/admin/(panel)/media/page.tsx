@@ -187,7 +187,7 @@ async function Notices({ sp, token }: { sp: Record<string, string | string[] | u
       <div className="mb-6">
         <Notice tone={kept > 0 || failed > 0 ? "danger" : "success"}>
           {deleted > 0 ? `${plural(deleted, "image was", "images were")} deleted (restorable from “Recently deleted” for 7 days).` : "Nothing was deleted."}
-          {kept > 0 ? ` ${plural(kept, "image is", "images are")} still used on the website and ${kept === 1 ? "was" : "were"} kept. Replace ${kept === 1 ? "it" : "them"} there first, then delete again.` : ""}
+          {kept > 0 ? ` ${plural(kept, "image is", "images are")} still used on the website and ${kept === 1 ? "was" : "were"} kept. Open ${kept === 1 ? "it" : "each one"} to see where it is used, then replace it there or choose “Delete anyway”.` : ""}
           {failed > 0 ? ` ${plural(failed, "image", "images")} could not be deleted; try again.` : ""}
         </Notice>
         <KeptImages ids={typeof sp.keptIds === "string" ? sp.keptIds : ""} more={kept} token={token} />
@@ -202,6 +202,19 @@ async function Notices({ sp, token }: { sp: Record<string, string | string[] | u
         <Notice tone={failed > 0 ? "danger" : "success"}>
           {plural(restored, "image was", "images were")} restored.
           {failed > 0 ? ` ${plural(failed, "image", "images")} could not be restored.` : ""}
+        </Notice>
+      </div>
+    );
+  }
+  if (sp.notice === "deleted-everywhere") {
+    const removed = n("removed");
+    const hidden = n("hidden");
+    return (
+      <div className="mb-6">
+        <Notice tone="success">
+          The image was deleted and removed from {plural(removed, "place", "places")} on the website. It can be restored from “Recently deleted” for 7
+          days, but it will not be put back in those places.
+          {hidden > 0 ? ` ${plural(hidden, "page section was", "page sections were")} hidden because ${hidden === 1 ? "it needs" : "they need"} an image: open the page, add an image and show ${hidden === 1 ? "it" : "them"} again.` : ""}
         </Notice>
       </div>
     );

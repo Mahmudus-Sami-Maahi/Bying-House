@@ -63,3 +63,11 @@ export const mediaUsageSchema = z.object({
   label: z.string(),
 });
 export type MediaUsage = z.infer<typeof mediaUsageSchema>;
+
+/** Result of "delete anyway" (POST /admin/media/{id}/delete-everywhere). */
+export const deleteEverywhereResultSchema = z.object({
+  /** How many places the image was removed from. */
+  removedFrom: z.number().int(),
+  /** Page sections hidden because they no longer had the images they need. */
+  hiddenSections: z.number().int(),
+});

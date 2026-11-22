@@ -21,6 +21,7 @@ import {
   ApiConflictResponse,
   ApiConsumes,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -40,6 +41,7 @@ import { MAX_UPLOAD_BYTES } from './image-processing.js';
 import {
   listMediaQuery,
   type ListMediaQuery,
+  deleteEverywhereResultSchema,
   mediaItemSchema,
   mediaUsageSchema,
   updateMediaSchema,
@@ -134,6 +136,25 @@ export class MediaController {
   @ApiConflictResponse({ description: 'The image is still used (MEDIA_IN_USE); details list the places' })
   async remove(@Param('id', { schema: uuidParam }) id: string): Promise<void> {
     await this.media.delete(id);
+  }
+
+  @Post(':id/delete-everywhere')
+  @RequirePermissions(PERMISSIONS.MEDIA_WRITE)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Delete anyway: remove the image from every place it is used, then delete it (restorable for 7 days)',
+    description:
+      'Optional image fields are emptied, gallery entries and list items that needed the image are removed, and page sections ' +
+      'that no longer have their required images are hidden. Refused with 409 MEDIA_STYLE_PHOTO when the image is a style photo, ' +
+      'and with 403 when a place needs a permission the admin lacks (settings.manage, catalog.write). Restoring the image does ' +
+      'not put it back.',
+    operationId: 'adminDeleteMediaEverywhere',
+  })
+  @ApiOkResponse({ standardSchema: z.object({ data: deleteEverywhereResultSchema }) })
+  @ApiConflictResponse({ description: 'The image is a style photo (MEDIA_STYLE_PHOTO)' })
+  @ApiForbiddenResponse({ description: 'A place needs a permission the admin lacks; details list the places' })
+  deleteEverywhere(@Param('id', { schema: uuidParam }) id: string, @CurrentAdmin() admin: AuthenticatedAdmin) {
+    return this.media.deleteEverywhere(id, admin);
   }
 
   @Post(':id/restore')

@@ -9,7 +9,7 @@ import { Forbidden } from "@/components/admin/forbidden";
 import { MediaAltForm } from "@/components/admin/media-forms";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { Badge, Card, DateTime, Notice, PageHeader } from "@/components/admin/ui";
-import { copyMediaToServer, deleteMedia, restoreMedia } from "@/lib/admin/media-actions";
+import { copyMediaToServer, deleteMedia, deleteMediaEverywhere, restoreMedia } from "@/lib/admin/media-actions";
 import { siteBlockHref } from "@/lib/admin/site-block-sections";
 import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
 import { api } from "@/lib/api/client";
@@ -52,6 +52,9 @@ const NOTICES: Record<string, { tone: "success" | "danger"; text: string }> = {
   copied: { tone: "success", text: "The image is now stored on our server. Every page using it switched to the copy." },
   "in-use": { tone: "danger", text: "The image could not be deleted: it is used in the places listed below." },
   "copy-failed": { tone: "danger", text: "The image could not be copied. Try again later." },
+  "style-photo": { tone: "danger", text: "The image could not be deleted: it is the photo of a style, and a style needs a photo. Choose another photo for that style, or delete the style, first." },
+  "places-forbidden": { tone: "danger", text: "The image could not be deleted: some of the places below need a permission your role does not have (site settings or catalog)." },
+  "delete-failed": { tone: "danger", text: "The image could not be deleted. Try again." },
 };
 
 const bytes = (n: number | null) => (n === null ? "—" : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -180,8 +183,24 @@ async function MediaItem({ params, searchParams }: PageProps<"/admin/media/[id]"
                       <DeleteButton action={deleteMedia.bind(null, m.id)} confirm="Delete this image? You can restore it from “Recently deleted” for 7 days.">
                         Delete image
                       </DeleteButton>
+                    ) : usage.some((u) => u.kind === "style") ? (
+                      <p className="text-sm text-muted">
+                        This image is the photo of a style, and a style always needs a photo. To delete it, choose another photo for that
+                        style (or delete the style) first.
+                      </p>
                     ) : (
-                      <p className="text-sm text-muted">To delete this image, first replace it in the places listed above.</p>
+                      <div className="w-full space-y-3">
+                        <p className="text-sm text-muted">
+                          This image is used in {usage.length === 1 ? "1 place" : `${usage.length} places`}. You can replace it there first, or delete it
+                          anyway: it is then removed from {usage.length === 1 ? "that place" : "all of them"}, which are left without an image.
+                        </p>
+                        <DeleteButton
+                          action={deleteMediaEverywhere.bind(null, m.id)}
+                          confirm={`Delete this image anyway? It is removed from the ${usage.length === 1 ? "place" : `${usage.length} places`} listed above, which are left without an image; page sections that need an image are hidden until you add one. You can restore the image from “Recently deleted” for 7 days, but it will not be put back in those places.`}
+                        >
+                          Delete anyway
+                        </DeleteButton>
+                      </div>
                     )}
                   </>
                 )}

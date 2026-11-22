@@ -3469,6 +3469,9 @@ export interface operations {
                                 intro: {
                                     [key: string]: unknown;
                                 };
+                                theme: {
+                                    [key: string]: unknown;
+                                };
                             };
                         };
                     };
@@ -3838,7 +3841,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             /** @enum {string} */
-                            key: "header" | "footer" | "intro";
+                            key: "header" | "footer" | "intro" | "theme";
                             name: string;
                             description: string;
                             fields: {
@@ -3881,6 +3884,14 @@ export interface operations {
                             };
                             /** Format: date-time */
                             updatedAt: string | null;
+                            palette?: {
+                                [key: string]: string;
+                            };
+                            presets?: {
+                                [key: string]: {
+                                    [key: string]: string;
+                                };
+                            };
                         }[];
                     };
                 };
@@ -3906,7 +3917,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "header" | "footer" | "intro";
+                key: "header" | "footer" | "intro" | "theme";
             };
             cookie?: never;
         };
@@ -3920,7 +3931,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             /** @enum {string} */
-                            key: "header" | "footer" | "intro";
+                            key: "header" | "footer" | "intro" | "theme";
                             name: string;
                             description: string;
                             fields: {
@@ -3963,6 +3974,14 @@ export interface operations {
                             };
                             /** Format: date-time */
                             updatedAt: string | null;
+                            palette?: {
+                                [key: string]: string;
+                            };
+                            presets?: {
+                                [key: string]: {
+                                    [key: string]: string;
+                                };
+                            };
                         };
                     };
                 };
@@ -3995,7 +4014,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "header" | "footer" | "intro";
+                key: "header" | "footer" | "intro" | "theme";
             };
             cookie?: never;
         };
@@ -4017,7 +4036,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             /** @enum {string} */
-                            key: "header" | "footer" | "intro";
+                            key: "header" | "footer" | "intro" | "theme";
                             name: string;
                             description: string;
                             fields: {
@@ -4060,6 +4079,14 @@ export interface operations {
                             };
                             /** Format: date-time */
                             updatedAt: string | null;
+                            palette?: {
+                                [key: string]: string;
+                            };
+                            presets?: {
+                                [key: string]: {
+                                    [key: string]: string;
+                                };
+                            };
                         };
                     };
                 };

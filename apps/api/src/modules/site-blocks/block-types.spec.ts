@@ -1,8 +1,8 @@
 import { BLOCK_TYPES, blockDataSchema, withDefaults } from './block-types.js';
 
 describe('site block types', () => {
-  it('defines header, footer and intro with unique field names', () => {
-    expect(BLOCK_TYPES.map((b) => b.key)).toEqual(['header', 'footer', 'intro']);
+  it('defines header, footer, intro and theme with unique field names', () => {
+    expect(BLOCK_TYPES.map((b) => b.key)).toEqual(['header', 'footer', 'intro', 'theme']);
     for (const block of BLOCK_TYPES) {
       const names = block.fields.map((f) => f.name);
       expect(new Set(names).size).toBe(names.length);

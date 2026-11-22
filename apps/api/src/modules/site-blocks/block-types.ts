@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { dataSchemaFor, f, type SectionField } from '../pages/section-fields.js';
+import { THEME_DEFAULTS, THEME_FIELDS } from './theme.js';
 
 /*
- * Site-wide editable blocks ("chunks") outside the pages: the header, the footer and the
- * first-visit intro screen. Each block lists its fields once with the same field language as
+ * Site-wide editable blocks ("chunks") outside the pages: the header, the footer, the
+ * first-visit intro screen and the website's colours (theme). Each block lists its fields once with the same field language as
  * page sections (section-fields.ts): the API validates `site_block.data` with it and the admin
  * panel draws the editor from it. Every field has a default equal to the website as designed,
  * so a block that was never saved shows exactly the original site.
@@ -20,7 +21,7 @@ export const SOCIAL_PLATFORMS = [
 ] as const;
 
 export interface BlockType {
-  key: 'header' | 'footer' | 'intro';
+  key: 'header' | 'footer' | 'intro' | 'theme';
   name: string;
   description: string;
   fields: readonly SectionField[];
@@ -148,6 +149,13 @@ export const BLOCK_TYPES: readonly BlockType[] = [
       ),
     ],
     defaults: { enabled: true, logo: null, text: 'MetaMax Fashions', duration: 'normal' },
+  },
+  {
+    key: 'theme',
+    name: 'Theme colours',
+    description: 'The colours of the public website. Pick a colour scheme, or choose your own; combinations that would be hard to read are refused. The admin panel keeps its own colours.',
+    fields: THEME_FIELDS,
+    defaults: THEME_DEFAULTS,
   },
 ];
 

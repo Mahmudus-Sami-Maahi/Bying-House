@@ -20,6 +20,10 @@ export const adminBlockSchema = z.object({
   data: z.record(z.string(), z.unknown()),
   /** null when the block was never saved (the website shows the defaults). */
   updatedAt: z.iso.datetime().nullable(),
+  /** Theme only: the colours in effect (preset or custom), keyed like the colour fields. */
+  palette: z.record(z.string(), z.string()).optional(),
+  /** Theme only: each colour scheme's colours, for the editor's live preview. */
+  presets: z.record(z.string(), z.record(z.string(), z.string())).optional(),
 });
 export type AdminBlockView = z.infer<typeof adminBlockSchema>;
 
@@ -28,4 +32,6 @@ export const publicBlocksSchema = z.object({
   header: z.record(z.string(), z.unknown()),
   footer: z.record(z.string(), z.unknown()),
   intro: z.record(z.string(), z.unknown()),
+  /** `palette` holds the colours in effect, keyed like the colour fields. */
+  theme: z.record(z.string(), z.unknown()),
 });

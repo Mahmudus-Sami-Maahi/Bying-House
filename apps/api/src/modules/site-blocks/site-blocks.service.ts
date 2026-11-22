@@ -9,8 +9,9 @@ import { MediaService } from '../media/media.service.js';
 import { imageRefs, mapImages } from '../pages/section-fields.js';
 import { BLOCK_TYPES, blockDataSchema, blockType, withDefaults, type BlockKey } from './block-types.js';
 import type { AdminBlockView } from './site-blocks.schemas.js';
+import { normaliseTheme, PRESETS, resolvePalette, themeProblems } from './theme.js';
 
-/** Header, footer and intro screen: one row per block, edited by Owners (settings.manage). */
+/** Header, footer, intro screen and theme colours: one row per block, edited by Owners (settings.manage). */
 @Injectable()
 export class SiteBlocksService {
   private readonly logger = new Logger(SiteBlocksService.name);
@@ -45,7 +46,12 @@ export class SiteBlocksService {
         parsed.error.issues.map((issue): ErrorDetail => ({ path: ['data', ...issue.path.map(String)].join('.'), message: issue.message })),
       );
     }
-    const clean = parsed.data;
+    let clean = parsed.data;
+    if (type.key === 'theme') {
+      clean = normaliseTheme(clean);
+      const problems = themeProblems(resolvePalette(clean));
+      if (problems.length > 0) throw new ValidationFailedError(problems);
+    }
     await this.assertImages(type.key, clean);
 
     const row = await this.prisma.$transaction(async (tx) => {
@@ -73,7 +79,10 @@ export class SiteBlocksService {
     const ids = values.flatMap(({ type, data }) => imageRefs(type.fields, data).map((ref) => ref.id));
     const media = await this.mediaById(ids);
     return Object.fromEntries(
-      values.map(({ type, data }) => [type.key, mapImages(type.fields, data, (id) => media.get(id) ?? null)]),
+      values.map(({ type, data }) => [
+        type.key,
+        type.key === 'theme' ? { ...data, palette: resolvePalette(data) } : mapImages(type.fields, data, (id) => media.get(id) ?? null),
+      ]),
     ) as Record<BlockKey, Record<string, unknown>>;
   }
 
@@ -105,6 +114,12 @@ export class SiteBlocksService {
       fields: type.fields as AdminBlockView['fields'],
       data: this.current(key, row?.data),
       updatedAt: row?.updatedAt.toISOString() ?? null,
+      ...(key === 'theme'
+        ? {
+            palette: resolvePalette(this.current(key, row?.data)),
+            presets: Object.fromEntries(Object.entries(PRESETS).map(([name, p]) => [name, p.palette])),
+          }
+        : {}),
     };
   }
 

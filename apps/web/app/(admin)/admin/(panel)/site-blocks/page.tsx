@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Forbidden } from "@/components/admin/forbidden";
 import { BlockForm } from "@/components/admin/section-form";
+import { ThemePreview } from "@/components/admin/theme-preview";
 import { Card, Notice, PageHeader } from "@/components/admin/ui";
 import { mediaOptions } from "@/lib/admin/media";
 import type { FieldDescriptor } from "@/lib/admin/section-types";
@@ -12,8 +13,8 @@ import { api } from "@/lib/api/client";
 export const metadata: Metadata = { title: "Header & footer" };
 
 /*
- * The site-wide blocks ("chunks") outside the pages: Header, Footer and the first-visit Intro
- * screen. Each is its own editor; their fields come from the API (block-types.ts). Menu links stay
+ * The site-wide blocks ("chunks") outside the pages: Header, Footer, the first-visit Intro
+ * screen and the Theme colours. Each is its own editor; their fields come from the API (block-types.ts). Menu links stay
  * under Navigation, company details under Site settings.
  */
 
@@ -45,7 +46,7 @@ async function SiteBlocks() {
     <>
       <PageHeader
         title="Header & footer"
-        description="The parts shown on every page: the header, the footer and the intro screen. Leave a text empty to use the original wording; use the switches to hide a part."
+        description="The parts shown on every page: the header, the footer, the intro screen and the website colours. Leave a text empty to use the original wording; use the switches to hide a part."
       />
       <nav aria-label="Blocks on this page" className="mb-6 flex flex-wrap gap-2 text-sm">
         {blocks.data.map((b) => (
@@ -62,6 +63,7 @@ async function SiteBlocks() {
         {blocks.data.map((b) => (
           <section key={b.key} id={`block-${b.key}`} className="scroll-mt-24">
             <Card title={b.name} description={b.description}>
+              {b.key === "theme" && b.palette && b.presets && <ThemePreview formId="block-theme" palette={b.palette} presets={b.presets} />}
               <BlockForm block={{ key: b.key, name: b.name, fields: b.fields as FieldDescriptor[], data: b.data, updatedAt: b.updatedAt }} media={media} />
             </Card>
           </section>

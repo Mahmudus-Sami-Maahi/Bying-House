@@ -132,3 +132,53 @@ export function brandLogo(header: HeaderBlock): BrandLogo | null {
   if (header.logoMode !== "image" || !header.logoLight) return null;
   return { light: header.logoLight, dark: header.logoDark ?? header.logoLight };
 }
+
+// ------------------------------------------------------------------ theme (website colours)
+
+/** Design-token CSS variables the theme may override (see app/globals.css), by palette key. */
+const THEME_VARIABLES = {
+  canvas: "--canvas",
+  surface: "--surface",
+  surfaceMuted: "--surface-muted",
+  ink: "--ink",
+  inkSoft: "--ink-soft",
+  muted: "--muted",
+  line: "--line",
+  gold: "--gold",
+  goldBright: "--gold-bright",
+  goldSoft: "--gold-soft",
+  night: "--night",
+  nightSoft: "--night-soft",
+} as const;
+
+/** The original palette (same values as globals.css): no override is needed for these. */
+const ORIGINAL: Record<keyof typeof THEME_VARIABLES, string> = {
+  canvas: "#f7f4ee",
+  surface: "#fffdf9",
+  surfaceMuted: "#efe9de",
+  ink: "#12161c",
+  inkSoft: "#3a4049",
+  muted: "#6c6760",
+  line: "#e1d8c9",
+  gold: "#a9834c",
+  goldBright: "#d2b07a",
+  goldSoft: "#f1e7d4",
+  night: "#0c1015",
+  nightSoft: "#151b22",
+};
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/**
+ * CSS that applies the theme's colours on the public site, or "" when they are the original ones.
+ * Only validated hex colours are written, so the result is safe to put in a <style> element.
+ */
+export function themeCss(raw: Raw): string {
+  const palette = (raw?.palette ?? {}) as Record<string, unknown>;
+  const declarations = (Object.keys(THEME_VARIABLES) as (keyof typeof THEME_VARIABLES)[])
+    .map((key) => [key, palette[key]] as const)
+    .filter((entry): entry is readonly [keyof typeof THEME_VARIABLES, string] => typeof entry[1] === "string" && HEX.test(entry[1]))
+    .filter(([key, value]) => value.toLowerCase() !== ORIGINAL[key])
+    .map(([key, value]) => `${THEME_VARIABLES[key]}:${value.toLowerCase()}`);
+  return declarations.length > 0 ? `:root{${declarations.join(";")}}` : "";
+}

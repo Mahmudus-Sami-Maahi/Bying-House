@@ -75,6 +75,8 @@ export interface NumberField extends FieldBase {
 
 export interface ColorField extends FieldBase {
   kind: 'color';
+  /** Used when the value is missing (site theme colours); section colours stay required. */
+  default?: string;
 }
 
 /** A repeatable group of fields (cards, steps, slides…). Items cannot nest further. */
@@ -172,7 +174,7 @@ export const f = {
     max,
     ...extra,
   }),
-  color: (name: string, label: string): ColorField => ({ kind: 'color', name, label }),
+  color: (name: string, label: string, extra: Partial<ColorField> = {}): ColorField => ({ kind: 'color', name, label, ...extra }),
   list: (
     name: string,
     label: string,
@@ -229,8 +231,10 @@ function scalarSchema(field: ScalarField): z.ZodType {
       const number = z.number().int().min(field.min).max(field.max);
       return field.optional ? number.nullable().default(null) : number;
     }
-    case 'color':
-      return z.string().trim().regex(HEX_COLOR, 'Use a colour code such as #2e3a5c.').toLowerCase();
+    case 'color': {
+      const color = z.string().trim().regex(HEX_COLOR, 'Use a colour code such as #2e3a5c.').toLowerCase();
+      return field.default ? color.default(field.default) : color;
+    }
   }
 }
 

@@ -344,7 +344,7 @@ export async function setStyleStatus(categoryId: string, slug: string, styleId: 
  * the parsing here and the API's validation always agree. Empty texts fall back to the original
  * wording on the website.
  */
-export async function saveSiteBlock(key: "header" | "footer" | "intro", _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+export async function saveSiteBlock(key: "header" | "footer" | "intro" | "theme", _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   const t = await token();
   const block = await api("get", "/api/v1/admin/site-blocks/{key}", { token: t, params: { key } });
   if (!block.ok) return formError(block.error.message);

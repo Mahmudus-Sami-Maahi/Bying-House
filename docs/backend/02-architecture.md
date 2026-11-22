@@ -826,3 +826,12 @@ Requested by the owner on 2026-11-22 (edit header and footer, change animated im
 - Website: header button, mobile-menu extras, floating WhatsApp button and message, uploaded logo (light/dark), footer tagline, button, headings, social links, collection row and bottom line, and the intro screen (on/off, logo, text, duration) read the blocks. The intro curtain stays in the static shell (no flash); its contents stream in, and a switched-off intro is remembered in the browser (`localStorage mmf:intro-off`).
 - Page sections: the hero gets `slideEffect` (fade-zoom / fade / slide), `slideSeconds` (3–20, default 6) and `autoplay`; seven section types with moving photos get `motion` (normal / subtle / strong / off). Existing sections take the defaults, so the site is unchanged until edited.
 - Admin: new screen **Header & footer** (`/admin/site-blocks`) with one editor per block.
+
+## 33. Amendment after Phase 11: website colours (theme)
+
+Requested by the owner on 2026-11-22 (change the website colours).
+
+- A fourth site block, `theme` (migration `20261122020000_site_block_theme` widens the key check). Fields: a colour scheme (`original`, `navy`, `forest`, `rose`, `burgundy` or `custom`) and the 12 design-token colours (`apps/api/src/modules/site-blocks/theme.ts`). Saving a scheme also stores its colours.
+- Readability is enforced on save (WCAG contrast): text and secondary text on the page and card backgrounds ≥ 4.5:1, muted text and accent ≥ 3:1, dark sections ≥ 7:1 against white, accent on dark ≥ 4.5:1. All presets pass (unit-tested).
+- `GET /public/site` returns `blocks.theme.palette` (the colours in effect). The website overrides the CSS variables of `app/globals.css` on the public site only (the admin panel keeps its colours); the CSS is built from validated hex values only. The browser remembers the theme (`localStorage mmf:theme`) and a pre-paint script applies it, so repeat visits do not flash the original colours.
+- Admin: "Theme colours" editor on the Header & footer screen, with a live preview; choosing a scheme fills the colour fields, editing a colour switches to "Custom".

@@ -6,6 +6,8 @@ import { Logo } from "@/components/brand/logo";
 import { Footer, Header, OrganizationJsonLd, WhatsApp } from "@/components/layout/site-chrome";
 import { IntroLoader } from "@/components/motion/intro-loader";
 import { IntroScript } from "@/components/motion/intro-script";
+import { ThemeScript } from "@/components/layout/remember-theme";
+import { SiteTheme } from "@/components/layout/site-theme";
 import { MotionProvider } from "@/components/motion/reveal";
 import { SectionBoundary } from "@/components/section-boundary";
 import { button } from "@/components/ui";
@@ -72,8 +74,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Marks first-visit sessions before paint so the intro curtain never flashes. */}
         <IntroScript />
+        {/* Applies the remembered website colours before paint (Admin → Header & footer → Theme colours). */}
+        <ThemeScript />
       </head>
       <body className="flex min-h-full flex-col">
+        {/* The current website colours, first in the stream so the page content arrives in them. */}
+        <SectionBoundary name="theme">
+          <Suspense>
+            <SiteTheme />
+          </Suspense>
+        </SectionBoundary>
         <a
           href="#main"
           className="sr-only z-[110] rounded-full bg-ink px-5 py-2.5 text-sm text-white focus:not-sr-only focus:fixed focus:top-4 focus:left-4"

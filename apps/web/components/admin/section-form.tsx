@@ -73,7 +73,7 @@ export function SectionForm({ pageId, slug, type, section, afterId = null, media
 }
 
 export interface BlockFormProps {
-  block: { key: "header" | "footer" | "intro"; name: string; fields: FieldDescriptor[]; data: Data; updatedAt: string | null };
+  block: { key: "header" | "footer" | "intro" | "theme"; name: string; fields: FieldDescriptor[]; data: Data; updatedAt: string | null };
   media: MediaOption[];
 }
 

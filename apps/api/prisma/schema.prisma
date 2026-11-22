@@ -362,7 +362,7 @@ model PageSection {
   @@map("page_section")
 }
 
-/// Site-wide blocks outside the pages: "header", "footer" and "intro" (the first-visit screen).
+/// Site-wide blocks outside the pages: "header", "footer", "intro" (the first-visit screen) and "theme" (colours).
 /// `data` is validated by the block's field list (src/modules/site-blocks/block-types.ts),
 /// like page sections; image fields hold media ids.
 model SiteBlock {

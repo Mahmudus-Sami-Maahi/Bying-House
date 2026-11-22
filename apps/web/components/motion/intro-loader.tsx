@@ -51,7 +51,9 @@ async function IntroContent() {
   }
   // Intro logo, else the uploaded header logo (light version), else the built-in mark.
   const brand = blocks ? brandLogo(blocks.header) : null;
-  const logo = intro.logo ?? brand?.light ?? null;
+  const candidate = intro.logo ?? brand?.light ?? null;
+  // A plain <img> bypasses the image optimiser's allow-list, so allow only our own media (Phase 12).
+  const logo = candidate && (candidate.url.startsWith("/media/") || candidate.url.startsWith("https://images.unsplash.com/")) ? candidate : null;
   return (
     <>
       {intro.duration !== "normal" && <style>{`.mmf-intro{--intro-hold:${HOLD[intro.duration]}}`}</style>}

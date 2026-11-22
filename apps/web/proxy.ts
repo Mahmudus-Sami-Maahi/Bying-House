@@ -18,18 +18,16 @@ import { NextResponse, type NextRequest } from "next/server";
 const LOGIN_PATH = "/admin/login";
 const SESSION_EXPIRED_PATH = "/admin/session-expired";
 
-function cookieName(request: NextRequest): string {
+/** Same rule as lib/env.ts (adminCookieName), so the proxy and the session agree on the name. */
+function cookieName(): string {
   if (process.env.ADMIN_COOKIE_NAME) return process.env.ADMIN_COOKIE_NAME;
-  const secure =
-    process.env.NODE_ENV === "production" ||
-    (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://") ||
-    request.nextUrl.protocol === "https:";
+  const secure = process.env.NODE_ENV === "production" || (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https://");
   return secure ? "__Host-mmf_admin" : "mmf_admin";
 }
 
 function adminProxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const hasSession = request.cookies.has(cookieName(request));
+  const hasSession = request.cookies.has(cookieName());
 
   // Clears a cookie the API no longer accepts; must run whether or not a cookie is present.
   if (pathname === SESSION_EXPIRED_PATH) return NextResponse.next();

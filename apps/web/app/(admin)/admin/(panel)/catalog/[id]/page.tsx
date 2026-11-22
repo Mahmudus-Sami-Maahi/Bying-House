@@ -67,7 +67,7 @@ async function Category({ params, searchParams }: PageProps<"/admin/catalog/[id]
           <span className="flex flex-wrap items-center gap-2">
             <Badge tone={c.status === "PUBLISHED" ? "success" : "neutral"}>{STATUS_LABELS[c.status]}</Badge>
             {c.status === "PUBLISHED" && (
-              <Link href={`/products/${c.slug}`} target="_blank" className={button("outline", "sm")}>
+              <Link href={`/products/${c.slug}`} target="_blank" rel="noopener" className={button("outline", "sm")}>
                 View on website <ExternalLink className="size-3.5" aria-hidden="true" />
               </Link>
             )}

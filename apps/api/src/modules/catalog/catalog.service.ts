@@ -1,3 +1,4 @@
+import { assertStatusChangeAllowed } from '../../common/auth/publish-rule.js';
 import { Injectable } from '@nestjs/common';
 import { applyOrder, nextPosition, publishedAtFor } from '../../common/content/ordering.js';
 import type { ContentStatus } from '../../common/content/schemas.js';
@@ -60,8 +61,10 @@ export class CatalogService {
     return this.category(row);
   }
 
-  async createCategory(body: CreateCategoryBody): Promise<CategoryView> {
+  /** `canPublish`: whether the admin holds content.publish (scripts and imports may publish). */
+  async createCategory(body: CreateCategoryBody, canPublish = true): Promise<CategoryView> {
     const { status, galleryIds, ...fields } = body;
+    assertStatusChangeAllowed(canPublish, status, null);
     await this.media.assertExists([fields.coverId], 'coverId');
     await this.media.assertExists(galleryIds, 'galleryIds');
 
@@ -94,13 +97,14 @@ export class CatalogService {
     return this.category(row);
   }
 
-  async updateCategory(id: string, body: UpdateCategoryBody): Promise<CategoryView> {
+  async updateCategory(id: string, body: UpdateCategoryBody, canPublish = true): Promise<CategoryView> {
     const { status, ...fields } = body;
     await this.media.assertExists([fields.coverId], 'coverId');
 
     const { before, row } = await this.prisma.$transaction(async (tx) => {
       const before = await tx.productCategory.findUnique({ where: { id } });
       if (!before) throw new NotFoundError('Category not found.');
+      assertStatusChangeAllowed(canPublish, status, before.status);
       const row = await uniqueSlug(() =>
         tx.productCategory.update({
           where: { id },
@@ -189,8 +193,9 @@ export class CatalogService {
 
   // --- Admin: styles ----------------------------------------------------------
 
-  async createStyle(categoryId: string, body: CreateStyleBody): Promise<StyleView> {
+  async createStyle(categoryId: string, body: CreateStyleBody, canPublish = true): Promise<StyleView> {
     const { status, ...fields } = body;
+    assertStatusChangeAllowed(canPublish, status, null);
     await this.media.assertExists([fields.imageId], 'imageId');
     const { row, slug } = await this.prisma.$transaction(async (tx) => {
       const category = await this.categoryOrThrow(tx, categoryId);
@@ -214,7 +219,7 @@ export class CatalogService {
     return this.style(row);
   }
 
-  async updateStyle(id: string, body: UpdateStyleBody): Promise<StyleView> {
+  async updateStyle(id: string, body: UpdateStyleBody, canPublish = true): Promise<StyleView> {
     const { status, ...fields } = body;
     await this.media.assertExists([fields.imageId], 'imageId');
     const { row, slug } = await this.prisma.$transaction(async (tx) => {
@@ -223,6 +228,7 @@ export class CatalogService {
         include: { category: { select: { slug: true } } },
       });
       if (!before) throw new NotFoundError('Style not found.');
+      assertStatusChangeAllowed(canPublish, status, before.status);
       const row = await tx.productStyle.update({
         where: { id },
         data: { ...fields, ...(status ? { status, publishedAt: publishedAtFor(status, before.publishedAt) } : {}) },

@@ -269,10 +269,18 @@ async function forwardedClientHeaders(internalApiKey: string): Promise<Record<st
   return out;
 }
 
-/** Nginx sets X-Real-IP; X-Forwarded-For's first entry is the client when exactly one proxy adds to it. */
+/** An IPv4 or IPv6 address (no ports, no names): anything else is ignored. */
+const IP = /^(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-f:.]{2,45})$/i;
+
+/**
+ * The visitor's IP, used by the API for per-visitor limits (sign-in, inquiries).
+ * Nginx overwrites X-Real-IP with the connecting address, so it cannot be forged. Without it,
+ * only the LAST X-Forwarded-For entry is used — the one our own proxy appended; earlier entries
+ * are whatever the client sent (Phase 12). Requires that port 3000 is never published directly.
+ */
 function clientIpFrom(h: Headers): string | undefined {
   const real = h.get("x-real-ip")?.trim();
-  if (real) return real;
-  const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || undefined;
+  if (real && IP.test(real)) return real;
+  const forwarded = h.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  return forwarded && IP.test(forwarded) ? forwarded : undefined;
 }

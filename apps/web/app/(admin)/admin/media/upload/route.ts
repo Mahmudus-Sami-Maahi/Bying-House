@@ -10,6 +10,16 @@ import { sessionToken } from "@/lib/admin/session";
  * checks, re-encodes and stores it.
  */
 
+/** The Origin header's host, or null when it is missing, "null" or malformed. */
+function originHost(origin: string | null): string | null {
+  if (!origin) return null;
+  try {
+    return new URL(origin).host;
+  } catch {
+    return null;
+  }
+}
+
 function problem(status: number, code: string, message: string) {
   return NextResponse.json({ error: { code, message } }, { status });
 }
@@ -17,9 +27,8 @@ function problem(status: number, code: string, message: string) {
 export async function POST(request: NextRequest) {
   // Same-origin only. The session cookie is SameSite=Strict as well, so other
   // sites cannot upload on an admin's behalf.
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (!origin || !host || new URL(origin).host !== host) return problem(403, "FORBIDDEN", "Uploads must come from the admin panel.");
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host"))?.split(",")[0]?.trim();
+  if (!host || originHost(request.headers.get("origin")) !== host) return problem(403, "FORBIDDEN", "Uploads must come from the admin panel.");
 
   const token = await sessionToken();
   if (!token) return problem(401, "UNAUTHENTICATED", "Your session has ended. Please sign in again.");

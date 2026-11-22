@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSitePath } from '../../common/content/href.js';
 import { slugField } from '../../common/content/schemas.js';
 import { paginationQuery } from '../../common/http/pagination.js';
 
@@ -55,7 +56,7 @@ export const submitInquirySchema = z.object({
     .string()
     .trim()
     .max(500)
-    .regex(/^\/(?!\/)[^\s\\]*$/)
+    .refine(isSitePath, 'Use a path on this site.')
     .optional(),
 });
 export type SubmitInquiryBody = z.infer<typeof submitInquirySchema>;

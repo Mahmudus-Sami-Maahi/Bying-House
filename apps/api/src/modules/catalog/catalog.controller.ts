@@ -1,3 +1,5 @@
+import { CurrentAdmin } from '../../common/auth/decorators.js';
+import { type AuthenticatedAdmin, hasPermission } from '../../common/auth/authenticated-admin.js';
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import {
   ApiCreatedResponse,
@@ -52,8 +54,8 @@ export class AdminCatalogController {
   @Post('categories')
   @ApiOperation({ summary: 'Create a category', operationId: 'adminCreateCategory' })
   @ApiCreatedResponse({ standardSchema: oneCategory })
-  create(@Body({ schema: createCategorySchema }) body: CreateCategoryBody) {
-    return this.catalog.createCategory(body);
+  create(@Body({ schema: createCategorySchema }) body: CreateCategoryBody, @CurrentAdmin() admin: AuthenticatedAdmin) {
+    return this.catalog.createCategory(body, hasPermission(admin, PERMISSIONS.CONTENT_PUBLISH));
   }
 
   @Put('categories/order')
@@ -79,8 +81,9 @@ export class AdminCatalogController {
   update(
     @Param('id', { schema: uuidParam }) id: string,
     @Body({ schema: updateCategorySchema }) body: UpdateCategoryBody,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
   ) {
-    return this.catalog.updateCategory(id, body);
+    return this.catalog.updateCategory(id, body, hasPermission(admin, PERMISSIONS.CONTENT_PUBLISH));
   }
 
   @Delete('categories/:id')
@@ -107,8 +110,9 @@ export class AdminCatalogController {
   createStyle(
     @Param('id', { schema: uuidParam }) id: string,
     @Body({ schema: createStyleSchema }) body: CreateStyleBody,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
   ) {
-    return this.catalog.createStyle(id, body);
+    return this.catalog.createStyle(id, body, hasPermission(admin, PERMISSIONS.CONTENT_PUBLISH));
   }
 
   @Put('categories/:id/styles/order')
@@ -127,8 +131,9 @@ export class AdminCatalogController {
   updateStyle(
     @Param('id', { schema: uuidParam }) id: string,
     @Body({ schema: updateStyleSchema }) body: UpdateStyleBody,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
   ) {
-    return this.catalog.updateStyle(id, body);
+    return this.catalog.updateStyle(id, body, hasPermission(admin, PERMISSIONS.CONTENT_PUBLISH));
   }
 
   @Delete('styles/:id')

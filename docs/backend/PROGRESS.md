@@ -14,8 +14,8 @@ One phase at a time. Each phase starts only after explicit approval.
 | 8 | Design flexibility & modular content | ✅ Approved 2026-11-22 | [08-sections.md](08-sections.md) |
 | 9 | Media & file management | ✅ Approved 2026-11-22 | [09-media.md](09-media.md) |
 | 10 | API development & frontend integration | ✅ Approved 2026-11-22 | [10-inquiries.md](10-inquiries.md) |
-| 11 | Error handling & change resilience | ✅ Delivered 2026-11-22 — awaiting approval; API-outage and failing-section scenarios verified on a production build | [11-resilience.md](11-resilience.md) |
-| 12 | Security audit | ⏳ Not started | — |
+| 11 | Error handling & change resilience | ✅ Approved 2026-11-22 | [11-resilience.md](11-resilience.md) |
+| 12 | Security audit | ✅ Delivered 2026-11-22 — awaiting approval; 27 findings fixed (3 high, 11 medium, 13 low); abuse tests and full suites run | [12-security.md](12-security.md) |
 | 13 | Testing & QA | ⏳ Not started | — |
 | 14 | Hostinger VPS infrastructure | ⏳ Not started | — |
 | 15 | Production build & deployment | ⏳ Not started | — |
@@ -42,9 +42,18 @@ This supersedes the "backend inside Next.js" suggestion in [01-frontend-audit.md
 - Retention period for inquiries (personal data), for the privacy policy and an automatic clean-up.
 
 - Off-server backup destination (needed by Phase 14).
+- Phase 12: show staff e-mail addresses on the public team section, or a shared address / contact form instead?
+- Phase 12: CAPTCHA on the inquiry form (third-party, e.g. Turnstile): only if spam appears; needs owner approval.
 - ~~Soft-404 handling for unknown slugs~~ ✅ decided in Phase 10: real 404s via the proxy.
 
 ## Carry-forward items
+
+From Phase 12:
+- Phase 14 Nginx: `proxy_set_header X-Real-IP $remote_addr;` and `X-Forwarded-For $proxy_add_x_forwarded_for;` (the website's client-IP rule depends on them).
+- Phase 14: never publish ports 3000/4000 on the host; 12 MB body limit only on `/admin/media/upload` (1 MB elsewhere); restrict `/api/revalidate`, `/api/health/*` and `/api/docs` to the Docker network or protect them.
+- Phase 14: `/media/*` responses: `nosniff` plus `Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox`.
+- Phase 14: set `REVALIDATE_SECRET` whenever `REVALIDATE_URL` is set (the API now refuses to start otherwise); production refuses placeholder secrets.
+- Phase 13: add e2e regression tests for the publish rule, PATCH without resets and the change-password limit.
 
 From Phase 11:
 - Phase 14: mount a volume for the website's `API_SNAPSHOT_DIR` (last good copies survive container restarts); alert on API 503s and on "[api] API unavailable; serving the last good copy" log lines (self-hosted monitoring).

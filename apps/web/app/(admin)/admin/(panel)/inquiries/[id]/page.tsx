@@ -77,7 +77,7 @@ async function Inquiry({ params }: Pick<PageProps<"/admin/inquiries/[id]">, "par
           <Card title="Message">
             <p className="text-[0.9375rem] leading-7 whitespace-pre-line text-ink">{i.message}</p>
             <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
-              <a href={`mailto:${i.email}?subject=${replySubject}`} className={button("primary", "sm")}>
+              <a href={`mailto:${encodeURIComponent(i.email)}?subject=${replySubject}`} className={button("primary", "sm")}>
                 <Mail className="size-4" aria-hidden="true" /> Reply by e-mail
               </a>
               {i.phone && (
@@ -116,7 +116,7 @@ async function Inquiry({ params }: Pick<PageProps<"/admin/inquiries/[id]">, "par
               <div>
                 <dt className="text-muted">E-mail</dt>
                 <dd>
-                  <a href={`mailto:${i.email}`} className="text-gold hover:underline">
+                  <a href={`mailto:${encodeURIComponent(i.email)}`} className="text-gold hover:underline">
                     {i.email}
                   </a>
                 </dd>

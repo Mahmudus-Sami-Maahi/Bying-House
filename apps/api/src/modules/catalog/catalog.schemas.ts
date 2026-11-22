@@ -10,6 +10,7 @@ import {
   slugField,
   text,
   textList,
+  patchOf,
 } from '../../common/content/schemas.js';
 
 // --- Categories ---------------------------------------------------------------
@@ -42,8 +43,7 @@ export const createCategorySchema = categoryFields.extend({
 });
 export type CreateCategoryBody = z.infer<typeof createCategorySchema>;
 
-export const updateCategorySchema = categoryFields
-  .partial()
+export const updateCategorySchema = patchOf(categoryFields)
   .extend({ status: contentStatus.optional() })
   .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field to change.' });
 export type UpdateCategoryBody = z.infer<typeof updateCategorySchema>;
@@ -66,8 +66,7 @@ const styleFields = z.strictObject({
 export const createStyleSchema = styleFields.extend({ status: contentStatus.default('DRAFT') });
 export type CreateStyleBody = z.infer<typeof createStyleSchema>;
 
-export const updateStyleSchema = styleFields
-  .partial()
+export const updateStyleSchema = patchOf(styleFields)
   .extend({ status: contentStatus.optional() })
   .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field to change.' });
 export type UpdateStyleBody = z.infer<typeof updateStyleSchema>;

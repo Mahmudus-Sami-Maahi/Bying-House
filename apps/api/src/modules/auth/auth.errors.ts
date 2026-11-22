@@ -49,3 +49,14 @@ export class WrongCurrentPasswordError extends AppError {
     ]);
   }
 }
+
+/** Too many wrong current passwords in "change password" (Phase 12): 5 per 15 minutes per admin. */
+export class TooManyPasswordAttemptsError extends AppError {
+  constructor(readonly retryAfterSeconds: number) {
+    super(
+      'TOO_MANY_ATTEMPTS',
+      'Too many wrong passwords. Please wait a few minutes and try again.',
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
+}

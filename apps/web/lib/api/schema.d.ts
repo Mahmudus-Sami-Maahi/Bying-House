@@ -1965,6 +1965,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description TOO_MANY_ATTEMPTS (5 wrong current passwords per 15 minutes); see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     adminListSessions: {
@@ -2821,6 +2828,13 @@ export interface operations {
             };
             /** @description Requires permission: media.write (FORBIDDEN) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UPLOAD_RATE_LIMITED; see Retry-After */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5079,11 +5093,8 @@ export interface operations {
                     /** @enum {string} */
                     group?: "HEADLINE" | "CAPACITY";
                     value?: number;
-                    /** @default 0 */
                     decimals?: number;
-                    /** @default  */
                     prefix?: string;
-                    /** @default  */
                     suffix?: string;
                     label?: string;
                     detail?: string | null;
@@ -5508,10 +5519,7 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     note?: string;
-                    /**
-                     * Format: uuid
-                     * @default null
-                     */
+                    /** Format: uuid */
                     logoId?: string | null;
                     /** @enum {string} */
                     status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -7331,10 +7339,7 @@ export interface operations {
                     iconKey?: string;
                     title?: string;
                     body?: string;
-                    /**
-                     * Format: uuid
-                     * @default null
-                     */
+                    /** Format: uuid */
                     imageId?: string | null;
                     /** @enum {string} */
                     status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
@@ -8148,15 +8153,10 @@ export interface operations {
                     name?: string;
                     nickname?: string | null;
                     jobTitle?: string;
-                    /** @default null */
                     email?: string | null;
-                    /**
-                     * Format: uuid
-                     * @default null
-                     */
+                    /** Format: uuid */
                     portraitId?: string | null;
                     bio?: string | null;
-                    /** @default false */
                     isFeatured?: boolean;
                     /** @enum {string} */
                     status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";

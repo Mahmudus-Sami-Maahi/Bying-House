@@ -55,9 +55,12 @@ describe('validateEnv: website revalidation', () => {
   it('validates them when set', () => {
     expect(() => validateEnv({ ...base, REVALIDATE_URL: 'not a url' })).toThrow(/REVALIDATE_URL/);
     expect(() => validateEnv({ ...base, REVALIDATE_SECRET: 'short' })).toThrow(/REVALIDATE_SECRET/);
-    expect(validateEnv({ ...base, REVALIDATE_URL: 'http://web:3000/api/revalidate' }).REVALIDATE_URL).toBe(
-      'http://web:3000/api/revalidate',
-    );
+    // A webhook URL without its secret is refused (Phase 12): the website would reject every call.
+    expect(() => validateEnv({ ...base, REVALIDATE_URL: 'http://web:3000/api/revalidate' })).toThrow(/REVALIDATE_SECRET/);
+    const secret = 'a-long-random-revalidation-secret-0123456789';
+    expect(
+      validateEnv({ ...base, REVALIDATE_URL: 'http://web:3000/api/revalidate', REVALIDATE_SECRET: secret }).REVALIDATE_URL,
+    ).toBe('http://web:3000/api/revalidate');
   });
 });
 

@@ -17,6 +17,13 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
   // The API serves JSON only, so the strictest CSP applies outside Swagger UI.
   app.useSecurityHeaders({
     referrerPolicy: { policy: 'no-referrer' },
+    // JSON never needs scripts, styles, images or framing (Phase 12). Swagger UI, which
+    // does, gets its own policy for the docs paths only (see openapi.ts).
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: { 'default-src': ["'none'"], 'frame-ancestors': ["'none'"], 'base-uri': ["'none'"], 'form-action': ["'none'"] },
+    },
+    xFrameOptions: { action: 'deny' },
   });
 
   app.use(requestIdMiddleware);

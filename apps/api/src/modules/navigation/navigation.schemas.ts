@@ -1,14 +1,15 @@
 import { z } from 'zod';
+import { isSafeHref } from '../../common/content/href.js';
 import { auditFields, optionalText, orderBody, text } from '../../common/content/schemas.js';
 
 export const menuKeyParam = z.string().regex(/^[a-z][a-z0-9_]*$/, 'Unknown menu.');
 
-/** Site-relative path ("/about", "/contact?type=sample") or an https URL. */
+/** Site-relative path ("/about", "/contact?type=sample") or an https URL (rules in common/content/href.ts). */
 const hrefField = z
   .string()
   .trim()
   .max(500)
-  .regex(/^(\/(?!\/)[^\s\\]*|https:\/\/[^\s\\]+)$/, 'Use a site path such as /about or an https:// link.');
+  .refine((value) => isSafeHref(value, ['path', 'https']), 'Use a site path such as /about or an https:// link.');
 
 export const createNavItemSchema = z.strictObject({
   label: text(80),

@@ -1,6 +1,13 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { cleanFilename, detectImageKind, MAX_STORED_DIMENSION, processImage } from './image-processing.js';
+import {
+  cleanFilename,
+  detectImageKind,
+  ImageQueueFullError,
+  MAX_STORED_DIMENSION,
+  MAX_WAITING_IMAGES,
+  processImage,
+} from './image-processing.js';
 
 const solid = (width: number, height: number) =>
   sharp({ create: { width, height, channels: 3, background: { r: 200, g: 120, b: 40 } } });
@@ -66,5 +73,17 @@ describe('image upload pipeline', () => {
     expect(cleanFilename('a\u0000b\u001f.png')).toBe('ab.png');
     expect(cleanFilename(undefined)).toBeNull();
     expect(cleanFilename('/')).toBeNull();
+  });
+  it('answers 503 instead of queueing without limit when many uploads arrive at once', async () => {
+    const png = await solid(320, 240).png().toBuffer();
+    // Two run, MAX_WAITING_IMAGES wait, the next one is refused straight away.
+    const jobs = Array.from({ length: 2 + MAX_WAITING_IMAGES + 1 }, () => processImage(png));
+    const results = await Promise.allSettled(jobs);
+    const refused = results.filter((r) => r.status === 'rejected');
+    expect(refused).toHaveLength(1);
+    expect((refused[0] as PromiseRejectedResult).reason).toBeInstanceOf(ImageQueueFullError);
+    expect((refused[0] as PromiseRejectedResult).reason.status).toBe(503);
+    // The queue drains: the next upload is processed normally.
+    await expect(processImage(png)).resolves.toMatchObject({ width: 320 });
   });
 });

@@ -12,6 +12,7 @@ import {
   Query,
   Res,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -24,6 +25,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { memoryStorage } from 'multer';
@@ -46,6 +48,7 @@ import {
   type UploadFields,
 } from './media.schemas.js';
 import { MediaService } from './media.service.js';
+import { UploadRateLimitGuard } from './upload-rate-limit.guard.js';
 
 const oneItem = z.object({ data: mediaItemSchema });
 
@@ -64,6 +67,9 @@ export class MediaController {
 
   @Post()
   @RequirePermissions(PERMISSIONS.MEDIA_WRITE)
+  // Before the interceptor: a throttled upload is refused before its file is read.
+  @UseGuards(UploadRateLimitGuard)
+  @ApiTooManyRequestsResponse({ description: 'UPLOAD_RATE_LIMITED; see Retry-After' })
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),

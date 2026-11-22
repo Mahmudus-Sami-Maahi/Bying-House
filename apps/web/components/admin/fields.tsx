@@ -145,7 +145,7 @@ export function MediaPicker({
       <p className="mb-2 text-xs text-muted">
         {hint ? `${hint} ` : ""}
         Missing an image?{" "}
-        <a href="/admin/media" target="_blank" className="font-medium text-gold hover:underline">
+        <a href="/admin/media" target="_blank" rel="noopener" className="font-medium text-gold hover:underline">
           Upload it in the Media library<span className="sr-only"> (opens in a new tab)</span>
         </a>
         , then reload this page.

@@ -140,7 +140,8 @@ export class OutboxService implements OnApplicationBootstrap, OnApplicationShutd
           nextAttemptAt: new Date(now.getTime() + delay),
         },
       });
-      this.logger.warn(`E-mail ${id} (${row.kind}) attempt ${attempts} failed${finalAttempt ? '; giving up' : ''}: ${reason}`);
+      // Logs keep no personal data: addresses an SMTP server quotes back are masked (Phase 12).
+      this.logger.warn(`E-mail ${id} (${row.kind}) attempt ${attempts} failed${finalAttempt ? '; giving up' : ''}: ${maskEmails(reason)}`);
       return false;
     }
   }
@@ -168,4 +169,9 @@ function render(kind: EmailKind, to: string[], payload: InquiryEmailPayload): Ma
     case 'INQUIRY_ACKNOWLEDGEMENT':
       return inquiryAcknowledgement(payload);
   }
+}
+
+/** Replaces e-mail addresses in a log message: "anna@example.com" becomes "a***@example.com". */
+export function maskEmails(text: string): string {
+  return text.replace(/([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g, '$1***@$2');
 }

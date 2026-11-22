@@ -161,7 +161,7 @@ export function InquiryForm({ categories, privacyHref = null }: Props) {
               <>
                 {" "}
                 See our{" "}
-                <a href={privacyHref} target="_blank" className="font-medium text-gold underline-offset-2 hover:underline">
+                <a href={privacyHref} target="_blank" rel="noopener" className="font-medium text-gold underline-offset-2 hover:underline">
                   privacy policy<span className="sr-only"> (opens in a new tab)</span>
                 </a>
                 .

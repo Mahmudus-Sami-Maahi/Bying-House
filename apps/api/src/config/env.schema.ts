@@ -117,6 +117,9 @@ export const envFields = z.object({
   /** Inquiries accepted per visitor (IP) within INQUIRY_RATE_WINDOW_SECONDS. */
   INQUIRY_RATE_LIMIT: z.coerce.number().int().min(1).max(1000).default(5),
   INQUIRY_RATE_WINDOW_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
+  /** Image uploads accepted per admin within MEDIA_UPLOAD_WINDOW_SECONDS (protects disk and CPU). */
+  MEDIA_UPLOAD_LIMIT: z.coerce.number().int().min(1).max(10000).default(300),
+  MEDIA_UPLOAD_WINDOW_SECONDS: z.coerce.number().int().min(60).max(86400).default(600),
   /** How often the outbox is checked for e-mails to send. */
   OUTBOX_POLL_SECONDS: z.coerce.number().int().min(2).max(3600).default(15),
 });
@@ -128,9 +131,14 @@ export const envSchema = envFields
         if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'is required when MAIL_TRANSPORT=smtp' });
       }
     }
+    // Webhooks to the web app need the shared secret (Phase 12): a URL without one is a mistake.
+    if (env.REVALIDATE_URL && !env.REVALIDATE_SECRET) {
+      ctx.addIssue({ code: 'custom', path: ['REVALIDATE_SECRET'], message: 'is required when REVALIDATE_URL is set' });
+    }
     if (env.NODE_ENV !== 'production') return;
-    for (const key of ['SESSION_PEPPER', 'INTERNAL_API_KEY'] as const) {
-      if (/change-me|example|dev-only|test-only/i.test(env[key])) {
+    for (const key of ['SESSION_PEPPER', 'INTERNAL_API_KEY', 'REVALIDATE_SECRET'] as const) {
+      const value = env[key];
+      if (value && /change-me|example|dev-only|test-only/i.test(value)) {
         ctx.addIssue({
           code: 'custom',
           path: [key],

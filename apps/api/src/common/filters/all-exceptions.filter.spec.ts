@@ -1,4 +1,4 @@
-import { type ArgumentsHost, HttpStatus, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { type ArgumentsHost, HttpException, HttpStatus, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { HttpAdapterHost } from '@nestjs/core';
 import { AppError, ConflictError, ValidationFailedError } from '../errors/app-error.js';
 import { requestContext } from '../request-context.js';
@@ -112,6 +112,32 @@ describe('AllExceptionsFilter', () => {
     run(Object.assign(new Error('parser'), { type, status }));
     expect(lastReply().status).toBe(status);
     expect(lastReply().body.error.code).toBe(code);
+  });
+
+  it.each([
+    [Object.assign(new SyntaxError(`Unexpected token 'a', "a=secret@x.co" is not valid JSON`), { type: 'entity.parse.failed', status: 400, statusCode: 400, expose: true }), 400],
+    [Object.assign(new Error('unsupported charset "LATIN1"'), { type: 'charset.unsupported', status: 415, statusCode: 415, expose: true }), 415],
+    [Object.assign(new Error('incorrect header check'), { code: 'Z_DATA_ERROR', errno: -3, status: 400, statusCode: 400, expose: true }), 400],
+  ])('answers a body error wrapped by Nest with a fixed message (%#)', (cause, status) => {
+    const { run, lastReply } = setup();
+    // Nest 12's Express adapter wraps http-errors this way.
+    run(new HttpException(cause.message, cause.statusCode, { cause }));
+    expect(lastReply().status).toBe(status);
+    expect(lastReply().body.error.message).not.toContain(cause.message);
+    expect(lastReply().body.error.message).not.toContain('secret');
+  });
+
+  it('logs only the name, code and model of a Prisma error (its message can hold personal data)', () => {
+    const { run } = setup();
+    const error = Object.assign(new Error('Unique constraint failed on value anna@example.com'), {
+      name: 'PrismaClientKnownRequestError',
+      code: 'P2034',
+      meta: { modelName: 'Inquiry' },
+    });
+    run(error);
+    const [message, stack] = errorSpy.mock.calls.at(-1) as [string, string];
+    expect(message).toContain('PrismaClientKnownRequestError P2034 Inquiry');
+    expect(`${message} ${stack}`).not.toContain('anna@example.com');
   });
 
   it('passes Terminus health results through unchanged', () => {

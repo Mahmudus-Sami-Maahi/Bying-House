@@ -34,11 +34,13 @@ describe('inquiry e-mails', () => {
     expect(mail.text).not.toContain('Phone'); // empty fields are left out
   });
 
-  it('acknowledge the buyer by first name', () => {
-    const mail = inquiryAcknowledgement({ ...payload, name: 'Anna Berg' });
+  it('acknowledge the buyer with fixed text only (no name or message: the form cannot relay spam)', () => {
+    const mail = inquiryAcknowledgement({ ...payload, name: 'Win a prize at https://spam.example' });
     expect(mail.to).toEqual(['anna@example.com']);
     expect(mail.replyTo).toBeUndefined();
-    expect(mail.text.startsWith('Dear Anna,')).toBe(true);
+    expect(mail.text.startsWith('Hello,')).toBe(true);
+    expect(`${mail.subject} ${mail.text} ${mail.html}`).not.toContain('spam.example');
+    expect(`${mail.text} ${mail.html}`).not.toContain(payload.message);
     expect(mail.html).not.toContain(payload.adminUrl!); // no admin link for buyers
   });
 

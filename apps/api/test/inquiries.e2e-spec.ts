@@ -116,7 +116,12 @@ describe('Inquiries (e2e)', () => {
     expect(notification.to).toEqual(['sales@metamax.test', 'md@metamax.test']);
     expect(notification.replyTo).toBe('anna.berg@example.com');
     expect(notification.html).toContain(`https://www.metamax.test/admin/inquiries/${row.id}`);
-    expect(mail.sent.find((m) => m.to[0] === 'anna.berg@example.com')?.text).toContain('Dear Anna,');
+    // The buyer's confirmation is fixed text: it repeats nothing the visitor typed (Phase 12).
+    const ack = mail.sent.find((m) => m.to[0] === 'anna.berg@example.com')!;
+    expect(ack.text).toContain('We have received your');
+    expect(ack.text).not.toContain('Anna');
+    expect(ack.text).not.toContain(valid.message);
+    expect(ack.html).not.toContain(valid.message.slice(0, 40));
     expect(await app.get(OutboxService).processDue()).toEqual({ sent: 0, failed: 0 }); // nothing sent twice
   });
 

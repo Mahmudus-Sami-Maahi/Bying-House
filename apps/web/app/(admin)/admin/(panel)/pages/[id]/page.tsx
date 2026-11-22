@@ -67,7 +67,7 @@ async function PageEditor({ params, searchParams }: PageProps<"/admin/pages/[id]
           <span className="flex flex-wrap items-center gap-2">
             <Badge tone={published ? "success" : "neutral"}>{STATUS_LABELS[page.status]}</Badge>
             {published && (
-              <Link href={page.path} target="_blank" className={button("outline", "sm")}>
+              <Link href={page.path} target="_blank" rel="noopener" className={button("outline", "sm")}>
                 View on website <ExternalLink className="size-3.5" aria-hidden="true" />
               </Link>
             )}

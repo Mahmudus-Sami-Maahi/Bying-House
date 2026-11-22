@@ -25,6 +25,13 @@ export class UnsupportedImageError extends AppError {
   }
 }
 
+/** Too many images are waiting to be processed (Phase 12): try again shortly. */
+export class ImageQueueFullError extends AppError {
+  constructor() {
+    super('SERVICE_BUSY', 'Several images are being processed right now. Try again in a moment.', HttpStatus.SERVICE_UNAVAILABLE);
+  }
+}
+
 /** Identifies the image type by its signature (magic bytes). */
 export function detectImageKind(bytes: Uint8Array): ImageKind | null {
   const at = (offset: number, ...values: number[]) => values.every((v, i) => bytes[offset + i] === v);
@@ -47,16 +54,29 @@ export interface ProcessedImage {
 
 // Image work is CPU-heavy: keep it from starving the API on a small VPS.
 sharp.concurrency(2);
+const MAX_RUNNING = 2;
+/**
+ * Uploads that may wait for a free slot. Each one holds up to 10 MB in memory, so a burst
+ * beyond this is answered with 503 (and Retry-After) instead of piling up (Phase 12).
+ */
+export const MAX_WAITING_IMAGES = 8;
 let running = 0;
 const waiting: (() => void)[] = [];
 async function withSlot<T>(work: () => Promise<T>): Promise<T> {
-  if (running >= 2) await new Promise<void>((resolve) => waiting.push(resolve));
-  running += 1;
+  if (running >= MAX_RUNNING) {
+    if (waiting.length >= MAX_WAITING_IMAGES) throw new ImageQueueFullError();
+    // The finishing job hands its slot over directly (`running` stays the same), so a new
+    // upload arriving in between cannot take it as well.
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  } else {
+    running += 1;
+  }
   try {
     return await work();
   } finally {
-    running -= 1;
-    waiting.shift()?.();
+    const next = waiting.shift();
+    if (next) next();
+    else running -= 1;
   }
 }
 

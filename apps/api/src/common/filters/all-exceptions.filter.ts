@@ -48,7 +48,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (normalized.status >= 500) {
       this.logger.error(
         `${normalized.code}: ${describe(exception)}`,
-        exception instanceof Error ? exception.stack : undefined,
+        safeStack(exception),
         { requestId },
       );
     }
@@ -77,26 +77,18 @@ function normalize(exception: unknown): NormalizedError {
     };
   }
 
+  // Request-body errors (malformed JSON, wrong charset or encoding, body too large) come from
+  // body-parser; Nest 12 wraps them in an HttpException with the original as `cause`. Their own
+  // text quotes parts of the body, so a fixed message per status is sent instead (Phase 12).
+  const parser = bodyParserError(exception);
+  if (parser) return parser;
+
   if (exception instanceof HttpException) {
     const status = exception.getStatus();
     return {
       status,
       code: HTTP_STATUS_CODES[status] ?? (status >= 500 ? 'INTERNAL_ERROR' : 'REQUEST_FAILED'),
       message: status >= 500 ? GENERIC_SERVER_MESSAGE : httpExceptionMessage(exception),
-    };
-  }
-
-  // Body parser errors (malformed JSON, body too large) are thrown before Nest
-  // routes the request and carry an HTTP status.
-  const parserStatus = bodyParserStatus(exception);
-  if (parserStatus) {
-    return {
-      status: parserStatus,
-      code: HTTP_STATUS_CODES[parserStatus] ?? 'BAD_REQUEST',
-      message:
-        parserStatus === HttpStatus.PAYLOAD_TOO_LARGE
-          ? 'The request body is too large.'
-          : 'The request body could not be read. Send valid JSON.',
     };
   }
 
@@ -117,11 +109,31 @@ function httpExceptionMessage(exception: HttpException): string {
   return exception.message;
 }
 
-function bodyParserStatus(exception: unknown): number | undefined {
-  if (typeof exception !== 'object' || exception === null) return undefined;
-  const { type, status } = exception as { type?: unknown; status?: unknown };
-  const isParserError = typeof type === 'string' && (type === 'entity.parse.failed' || type === 'entity.too.large');
-  return isParserError && typeof status === 'number' ? status : undefined;
+const BODY_ERROR_MESSAGES: Record<number, string> = {
+  [HttpStatus.PAYLOAD_TOO_LARGE]: 'The request body is too large.',
+  [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: 'The request body uses an unsupported charset or encoding. Send UTF-8 JSON.',
+};
+
+/** body-parser / raw-body errors are http-errors with a `type` such as "entity.parse.failed". */
+function bodyParserError(exception: unknown): NormalizedError | undefined {
+  const candidates = [exception, exception instanceof Error ? exception.cause : undefined];
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'object' || candidate === null) continue;
+    const { type, status, statusCode } = candidate as { type?: unknown; status?: unknown; statusCode?: unknown };
+    const code = typeof status === 'number' ? status : statusCode;
+    const isBodyError = typeof type === 'string' && /^(entity|charset|encoding|request|stream|parameters)\./.test(type);
+    // Inflate (gzip) failures carry no type, only the 400 status of http-errors.
+    const zlibCode = (candidate as { code?: unknown }).code;
+    const isInflateError = typeof zlibCode === 'string' && zlibCode.startsWith('Z_');
+    if ((isBodyError || isInflateError) && typeof code === 'number' && code >= 400 && code < 500) {
+      return {
+        status: code,
+        code: HTTP_STATUS_CODES[code] ?? 'BAD_REQUEST',
+        message: BODY_ERROR_MESSAGES[code] ?? 'The request body could not be read. Send valid JSON.',
+      };
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -175,7 +187,22 @@ function isTerminusResult(exception: unknown): exception is HttpException {
   return typeof body === 'object' && body !== null && 'status' in body && 'details' in body && 'info' in body;
 }
 
+/**
+ * What a 5xx log line says about the error. Prisma messages can quote the values of the failed
+ * query (an e-mail address, a name), so for those only the name, code and model are logged.
+ */
 function describe(exception: unknown): string {
+  if (exception instanceof Error && exception.name.startsWith('Prisma')) {
+    const { code, meta } = exception as Error & { code?: string; meta?: { modelName?: string } };
+    return [exception.name, code, meta?.modelName].filter(Boolean).join(' ');
+  }
   if (exception instanceof Error) return `${exception.name}: ${exception.message}`;
   return String(exception);
+}
+
+/** The stack trace without the message (which a Prisma error would repeat on its first lines). */
+function safeStack(exception: unknown): string | undefined {
+  if (!(exception instanceof Error) || !exception.stack) return undefined;
+  if (!exception.name.startsWith('Prisma')) return exception.stack;
+  return exception.stack.replace(exception.message, '[message omitted]');
 }

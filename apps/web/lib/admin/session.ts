@@ -55,9 +55,15 @@ export async function setSessionCookie(token: string, expiresAt: Date): Promise<
   });
 }
 
+/**
+ * Removes the session cookie. The removal repeats the cookie's attributes: browsers ignore a
+ * `Set-Cookie` for a `__Host-` name without `Secure` (Phase 12), so `cookies().delete(name)` alone
+ * would leave the session in the browser after logout.
+ */
 export async function clearSessionCookie(): Promise<void> {
+  const env = serverEnv();
   const store = await cookies();
-  store.delete(serverEnv().adminCookieName);
+  store.set(env.adminCookieName, "", { httpOnly: true, secure: env.secureCookies, sameSite: "strict", path: "/", maxAge: 0 });
 }
 
 /**
@@ -95,7 +101,8 @@ export function can(admin: CurrentAdmin, permission: (typeof PERMISSIONS)[keyof 
 
 /** Only paths inside the panel are valid "return to" targets after sign-in. */
 export function safeNextPath(value: string | null | undefined): string {
-  if (!value || !value.startsWith("/admin") || value.startsWith("//") || value.includes("\\")) return ADMIN_HOME;
+  // Same rule as proxy.ts: /admin, /admin?…, or /admin/<something> (Phase 12).
+  if (!value || !/^\/admin(\/[^/\\]|\?|$)/.test(value) || value.includes("\\")) return ADMIN_HOME;
   if (value === LOGIN_PATH || value.startsWith(`${LOGIN_PATH}?`)) return ADMIN_HOME;
   return value;
 }

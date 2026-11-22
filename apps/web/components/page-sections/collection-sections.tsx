@@ -745,7 +745,8 @@ export async function MapSection() {
           title={`Map showing the ${settings.siteName} office in ${settings.city}`}
           src={`https://www.google.com/maps?q=${query}&z=16&output=embed`}
           loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
+          // The site's referrer policy applies (only the origin is sent), and the embed is sandboxed (Phase 12).
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           className="block h-[420px] w-full grayscale-[0.4]"
         />
       </Reveal>

@@ -104,7 +104,9 @@ export async function copyMediaToServer(id: string): Promise<void> {
 /** Copies a batch of up to `count` external (Unsplash) images onto our server. */
 export async function copyExternalBatch(count: number): Promise<void> {
   const t = await token();
-  const list = await api("get", "/api/v1/admin/media", { token: t, query: { source: "EXTERNAL", pageSize: count } });
+  // The count arrives with the request: keep it to a small batch (Phase 12).
+  const size = Math.min(10, Math.max(1, Math.trunc(Number(count)) || 1));
+  const list = await api("get", "/api/v1/admin/media", { token: t, query: { source: "EXTERNAL", pageSize: size } });
   if (!list.ok) throw new Error(list.error.message);
   let copied = 0;
   let failed = 0;

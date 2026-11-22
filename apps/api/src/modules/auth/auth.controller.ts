@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiNoContentResponse,
   ApiOkResponse,
@@ -8,6 +9,7 @@ import {
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { TooManyPasswordAttemptsError } from './auth.errors.js';
 import type { AuthenticatedAdmin } from '../../common/auth/authenticated-admin.js';
 import { Authenticated, Client, type ClientInfo, CurrentAdmin, Public } from '../../common/auth/decorators.js';
 import { NotFoundError } from '../../common/errors/app-error.js';
@@ -90,11 +92,18 @@ export class AuthController {
   @ApiUnprocessableEntityResponse({
     description: 'VALIDATION_FAILED, WRONG_CURRENT_PASSWORD or PASSWORD_TOO_WEAK',
   })
+  @ApiTooManyRequestsResponse({ description: 'TOO_MANY_ATTEMPTS (5 wrong current passwords per 15 minutes); see Retry-After' })
   async changePassword(
     @CurrentAdmin() admin: AuthenticatedAdmin,
     @Body({ schema: changePasswordSchema }) body: ChangePasswordBody,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    await this.auth.changePassword(admin, body.currentPassword, body.newPassword);
+    try {
+      await this.auth.changePassword(admin, body.currentPassword, body.newPassword);
+    } catch (error) {
+      if (error instanceof TooManyPasswordAttemptsError) res.setHeader('Retry-After', String(error.retryAfterSeconds));
+      throw error;
+    }
   }
 
   @Get('sessions')

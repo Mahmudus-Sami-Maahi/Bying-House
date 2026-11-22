@@ -52,8 +52,16 @@ function documentTransformsByInput(schema: unknown, { schemaType }: { schemaType
   }
 }
 
+const SWAGGER_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+
 /** Serves Swagger UI at /api/docs and the JSON spec at /api/docs-json. */
 export function setupOpenApi(app: INestApplication, env: Pick<Env, 'APP_VERSION'>): void {
+  // The API's own CSP forbids everything; Swagger UI needs its scripts, styles and images.
+  app.use(`/${DOCS_PATH}`, (_req: unknown, res: { setHeader(name: string, value: string): void }, next: () => void) => {
+    res.setHeader('Content-Security-Policy', SWAGGER_CSP);
+    next();
+  });
   SwaggerModule.setup(DOCS_PATH, app, () => buildOpenApiDocument(app, env), {
     jsonDocumentUrl: `${DOCS_PATH}-json`,
     customSiteTitle: 'MetaMax Fashions API',

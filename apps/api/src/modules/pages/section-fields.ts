@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSafeHref } from '../../common/content/href.js';
 import { iconKeyField } from '../../common/content/schemas.js';
 
 /*
@@ -195,8 +196,8 @@ export const f = {
 
 // --- Field → Zod ------------------------------------------------------------------
 
-/** Site path ("/about", "/contact?type=sample", "#overview"), https link, mailto: or tel:. */
-const HREF = /^(\/(?!\/)[^\s\\]*|#[A-Za-z][\w-]*|https:\/\/[^\s\\]+|mailto:[^\s\\]+|tel:\+?[0-9][0-9 -]*)$/;
+/** Site path ("/about", "/contact?type=sample", "#overview"), https link, mailto: or tel: (rules in common/content/href.ts). */
+const HREF_MESSAGE = 'Use a site path such as /about or an https:// link.';
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 const optionalString = (max: number) => z.string().trim().max(max, `At most ${max} characters.`).default('');
@@ -214,7 +215,7 @@ function scalarSchema(field: ScalarField): z.ZodType {
       return field.optional ? list.default([]) : list.min(1, 'Add at least one entry.');
     }
     case 'href': {
-      const href = z.string().trim().max(500).regex(HREF, 'Use a site path such as /about or an https:// link.');
+      const href = z.string().trim().max(500).refine((value) => isSafeHref(value), HREF_MESSAGE);
       return field.optional ? z.union([z.literal(''), href]).default('') : href;
     }
     case 'image':

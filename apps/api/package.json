@@ -76,5 +76,8 @@
   },
   "engines": {
     "node": ">=26 <27"
+  },
+  "overrides": {
+    "effect": "3.22.4"
   }
 }

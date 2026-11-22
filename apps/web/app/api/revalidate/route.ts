@@ -26,8 +26,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: { code: "NOT_CONFIGURED", message: "Revalidation is not configured." } }, { status: 503 });
   }
 
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) return problem(413, "PAYLOAD_TOO_LARGE", "Body too large.");
+  // Refuse oversized bodies before reading them, and never buffer more than the cap (Phase 12).
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return problem(413, "PAYLOAD_TOO_LARGE", "Body too large.");
+  const raw = await readCapped(request, MAX_BODY_BYTES);
+  if (raw === null) return problem(413, "PAYLOAD_TOO_LARGE", "Body too large.");
 
   const presented = request.headers.get("x-revalidate-signature") ?? "";
   const expected = `sha256=${createHmac("sha256", secret).update(raw).digest("hex")}`;
@@ -51,6 +53,25 @@ export async function POST(request: NextRequest) {
   for (const tag of tags) revalidateTag(tag, "max");
   console.info("[revalidate]", { tags, requestId: request.headers.get("x-request-id") ?? undefined });
   return NextResponse.json({ data: { revalidated: tags } });
+}
+
+/** The request body as text, or null once it exceeds `max` bytes (reading stops there). */
+async function readCapped(request: NextRequest, max: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 function safeEqual(a: string, b: string): boolean {

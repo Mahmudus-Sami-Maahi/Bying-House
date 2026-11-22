@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppError } from '../../common/errors/app-error.js';
+import { SlidingWindow } from '../../common/http/sliding-window.js';
 import type { Env } from '../../config/env.schema.js';
 
 export class InquiryRateLimitedError extends AppError {
@@ -20,27 +21,18 @@ export class InquiryRateLimitedError extends AppError {
  */
 @Injectable()
 export class InquiryRateLimiter {
-  private readonly hits = new Map<string, number[]>();
-  private readonly limit: number;
-  private readonly windowMs: number;
+  private readonly window: SlidingWindow;
 
   constructor(config: ConfigService<Env, true>) {
-    this.limit = config.get('INQUIRY_RATE_LIMIT', { infer: true });
-    this.windowMs = config.get('INQUIRY_RATE_WINDOW_SECONDS', { infer: true }) * 1000;
+    this.window = new SlidingWindow(
+      config.get('INQUIRY_RATE_LIMIT', { infer: true }),
+      config.get('INQUIRY_RATE_WINDOW_SECONDS', { infer: true }) * 1000,
+    );
   }
 
   /** Records one submission for `client`, or throws when the limit is reached. */
   take(client: string, now = Date.now()): void {
-    const recent = (this.hits.get(client) ?? []).filter((t) => now - t < this.windowMs);
-    if (recent.length >= this.limit) {
-      this.hits.set(client, recent);
-      throw new InquiryRateLimitedError(Math.ceil((recent[0] + this.windowMs - now) / 1000));
-    }
-    recent.push(now);
-    this.hits.set(client, recent);
-    // Keep the map small: forget clients whose window has passed.
-    if (this.hits.size > 10_000) {
-      for (const [key, times] of this.hits) if (times.every((t) => now - t >= this.windowMs)) this.hits.delete(key);
-    }
+    const retryAfter = this.window.take(client, now);
+    if (retryAfter !== null) throw new InquiryRateLimitedError(retryAfter);
   }
 }

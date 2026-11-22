@@ -64,3 +64,16 @@ export const publishable = {
   publishedAt: z.iso.datetime().nullable(),
   position: z.number().int(),
 };
+
+/**
+ * `.partial()` for PATCH bodies. Zod 4 keeps field defaults inside `.partial()`, so a PATCH that
+ * leaves a field out would silently reset it to its default (e.g. clearing a team member's e-mail
+ * or a category's SEO title). This drops the defaults first: a field that is not sent stays
+ * `undefined`, which Prisma treats as "leave unchanged" (Phase 12).
+ */
+export function patchOf<T extends z.ZodObject>(schema: T): ReturnType<T['partial']> {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([key, type]) => [key, type instanceof z.ZodDefault ? type.unwrap() : type]),
+  );
+  return schema.extend(shape).partial() as ReturnType<T['partial']>;
+}

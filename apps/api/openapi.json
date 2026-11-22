@@ -286,6 +286,9 @@
           },
           "422": {
             "description": "VALIDATION_FAILED, WRONG_CURRENT_PASSWORD or PASSWORD_TOO_WEAK"
+          },
+          "429": {
+            "description": "TOO_MANY_ATTEMPTS (5 wrong current passwords per 15 minutes); see Retry-After"
           }
         },
         "security": [
@@ -1946,6 +1949,9 @@
           },
           "403": {
             "description": "Requires permission: media.write (FORBIDDEN)"
+          },
+          "429": {
+            "description": "UPLOAD_RATE_LIMITED; see Retry-After"
           }
         },
         "security": [
@@ -3976,8 +3982,7 @@
                     "default": null,
                     "nullable": true,
                     "type": "string",
-                    "maxLength": 500,
-                    "pattern": "^(\\/(?!\\/)[^\\s\\\\]*|https:\\/\\/[^\\s\\\\]+)$"
+                    "maxLength": 500
                   },
                   "description": {
                     "nullable": true,
@@ -4187,8 +4192,7 @@
                   "href": {
                     "nullable": true,
                     "type": "string",
-                    "maxLength": 500,
-                    "pattern": "^(\\/(?!\\/)[^\\s\\\\]*|https:\\/\\/[^\\s\\\\]+)$"
+                    "maxLength": 500
                   },
                   "description": {
                     "nullable": true,
@@ -7751,18 +7755,15 @@
                     "maximum": 9999999999
                   },
                   "decimals": {
-                    "default": 0,
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 2
                   },
                   "prefix": {
-                    "default": "",
                     "type": "string",
                     "maxLength": 8
                   },
                   "suffix": {
-                    "default": "",
                     "type": "string",
                     "maxLength": 8
                   },
@@ -8776,7 +8777,6 @@
                     "maxLength": 255
                   },
                   "logoId": {
-                    "default": null,
                     "nullable": true,
                     "type": "string",
                     "format": "uuid",
@@ -12868,7 +12868,6 @@
                     "maxLength": 1000
                   },
                   "imageId": {
-                    "default": null,
                     "nullable": true,
                     "type": "string",
                     "format": "uuid",
@@ -14823,13 +14822,11 @@
                     "maxLength": 120
                   },
                   "email": {
-                    "default": null,
                     "nullable": true,
                     "type": "string",
                     "maxLength": 254
                   },
                   "portraitId": {
-                    "default": null,
                     "nullable": true,
                     "type": "string",
                     "format": "uuid",
@@ -14841,7 +14838,6 @@
                     "maxLength": 4000
                   },
                   "isFeatured": {
-                    "default": false,
                     "type": "boolean"
                   },
                   "status": {
@@ -20707,8 +20703,7 @@
                   },
                   "sourcePath": {
                     "type": "string",
-                    "maxLength": 500,
-                    "pattern": "^\\/(?!\\/)[^\\s\\\\]*$"
+                    "maxLength": 500
                   }
                 },
                 "required": [

@@ -1,3 +1,5 @@
+import { CurrentAdmin } from '../../common/auth/decorators.js';
+import { type AuthenticatedAdmin, hasPermission } from '../../common/auth/authenticated-admin.js';
 import {
   Body,
   Controller,
@@ -16,7 +18,7 @@ import {
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { Public, RequirePermissions } from '../../common/auth/decorators.js';
-import { contentStatus, orderBody } from '../../common/content/schemas.js';
+import { contentStatus, orderBody, patchOf } from '../../common/content/schemas.js';
 import { PERMISSIONS } from '../access-control/permissions.js';
 import { uuidParam } from '../auth/auth.schemas.js';
 import { type CollectionDefinition, pascal } from './collection.definition.js';
@@ -40,8 +42,7 @@ export function createAdminCollectionController(def: CollectionDefinition): Type
   const filters = z.object(def.filters ?? {}).partial();
   const listQuery = z.object({ status: contentStatus.optional() }).extend(filters.shape);
   const createSchema = def.fields.extend({ status: contentStatus.default('DRAFT') });
-  const updateSchema = def.fields
-    .partial()
+  const updateSchema = patchOf(def.fields)
     .extend({ status: contentStatus.optional() })
     .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field to change.' });
   const orderSchema = def.positionScope
@@ -67,9 +68,9 @@ export function createAdminCollectionController(def: CollectionDefinition): Type
     @Post()
     @ApiOperation({ summary: `Create a ${def.name.toLowerCase()}`, operationId: `admin${name}Create` })
     @ApiCreatedResponse({ standardSchema: one })
-    create(@Body({ schema: createSchema }) body: Record<string, unknown> & { status: never }) {
+    create(@Body({ schema: createSchema }) body: Record<string, unknown> & { status: never }, @CurrentAdmin() admin: AuthenticatedAdmin) {
       const { status, ...fields } = body;
-      return this.service.create(fields, status);
+      return this.service.create(fields, status, hasPermission(admin, PERMISSIONS.CONTENT_PUBLISH));
     }
 
     @Get(':id')
@@ -88,9 +89,10 @@ export function createAdminCollectionController(def: CollectionDefinition): Type
     update(
       @Param('id', { schema: uuidParam }) id: string,
       @Body({ schema: updateSchema }) body: Record<string, unknown> & { status?: never },
+      @CurrentAdmin() admin: AuthenticatedAdmin,
     ) {
       const { status, ...fields } = body;
-      return this.service.update(id, fields, status);
+      return this.service.update(id, fields, status, hasPermission(admin, PERMISSIONS.CONTENT_PUBLISH));
     }
 
     @Delete(':id')

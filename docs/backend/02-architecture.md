@@ -835,3 +835,17 @@ Requested by the owner on 2026-11-22 (change the website colours).
 - Readability is enforced on save (WCAG contrast): text and secondary text on the page and card backgrounds ≥ 4.5:1, muted text and accent ≥ 3:1, dark sections ≥ 7:1 against white, accent on dark ≥ 4.5:1. All presets pass (unit-tested).
 - `GET /public/site` returns `blocks.theme.palette` (the colours in effect). The website overrides the CSS variables of `app/globals.css` on the public site only (the admin panel keeps its colours); the CSS is built from validated hex values only. The browser remembers the theme (`localStorage mmf:theme`) and a pre-paint script applies it, so repeat visits do not flash the original colours.
 - Admin: "Theme colours" editor on the Header & footer screen, with a live preview; choosing a scheme fills the colour fields, editing a colour switches to "Custom".
+
+## 34. Amendments made during Phase 12
+
+Details and reasons: [12-security.md §4](12-security.md#4-choices-and-changes-from-the-phase-2-design-and-why).
+
+- §14.3: the website's CSP is static, with `'unsafe-inline'` for scripts and styles and no nonces. Nonces would force per-request rendering and turn off partial pre-rendering. The API sends `default-src 'none'; frame-ancestors 'none'` (Swagger UI has its own policy in development).
+- One link rule for every CMS link (`apps/api/src/common/content/href.ts`): site paths without dot segments, `#anchors`, `https://`, `mailto:`, `tel:`; no whitespace, quotes, angle brackets, backslashes or control characters.
+- PATCH bodies never apply defaults (`patchOf()`); the publish permission is enforced on create and update too, not only on the publish endpoints.
+- Uploads: per-admin rate limit (`MEDIA_UPLOAD_LIMIT` / `MEDIA_UPLOAD_WINDOW_SECONDS`, default 300 per 10 minutes) and a processing queue of 2 running + 8 waiting (503 beyond that).
+- Change-password: 5 wrong current passwords per 15 minutes per admin. The inquiry acknowledgement e-mail is fixed text (no visitor input).
+- Logs: Prisma errors are logged without their message; e-mail addresses in outbox log lines are masked; request-body errors answer with fixed messages.
+- The website takes the client IP from `X-Real-IP` or the last `X-Forwarded-For` entry (set by Nginx), never the first.
+- SVG uploads stay refused; no sanitiser.
+

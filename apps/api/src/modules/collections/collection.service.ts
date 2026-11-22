@@ -1,3 +1,4 @@
+import { assertStatusChangeAllowed } from '../../common/auth/publish-rule.js';
 import { Injectable } from '@nestjs/common';
 import { applyOrder, nextPosition, publishedAtFor } from '../../common/content/ordering.js';
 import type { ContentStatus } from '../../common/content/schemas.js';
@@ -66,7 +67,9 @@ export class CollectionService {
     return this.view(row);
   }
 
-  async create(body: Record<string, unknown>, status: ContentStatus = 'DRAFT') {
+  /** `canPublish`: whether the admin holds content.publish (scripts and imports may publish). */
+  async create(body: Record<string, unknown>, status: ContentStatus = 'DRAFT', canPublish = true) {
+    assertStatusChangeAllowed(canPublish, status, null);
     await this.assertMedia(body);
     const row = await this.prisma.$transaction(async (tx) => {
       const delegate = this.delegate(tx);
@@ -92,12 +95,13 @@ export class CollectionService {
     return this.view(row);
   }
 
-  async update(id: string, body: Record<string, unknown>, status?: ContentStatus) {
+  async update(id: string, body: Record<string, unknown>, status?: ContentStatus, canPublish = true) {
     await this.assertMedia(body);
     const row = await this.prisma.$transaction(async (tx) => {
       const delegate = this.delegate(tx);
       const before = await delegate.findUnique({ where: { id } });
       if (!before) throw new NotFoundError(`${this.def.name} not found.`);
+      assertStatusChangeAllowed(canPublish, status, before.status as ContentStatus);
 
       // Moving to another position scope (e.g. a stat to the other group) appends it there.
       const scopeField = this.def.positionScope?.field;

@@ -46,7 +46,7 @@ async function PagesIndex() {
                 </div>
                 <Badge tone={page.status === "PUBLISHED" ? "success" : "neutral"}>{STATUS_LABELS[page.status]}</Badge>
                 {page.status === "PUBLISHED" && (
-                  <Link href={page.path} target="_blank" className="inline-flex items-center gap-1 text-sm text-gold hover:underline">
+                  <Link href={page.path} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm text-gold hover:underline">
                     View <ExternalLink className="size-3.5" aria-hidden="true" />
                     <span className="sr-only"> {page.title} (opens in a new tab)</span>
                   </Link>

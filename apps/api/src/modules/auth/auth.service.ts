@@ -1,9 +1,10 @@
+import { SlidingWindow } from '../../common/http/sliding-window.js';
 import { Injectable, Logger } from '@nestjs/common';
 import type { AuthenticatedAdmin } from '../../common/auth/authenticated-admin.js';
 import type { ClientInfo } from '../../common/auth/decorators.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { InvalidCredentialsError, WeakPasswordError, WrongCurrentPasswordError } from './auth.errors.js';
+import { InvalidCredentialsError, WeakPasswordError, WrongCurrentPasswordError, TooManyPasswordAttemptsError } from './auth.errors.js';
 import { burnPasswordCheck, hashPassword, needsRehash, verifyPassword } from './password-hasher.js';
 import { checkPassword } from './password-policy.js';
 import { SessionsService } from './sessions.service.js';
@@ -12,6 +13,8 @@ import { SessionsService } from './sessions.service.js';
 export const MAX_FAILED_LOGINS = 5;
 /** …for this long. */
 export const LOCKOUT_MS = 15 * 60 * 1000;
+/** A valid UUID that no admin has: the timing-equalising update on unknown accounts matches nothing. */
+const NO_ADMIN_ID = '00000000-0000-7000-8000-000000000000';
 
 export interface AdminProfile {
   id: string;
@@ -32,6 +35,9 @@ export interface LoginResult {
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
 
+  /** Wrong current passwords in "change password", per admin (5 per 15 minutes). */
+  private readonly wrongCurrentPasswords = new SlidingWindow(MAX_FAILED_LOGINS, LOCKOUT_MS);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly sessions: SessionsService,
@@ -49,14 +55,18 @@ export class AuthService {
       this.logger.warn('Failed sign-in for an unknown or disabled account', {
         ip: client.ip,
       });
-      if (user)
-        await this.audit.record({
-          action: 'auth.login_failed',
-          entityType: 'admin_user',
-          entityId: user.id,
-          changes: { reason: 'inactive' },
-          actorId: null,
-        });
+      // Always one database write here too (Phase 12): a wrong password on a real account writes
+      // its failure count, so without this the response time would reveal which e-mails exist.
+      // It also leaves owners a trace of attempts on unknown accounts (the e-mail is not stored).
+      // The same counter update a real failure makes, matching no row, keeps the two paths alike.
+      await this.prisma.adminUser.updateMany({ where: { id: user?.id ?? NO_ADMIN_ID }, data: { failedLoginCount: { increment: 0 } } });
+      await this.audit.record({
+        action: 'auth.login_failed',
+        entityType: 'admin_user',
+        entityId: user?.id ?? null,
+        changes: { reason: user ? 'inactive' : 'unknown_account' },
+        actorId: null,
+      });
       throw new InvalidCredentialsError();
     }
 
@@ -127,10 +137,17 @@ export class AuthService {
   }
 
   async changePassword(admin: AuthenticatedAdmin, currentPassword: string, newPassword: string): Promise<void> {
+    // Someone holding a stolen session must not be able to guess the password without limit (Phase 12):
+    // refused before the check, so a correct guess during the block cannot get through either.
+    const wait = this.wrongCurrentPasswords.retryAfter(admin.id);
+    if (wait !== null) throw new TooManyPasswordAttemptsError(wait);
     const user = await this.prisma.adminUser.findUniqueOrThrow({
       where: { id: admin.id },
     });
-    if (!(await verifyPassword(user.passwordHash, currentPassword))) throw new WrongCurrentPasswordError();
+    if (!(await verifyPassword(user.passwordHash, currentPassword))) {
+      this.wrongCurrentPasswords.take(admin.id);
+      throw new WrongCurrentPasswordError();
+    }
 
     const problems = checkPassword(newPassword, { email: user.email });
     if (newPassword === currentPassword) problems.push('Choose a password different from the current one.');

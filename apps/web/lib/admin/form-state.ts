@@ -17,12 +17,15 @@ export function formSuccess(message: string): AdminFormState {
   return { status: "success", message, errors: {} };
 }
 
-/** Reads string fields from FormData (trimmed). Missing fields become "". */
+/** Fields whose value is used exactly as typed: spaces are part of a password (Phase 12). */
+const UNTRIMMED = /password/i;
+
+/** Reads string fields from FormData (trimmed, except password fields). Missing fields become "". */
 export function fields<K extends string>(formData: FormData, names: readonly K[]): Record<K, string> {
   const out = {} as Record<K, string>;
   for (const name of names) {
     const raw = formData.get(name);
-    out[name] = typeof raw === "string" ? raw.trim() : "";
+    out[name] = typeof raw === "string" ? (UNTRIMMED.test(name) ? raw : raw.trim()) : "";
   }
   return out;
 }

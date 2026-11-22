@@ -98,25 +98,28 @@ ${p.adminUrl ? `<p style="margin:20px 0 0"><a href="${escapeHtml(p.adminUrl)}" s
   return { to, replyTo: p.email, subject, text, html };
 }
 
-/** To the buyer: we received your inquiry (Phase 1 Q2). */
+/**
+ * To the buyer: we received your inquiry (Phase 1 Q2).
+ *
+ * Fixed wording only (Phase 12): it repeats nothing the visitor typed — not the message and not
+ * the name — because the form accepts any recipient address, so an echoed text would let anyone
+ * send their own content (e.g. phishing links) from the company's mail domain. The full inquiry
+ * still reaches the team in the notification e-mail.
+ */
 export function inquiryAcknowledgement(p: InquiryEmailPayload): MailMessage {
-  const firstName = p.name.split(' ')[0];
-  const subject = `We received your ${typeLabel(p.type).toLowerCase()} — ${p.siteName}`;
+  const kind = typeLabel(p.type).toLowerCase();
+  const subject = `We received your ${kind} — ${p.siteName}`;
   const text = [
-    `Dear ${firstName},`,
+    'Hello,',
     '',
-    `Thank you for contacting ${p.siteName}. We have received your ${typeLabel(p.type).toLowerCase()} and will reply within one business day.`,
-    '',
-    'Your message:',
-    p.message,
+    `Thank you for contacting ${p.siteName}. We have received your ${kind} and will reply within one business day.`,
     '',
     `Kind regards,`,
     p.siteName,
   ].join('\n');
   const html = layout(
-    `Thank you, ${firstName}`,
-    `<p style="margin:0 0 12px">Thank you for contacting ${escapeHtml(p.siteName)}. We have received your ${escapeHtml(typeLabel(p.type).toLowerCase())} and will reply within one business day.</p>
-<h2 style="font-size:15px;margin:16px 0 8px">Your message</h2>${paragraphs(p.message)}
+    'Thank you for your inquiry',
+    `<p style="margin:0 0 12px">Thank you for contacting ${escapeHtml(p.siteName)}. We have received your ${escapeHtml(kind)} and will reply within one business day.</p>
 <p style="margin:16px 0 0">Kind regards,<br>${escapeHtml(p.siteName)}</p>`,
     `You receive this e-mail because this address was entered in the inquiry form on ${escapeHtml(p.siteName)}'s website. If that was not you, you can ignore it.`,
   );

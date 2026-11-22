@@ -125,6 +125,28 @@ export async function getCategory(slug: string) {
 
 export type CategoryPageData = Awaited<ReturnType<typeof getCategory>>;
 
+export interface CategoryShowcaseData extends CategoryCardData {
+  /** Published styles in the category. */
+  styleCount: number;
+  /** A second photo (first gallery image) revealed on hover, or "". */
+  hoverImage: string;
+}
+
+/**
+ * Categories for the Collections showcase: the card data plus each category's style count and a
+ * second photo, read from the (cached) category pages. A category whose page cannot be read still
+ * gets its card, without the extras.
+ */
+export async function getCategoryShowcase(): Promise<CategoryShowcaseData[]> {
+  const categories = await getCategories();
+  const details = await Promise.all(categories.map((c) => cachedCategory(c.slug).catch(() => null)));
+  return categories.map((c, i) => ({
+    ...c,
+    styleCount: details[i]?.styles.length ?? 0,
+    hoverImage: details[i]?.gallery[0]?.url ?? "",
+  }));
+}
+
 async function cachedStyles() {
   "use cache";
   cacheTag("catalog");

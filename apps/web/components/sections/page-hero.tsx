@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { ViewTransition } from "react";
 import { AnimatedHeading } from "../motion/animated-heading";
 import { ParallaxImage } from "../motion/parallax-image";
 import { Reveal } from "../motion/reveal";
@@ -14,13 +15,25 @@ interface Props {
   imageAlt?: string;
   crumbs: { href?: string; label: string }[];
   children?: React.ReactNode;
+  /**
+   * Shared-element name for the banner photo: a card with the same name (e.g. a category card)
+   * morphs into this banner during navigation.
+   */
+  transitionName?: string;
 }
 
 /** Cinematic dark hero used at the top of every inner page. */
-export function PageHero({ eyebrow, title, accent, description, image, imageAlt = "", crumbs, children }: Props) {
+export function PageHero({ eyebrow, title, accent, description, image, imageAlt = "", crumbs, children, transitionName }: Props) {
+  const banner = <ParallaxImage id={image} alt={imageAlt} preload strength={18} className="absolute inset-0 -z-10 opacity-60" />;
   return (
     <section className="grain relative isolate overflow-hidden bg-night text-white">
-      <ParallaxImage id={image} alt={imageAlt} preload strength={18} className="absolute inset-0 -z-10 opacity-60" />
+      {transitionName ? (
+        <ViewTransition name={transitionName} share="morph" default="none">
+          {banner}
+        </ViewTransition>
+      ) : (
+        banner
+      )}
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-night via-night/80 to-night/30" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-transparent to-transparent" />
 

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { JsonLd } from "@/components/json-ld";
+import { PageTransition } from "@/components/motion/page-transition";
 import { cmsPageMetadata, PageView } from "@/components/page-sections/page-view";
 import { getCategories } from "@/lib/content/loaders";
 import { absoluteUrl, site } from "@/lib/site";
@@ -12,11 +13,13 @@ export function generateMetadata() {
 
 export default function ProductsPage() {
   return (
-    <PageView slug="products">
-      <Suspense>
-        <CollectionsJsonLd />
-      </Suspense>
-    </PageView>
+    <PageTransition>
+      <PageView slug="products">
+        <Suspense>
+          <CollectionsJsonLd />
+        </Suspense>
+      </PageView>
+    </PageTransition>
   );
 }
 

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Clock, Package, Ruler } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CategoryCard } from "@/components/collections/category-card";
+import { categoryCoverTransition } from "@/components/collections/transition-names";
+import { CollectionStyles } from "@/components/collections/collection-styles";
 import { JsonLd } from "@/components/json-ld";
+import { PageTransition } from "@/components/motion/page-transition";
 import { ParallaxImage } from "@/components/motion/parallax-image";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
+import { Reveal } from "@/components/motion/reveal";
 import { InquiryCta, SectionHeading } from "@/components/sections/blocks";
 import { PageHero } from "@/components/sections/page-hero";
 import { button } from "@/components/ui";
@@ -27,9 +29,11 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
 
 export default function CategoryPage({ params }: PageProps<"/products/[slug]">) {
   return (
-    <Suspense fallback={<div className="min-h-[620px] bg-night" aria-hidden="true" />}>
-      <CategoryContent params={params} />
-    </Suspense>
+    <PageTransition>
+      <Suspense fallback={<div className="min-h-[620px] bg-night" aria-hidden="true" />}>
+        <CategoryContent params={params} />
+      </Suspense>
+    </PageTransition>
   );
 }
 
@@ -52,6 +56,7 @@ async function CategoryContent({ params }: Pick<PageProps<"/products/[slug]">, "
         image={c.cover}
         imageAlt={c.coverAlt || c.name}
         crumbs={[{ href: "/products", label: "Collections" }, { label: c.name }]}
+        transitionName={categoryCoverTransition(c.slug)}
       >
         <div className="flex flex-col gap-3 sm:flex-row">
           <Link href={`/contact?type=quotation&category=${c.slug}`} className={button("light", "lg")}>
@@ -82,28 +87,9 @@ async function CategoryContent({ params }: Pick<PageProps<"/products/[slug]">, "
         </dl>
       </section>
 
-      {/* Styles */}
+      {/* The collection: every style in this category */}
       <section className="container-page py-24 lg:py-32" aria-labelledby="styles-heading">
-        <SectionHeading id="styles-heading" kicker="Signature styles" title={c.tagline} />
-        <Stagger as="ul" className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {c.styles.map((s, i) => (
-            <StaggerItem as="li" key={`${i}-${s.name}`} className="group">
-              <div className="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-surface-muted">
-                <Image
-                  src={photo(s.image, 900)}
-                  alt={`${s.name} in ${s.fabric}`}
-                  fill
-                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                  className="object-cover transition-transform duration-[1.2s] ease-[var(--ease-luxe)] group-hover:scale-110"
-                />
-              </div>
-              <h3 className="mt-5 font-display text-2xl font-medium text-ink">{s.name}</h3>
-              <p className="mt-1 text-sm text-muted">
-                {s.fabric} · {s.detail}
-              </p>
-            </StaggerItem>
-          ))}
-        </Stagger>
+        <CollectionStyles styles={c.styles} kicker="The collection" heading={c.tagline} />
       </section>
 
       {/* Fabrics & finishes */}

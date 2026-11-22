@@ -537,11 +537,8 @@ export const PAGE_SECTIONS: Record<string, SectionSnapshot[]> = {
       slides: [{ image: 'rackShowroom', alt: '' }],
       breadcrumb: 'Collections',
     }),
-    {
-      key: 'styles',
-      type: 'style_gallery',
-      data: { kicker: 'Style gallery', title: 'Browse by category.', accent: ['category.'] },
-    },
+    // Category cards only: each card opens its category page, where the styles are listed.
+    // (The "style_gallery" section type stays available in Admin → Pages for other uses.)
     {
       key: 'categories',
       type: 'category_grid',

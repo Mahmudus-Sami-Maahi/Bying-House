@@ -2,6 +2,7 @@ import { Check, Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import Image from "next/image";
 import { LogoMark } from "@/components/brand/logo";
 import { CategoryCard } from "@/components/collections/category-card";
+import { CategoryShowcaseCard } from "@/components/collections/category-showcase-card";
 import { CollectionsExplorer } from "@/components/collections/collections-explorer";
 import { InquiryForm } from "@/components/forms/inquiry-form";
 import { JsonLd } from "@/components/json-ld";
@@ -17,6 +18,7 @@ import {
   getAllStyles,
   getCapabilities,
   getCategories,
+  getCategoryShowcase,
   getManagingDirector,
   getMarkets,
   getProcess,
@@ -126,10 +128,13 @@ export async function CertificationsSection({ id, data }: SectionProps) {
 
 // --- category_grid / style_gallery ------------------------------------------------------------------------
 
-export async function CategoryGridSection({ id, data }: SectionProps) {
+export async function CategoryGridSection(props: SectionProps) {
+  // "Three columns" (the Collections page) is the image-led showcase; "Featured mosaic" (home) keeps its tiles.
+  if (str(props.data, "layout") !== "featured") return <CategoryShowcaseSection {...props} />;
+  const { id, data } = props;
   const bg = backgroundOf(data, "surface");
   const categories = (await getCategories()).slice(0, num(data, "limit") ?? undefined);
-  const featured = str(data, "layout") === "featured";
+  const featured = true;
   // Featured mosaic, 4 columns: double-width tiles are added only where they
   // complete the last row (10 cards → tiles 1 and 8 wide; 7 or 11 → tile 1
   // wide). Any other count keeps every card single so no row has a gap.
@@ -155,6 +160,30 @@ export async function CategoryGridSection({ id, data }: SectionProps) {
                 }
                 className={featured ? "h-full" : undefined}
               />
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Collections showcase: one large card per published category (nothing else). Each card opens the
+ * category's own page, where its styles are listed.
+ */
+async function CategoryShowcaseSection({ id, data }: SectionProps) {
+  const bg = backgroundOf(data, "surface");
+  const categories = (await getCategoryShowcase()).slice(0, num(data, "limit") ?? undefined);
+  const sizes = "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
+  return (
+    <section className={`${BACKGROUND[bg]} py-24 lg:py-32`} aria-labelledby={headingId(id, data)}>
+      <div className="container-page">
+        <HeadingRow id={id} data={data} />
+        <Stagger as="ul" className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          {categories.map((c, i) => (
+            <StaggerItem as="li" key={c.slug}>
+              <CategoryShowcaseCard category={c} index={i} sizes={sizes} />
             </StaggerItem>
           ))}
         </Stagger>

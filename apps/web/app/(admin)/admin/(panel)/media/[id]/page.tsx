@@ -10,6 +10,7 @@ import { MediaAltForm } from "@/components/admin/media-forms";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { Badge, Card, DateTime, Notice, PageHeader } from "@/components/admin/ui";
 import { copyMediaToServer, deleteMedia, restoreMedia } from "@/lib/admin/media-actions";
+import { siteBlockHref } from "@/lib/admin/site-block-sections";
 import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
 import { api } from "@/lib/api/client";
 import { photo } from "@/lib/site";
@@ -38,7 +39,7 @@ function usageHref(u: Usage): string | null {
     case "sustainability_pillar":
       return `/admin/content/sustainability-pillars/${u.id}`;
     case "site_block":
-      return `/admin/site-blocks#block-${u.id}`;
+      return siteBlockHref(u.id);
     case "team_member":
       return `/admin/content/team/${u.id}`;
     default:

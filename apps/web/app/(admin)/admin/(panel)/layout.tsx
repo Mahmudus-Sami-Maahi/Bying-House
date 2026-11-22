@@ -74,7 +74,7 @@ async function Navigation() {
   }
   if (can(admin, PERMISSIONS.catalogWrite)) items.push({ href: "/admin/catalog", label: "Catalog", icon: "catalog" });
   if (can(admin, PERMISSIONS.settingsManage)) {
-    items.push({ href: "/admin/site-blocks", label: "Header & footer", icon: "chrome" });
+    items.push({ href: "/admin/site-blocks", label: "Site blocks", icon: "chrome" });
     items.push({ href: "/admin/settings", label: "Site settings", icon: "settings" });
   }
   if (can(admin, PERMISSIONS.usersManage)) items.push({ href: "/admin/users", label: "Admin users", icon: "users" });

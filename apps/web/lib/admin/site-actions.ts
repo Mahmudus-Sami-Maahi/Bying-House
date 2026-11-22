@@ -340,7 +340,7 @@ export async function setStyleStatus(categoryId: string, slug: string, styleId: 
 // ------------------------------------------------------------- header / footer / intro blocks
 
 /**
- * Saves one site block (Admin → Header & footer). The field list comes from the API, so the form,
+ * Saves one site block (Admin → Site blocks). The field list comes from the API, so the form,
  * the parsing here and the API's validation always agree. Empty texts fall back to the original
  * wording on the website.
  */

@@ -82,24 +82,46 @@ export interface BlockFormProps {
  * (GET /admin/site-blocks) with the same field controls as page sections.
  */
 export function BlockForm({ block, media }: BlockFormProps) {
-  const [state, action] = useActionState(saveSiteBlock.bind(null, block.key), idleForm);
+  // "Unsaved changes" until the next successful save.
+  const [dirty, setDirty] = useState(false);
+  const [state, action] = useActionState(async (prev: AdminFormState, formData: FormData) => {
+    const next = await saveSiteBlock(block.key, prev, formData);
+    if (next.status === "success") setDirty(false);
+    return next;
+  }, idleForm);
   return (
-    <form action={action} noValidate className="space-y-6">
-      {block.fields.map((field) =>
-        field.kind === "list" ? (
-          <ListField
-            key={`${field.name}-${block.updatedAt ?? "new"}`}
-            field={field}
-            state={state}
-            items={asItems(block.data[field.name])}
-            media={media}
-          />
-        ) : (
-          <ScalarField key={field.name} field={field} name={fieldName(field.name)} state={state} value={block.data[field.name]} media={media} />
-        ),
-      )}
-      <FormAlert state={state} />
-      <SubmitButton pendingText="Saving…">Save {block.name.toLowerCase()}</SubmitButton>
+    <form action={action} noValidate onChange={() => setDirty(true)}>
+      <div className="space-y-6 p-6 sm:p-8">
+        {block.fields.map((field) =>
+          field.kind === "list" ? (
+            <ListField
+              key={`${field.name}-${block.updatedAt ?? "new"}`}
+              field={field}
+              state={state}
+              items={asItems(block.data[field.name])}
+              media={media}
+            />
+          ) : (
+            <ScalarField key={field.name} field={field} name={fieldName(field.name)} state={state} value={block.data[field.name]} media={media} />
+          ),
+        )}
+      </div>
+      {/* The save bar stays in view at the bottom of the screen while the form is scrolled. */}
+      <div className="sticky bottom-0 z-10 flex flex-col gap-3 rounded-b-2xl border-t border-line bg-surface/95 px-6 py-4 backdrop-blur-sm sm:flex-row sm:items-center sm:px-8">
+        <div className="min-w-0 flex-1 text-sm">
+          {state.status === "error" || (state.status === "success" && !dirty) ? (
+            <FormAlert state={state} />
+          ) : (
+            <p className="flex items-center gap-2 text-muted">
+              <span className={`size-2 rounded-full transition-colors duration-300 ${dirty ? "bg-gold" : "bg-line"}`} aria-hidden="true" />
+              {dirty ? "Unsaved changes" : "No changes yet"}
+            </p>
+          )}
+        </div>
+        <SubmitButton pendingText="Saving…" className="shrink-0">
+          Save {block.name.toLowerCase()}
+        </SubmitButton>
+      </div>
     </form>
   );
 }

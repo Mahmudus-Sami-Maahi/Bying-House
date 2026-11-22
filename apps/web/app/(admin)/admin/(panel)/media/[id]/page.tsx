@@ -50,7 +50,6 @@ function usageHref(u: Usage): string | null {
 const NOTICES: Record<string, { tone: "success" | "danger"; text: string }> = {
   restored: { tone: "success", text: "The image was restored." },
   copied: { tone: "success", text: "The image is now stored on our server. Every page using it switched to the copy." },
-  "in-use": { tone: "danger", text: "The image could not be deleted: it is used in the places listed below." },
   "copy-failed": { tone: "danger", text: "The image could not be copied. Try again later." },
   "style-photo": { tone: "danger", text: "The image could not be deleted: it is the photo of a style, and a style needs a photo. Choose another photo for that style, or delete the style, first." },
   "places-forbidden": { tone: "danger", text: "The image could not be deleted: some of the places below need a permission your role does not have (site settings or catalog)." },
@@ -88,6 +87,18 @@ async function MediaItem({ params, searchParams }: PageProps<"/admin/media/[id]"
   const m = result.data;
   const usage = (usageResult.ok ? usageResult.data : []) as Usage[];
   const deleted = Boolean(m.deletedAt);
+  const isStylePhoto = usage.some((u) => u.kind === "style");
+  const places = usage.length === 1 ? "1 place" : `${usage.length} places`;
+  // After a refused delete, the way forward is offered right at the top (not only in Actions further down).
+  const inUseBanner = noticeKey === "in-use" && !deleted && usage.length > 0;
+  const deleteAnyway = (
+    <DeleteButton
+      action={deleteMediaEverywhere.bind(null, m.id)}
+      confirm={`Delete this image anyway? It is removed from the ${usage.length === 1 ? "place" : places} listed under “Where it is used”, which are left without an image; page sections that need an image are hidden until you add one. You can restore the image from “Recently deleted” for 7 days, but it will not be put back in those places.`}
+    >
+      Delete anyway
+    </DeleteButton>
+  );
 
   return (
     <>
@@ -105,6 +116,28 @@ async function MediaItem({ params, searchParams }: PageProps<"/admin/media/[id]"
       {notice && (
         <div className="mb-6">
           <Notice tone={notice.tone}>{notice.text}</Notice>
+        </div>
+      )}
+      {inUseBanner && (
+        <div role="status" className="mb-6 rounded-xl border border-danger/30 bg-danger/5 px-4 py-4 text-sm sm:px-5">
+          <p className="font-medium text-danger">Not deleted yet: this image is still used in {places} on the website.</p>
+          {isStylePhoto ? (
+            <p className="mt-1.5 text-ink-soft">
+              It is the photo of a style, and a style always needs a photo. Choose another photo for that style (or delete the style) first,
+              then delete the image.
+            </p>
+          ) : (
+            <>
+              <p className="mt-1.5 text-ink-soft">
+                Replace it in those places first (see{" "}
+                <a href="#where-used" className="text-gold hover:underline">
+                  where it is used
+                </a>
+                ), or delete it anyway: it is then removed from {usage.length === 1 ? "that place" : "all of them"}, which are left without an image.
+              </p>
+              {canWrite && <div className="mt-3">{deleteAnyway}</div>}
+            </>
+          )}
         </div>
       )}
 
@@ -140,26 +173,28 @@ async function MediaItem({ params, searchParams }: PageProps<"/admin/media/[id]"
             <MediaAltForm id={m.id} alt={m.alt} readOnly={!canWrite || deleted} />
           </Card>
 
-          <Card title="Where it is used" description={usage.length === 0 ? "Nowhere on the website at the moment." : undefined}>
-            {usage.length > 0 && (
-              <ul className="space-y-2 text-sm">
-                {usage.map((u) => {
-                  const href = usageHref(u);
-                  return (
-                    <li key={`${u.kind}-${u.id}`}>
-                      {href ? (
-                        <Link href={href} className="text-gold hover:underline">
-                          {u.label}
-                        </Link>
-                      ) : (
-                        u.label
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
+          <div id="where-used" className="scroll-mt-6">
+            <Card title="Where it is used" description={usage.length === 0 ? "Nowhere on the website at the moment." : undefined}>
+              {usage.length > 0 && (
+                <ul className="space-y-2 text-sm">
+                  {usage.map((u) => {
+                    const href = usageHref(u);
+                    return (
+                      <li key={`${u.kind}-${u.id}`}>
+                        {href ? (
+                          <Link href={href} className="text-gold hover:underline">
+                            {u.label}
+                          </Link>
+                        ) : (
+                          u.label
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+          </div>
 
           {canWrite && (
             <Card title="Actions">
@@ -183,23 +218,24 @@ async function MediaItem({ params, searchParams }: PageProps<"/admin/media/[id]"
                       <DeleteButton action={deleteMedia.bind(null, m.id)} confirm="Delete this image? You can restore it from “Recently deleted” for 7 days.">
                         Delete image
                       </DeleteButton>
-                    ) : usage.some((u) => u.kind === "style") ? (
+                    ) : isStylePhoto ? (
                       <p className="text-sm text-muted">
                         This image is the photo of a style, and a style always needs a photo. To delete it, choose another photo for that
                         style (or delete the style) first.
                       </p>
                     ) : (
                       <div className="w-full space-y-3">
-                        <p className="text-sm text-muted">
-                          This image is used in {usage.length === 1 ? "1 place" : `${usage.length} places`}. You can replace it there first, or delete it
-                          anyway: it is then removed from {usage.length === 1 ? "that place" : "all of them"}, which are left without an image.
-                        </p>
-                        <DeleteButton
-                          action={deleteMediaEverywhere.bind(null, m.id)}
-                          confirm={`Delete this image anyway? It is removed from the ${usage.length === 1 ? "place" : `${usage.length} places`} listed above, which are left without an image; page sections that need an image are hidden until you add one. You can restore the image from “Recently deleted” for 7 days, but it will not be put back in those places.`}
-                        >
-                          Delete anyway
-                        </DeleteButton>
+                        {inUseBanner ? (
+                          <p className="text-sm text-muted">This image is used in {places}. To delete it, use “Delete anyway” at the top of the page.</p>
+                        ) : (
+                          <>
+                            <p className="text-sm text-muted">
+                              This image is used in {places}. You can replace it there first, or delete it anyway: it is then removed from{" "}
+                              {usage.length === 1 ? "that place" : "all of them"}, which are left without an image.
+                            </p>
+                            {deleteAnyway}
+                          </>
+                        )}
                       </div>
                     )}
                   </>

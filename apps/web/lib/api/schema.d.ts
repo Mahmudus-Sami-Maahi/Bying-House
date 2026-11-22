@@ -377,7 +377,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Site settings and all visible menus in one call (used by the website layout) */
+        /** Site settings, visible menus and the header/footer/intro blocks in one call (used by the website layout) */
         get: operations["publicSite"];
         put?: never;
         post?: never;
@@ -449,6 +449,41 @@ export interface paths {
         get?: never;
         /** Reorder the top-level items, or the sub-items of one item */
         put: operations["adminReorderNavItems"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/site-blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Header, footer and intro screen, with their fields */
+        get: operations["adminListSiteBlocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/site-blocks/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One block (header, footer or intro) */
+        get: operations["adminGetSiteBlock"];
+        /** Save a block (the whole block; missing fields take their defaults) */
+        put: operations["adminUpdateSiteBlock"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2980,7 +3015,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             /** @enum {string} */
-                            kind: "settings_logo" | "settings_og_image" | "page_og_image" | "page_section" | "category_cover" | "category_gallery" | "style" | "certification" | "sustainability_pillar" | "team_member";
+                            kind: "settings_logo" | "settings_og_image" | "page_og_image" | "page_section" | "category_cover" | "category_gallery" | "style" | "certification" | "sustainability_pillar" | "team_member" | "site_block";
                             id: string;
                             parentId: string | null;
                             label: string;
@@ -3424,6 +3459,17 @@ export interface operations {
                                     }[];
                                 }[];
                             };
+                            blocks: {
+                                header: {
+                                    [key: string]: unknown;
+                                };
+                                footer: {
+                                    [key: string]: unknown;
+                                };
+                                intro: {
+                                    [key: string]: unknown;
+                                };
+                            };
                         };
                     };
                 };
@@ -3767,6 +3813,265 @@ export interface operations {
                 content?: never;
             };
             /** @description Requires permission: content.write (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminListSiteBlocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            key: "header" | "footer" | "intro";
+                            name: string;
+                            description: string;
+                            fields: {
+                                /** @enum {string} */
+                                kind: "text" | "paragraphs" | "lines" | "href" | "image" | "icon" | "select" | "boolean" | "number" | "color" | "list";
+                                name: string;
+                                label: string;
+                                hint?: string;
+                                optional?: boolean;
+                                multiline?: boolean;
+                                max?: number;
+                                maxItems?: number;
+                                min?: number;
+                                options?: {
+                                    value: string;
+                                    label: string;
+                                }[];
+                                default?: string | boolean;
+                                itemLabel?: string;
+                                fields?: {
+                                    /** @enum {string} */
+                                    kind: "text" | "paragraphs" | "lines" | "href" | "image" | "icon" | "select" | "boolean" | "number" | "color";
+                                    name: string;
+                                    label: string;
+                                    hint?: string;
+                                    optional?: boolean;
+                                    multiline?: boolean;
+                                    max?: number;
+                                    maxItems?: number;
+                                    min?: number;
+                                    options?: {
+                                        value: string;
+                                        label: string;
+                                    }[];
+                                    default?: string | boolean;
+                                }[];
+                            }[];
+                            data: {
+                                [key: string]: unknown;
+                            };
+                            /** Format: date-time */
+                            updatedAt: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: settings.manage (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminGetSiteBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: "header" | "footer" | "intro";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            key: "header" | "footer" | "intro";
+                            name: string;
+                            description: string;
+                            fields: {
+                                /** @enum {string} */
+                                kind: "text" | "paragraphs" | "lines" | "href" | "image" | "icon" | "select" | "boolean" | "number" | "color" | "list";
+                                name: string;
+                                label: string;
+                                hint?: string;
+                                optional?: boolean;
+                                multiline?: boolean;
+                                max?: number;
+                                maxItems?: number;
+                                min?: number;
+                                options?: {
+                                    value: string;
+                                    label: string;
+                                }[];
+                                default?: string | boolean;
+                                itemLabel?: string;
+                                fields?: {
+                                    /** @enum {string} */
+                                    kind: "text" | "paragraphs" | "lines" | "href" | "image" | "icon" | "select" | "boolean" | "number" | "color";
+                                    name: string;
+                                    label: string;
+                                    hint?: string;
+                                    optional?: boolean;
+                                    multiline?: boolean;
+                                    max?: number;
+                                    maxItems?: number;
+                                    min?: number;
+                                    options?: {
+                                        value: string;
+                                        label: string;
+                                    }[];
+                                    default?: string | boolean;
+                                }[];
+                            }[];
+                            data: {
+                                [key: string]: unknown;
+                            };
+                            /** Format: date-time */
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: settings.manage (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown block */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminUpdateSiteBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: "header" | "footer" | "intro";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    data: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            key: "header" | "footer" | "intro";
+                            name: string;
+                            description: string;
+                            fields: {
+                                /** @enum {string} */
+                                kind: "text" | "paragraphs" | "lines" | "href" | "image" | "icon" | "select" | "boolean" | "number" | "color" | "list";
+                                name: string;
+                                label: string;
+                                hint?: string;
+                                optional?: boolean;
+                                multiline?: boolean;
+                                max?: number;
+                                maxItems?: number;
+                                min?: number;
+                                options?: {
+                                    value: string;
+                                    label: string;
+                                }[];
+                                default?: string | boolean;
+                                itemLabel?: string;
+                                fields?: {
+                                    /** @enum {string} */
+                                    kind: "text" | "paragraphs" | "lines" | "href" | "image" | "icon" | "select" | "boolean" | "number" | "color";
+                                    name: string;
+                                    label: string;
+                                    hint?: string;
+                                    optional?: boolean;
+                                    multiline?: boolean;
+                                    max?: number;
+                                    maxItems?: number;
+                                    min?: number;
+                                    options?: {
+                                        value: string;
+                                        label: string;
+                                    }[];
+                                    default?: string | boolean;
+                                }[];
+                            }[];
+                            data: {
+                                [key: string]: unknown;
+                            };
+                            /** Format: date-time */
+                            updatedAt: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: settings.manage (FORBIDDEN) */
             403: {
                 headers: {
                     [name: string]: unknown;

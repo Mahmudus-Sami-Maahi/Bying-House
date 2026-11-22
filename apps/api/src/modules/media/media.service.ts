@@ -118,7 +118,7 @@ export class MediaService {
 
   /** Every place the image is referenced: foreign keys plus page-section JSON. */
   async usage(id: string): Promise<MediaUsage[]> {
-    const [settings, pages, covers, gallery, styles, certifications, pillars, team, sections] = await Promise.all([
+    const [settings, pages, covers, gallery, styles, certifications, pillars, team, sections, blocks] = await Promise.all([
       this.prisma.siteSettings.findMany({
         where: { OR: [{ logoId: id }, { defaultOgImageId: id }] },
         select: { logoId: true, defaultOgImageId: true },
@@ -142,6 +142,9 @@ export class MediaService {
         FROM page_section s JOIN page p ON p.id = s.page_id
         WHERE s.data::text LIKE ${`%"${id}"%`}
         ORDER BY p.title, s.position`,
+      // Header / footer / intro blocks: image fields hold the id as a string, like sections.
+      this.prisma.$queryRaw<{ key: string }[]>`
+        SELECT key FROM site_block WHERE data::text LIKE ${`%"${id}"%`} ORDER BY key`,
     ]);
     const usage: MediaUsage[] = [];
     for (const s of settings) {
@@ -164,6 +167,8 @@ export class MediaService {
       usage.push({ kind: 'sustainability_pillar', id: p.id, parentId: null, label: `Sustainability pillar “${p.title}”` });
     }
     for (const t of team) usage.push({ kind: 'team_member', id: t.id, parentId: null, label: `Team member “${t.name}”: portrait` });
+    const blockNames: Record<string, string> = { header: 'Header', footer: 'Footer', intro: 'Intro screen' };
+    for (const b of blocks) usage.push({ kind: 'site_block', id: b.key, parentId: null, label: `${blockNames[b.key] ?? b.key}: image` });
     return usage;
   }
 

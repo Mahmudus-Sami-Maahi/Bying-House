@@ -37,6 +37,8 @@ function usageHref(u: Usage): string | null {
       return `/admin/content/certifications/${u.id}`;
     case "sustainability_pillar":
       return `/admin/content/sustainability-pillars/${u.id}`;
+    case "site_block":
+      return `/admin/site-blocks#block-${u.id}`;
     case "team_member":
       return `/admin/content/team/${u.id}`;
     default:

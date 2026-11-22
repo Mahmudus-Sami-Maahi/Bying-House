@@ -52,6 +52,7 @@ export const USAGE_KINDS = [
   'certification',
   'sustainability_pillar',
   'team_member',
+  'site_block',
 ] as const;
 
 /** One place an image is used. `parentId` is the page or category the item belongs to. */

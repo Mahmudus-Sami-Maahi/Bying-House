@@ -5,6 +5,8 @@ import { Public, RequirePermissions } from '../../common/auth/decorators.js';
 import { PERMISSIONS } from '../access-control/permissions.js';
 import { publicNavItemSchema } from '../navigation/navigation.schemas.js';
 import { NavigationService } from '../navigation/navigation.service.js';
+import { publicBlocksSchema } from '../site-blocks/site-blocks.schemas.js';
+import { SiteBlocksService } from '../site-blocks/site-blocks.service.js';
 import {
   settingsResponseSchema,
   settingsSchema,
@@ -45,6 +47,8 @@ export const publicSiteSchema = z.object({
     settings: publicSettingsSchema,
     /** Keyed by menu: header, footer_company, footer_expertise. Only visible items. */
     menus: z.record(z.string(), z.array(publicNavItemSchema)),
+    /** Header, footer and intro screen (defaults filled in; images resolved). */
+    blocks: publicBlocksSchema,
   }),
 });
 
@@ -55,17 +59,18 @@ export class PublicSiteController {
   constructor(
     private readonly settings: SettingsService,
     private readonly navigation: NavigationService,
+    private readonly blocks: SiteBlocksService,
   ) {}
 
   @Get()
   @ApiOperation({
-    summary: 'Site settings and all visible menus in one call (used by the website layout)',
+    summary: 'Site settings, visible menus and the header/footer/intro blocks in one call (used by the website layout)',
     operationId: 'publicSite',
   })
   @ApiOkResponse({ standardSchema: publicSiteSchema })
   async site() {
-    const [settings, menus] = await Promise.all([this.settings.get(), this.navigation.publicMenus()]);
+    const [settings, menus, blocks] = await Promise.all([this.settings.get(), this.navigation.publicMenus(), this.blocks.publicBlocks()]);
     const { createdAt: _c, updatedAt: _u, ...publicSettings } = settings;
-    return { settings: publicSettings, menus };
+    return { settings: publicSettings, menus, blocks };
   }
 }

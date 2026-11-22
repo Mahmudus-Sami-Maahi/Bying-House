@@ -104,6 +104,20 @@ const images = (max: number, min = 0) =>
     { min, max },
   );
 
+/** How much a section's photo drifts while scrolling (parallax). */
+const motion = f.select(
+  'motion',
+  'Image motion',
+  [
+    { value: 'normal', label: 'Normal' },
+    { value: 'subtle', label: 'Subtle' },
+    { value: 'strong', label: 'Strong' },
+    { value: 'off', label: 'Off (still image)' },
+  ],
+  'normal',
+  { hint: 'How much the photo drifts while the page scrolls. Visitors who prefer reduced motion always see a still image.' },
+);
+
 const statsGroup = (name: string, label: string, withNone: boolean) =>
   f.select(
     name,
@@ -144,6 +158,21 @@ export const SECTION_TYPES: readonly SectionTypeDefinition[] = [
         [f.image('image', 'Image'), f.text('alt', 'Description for screen readers', 200, { optional: true })],
         { min: 1, max: 6, hint: 'Inner page banners use the first image; the home page cycles through them.' },
       ),
+      f.select(
+        'slideEffect',
+        'Slideshow effect (home page)',
+        [
+          { value: 'fade-zoom', label: 'Fade with slow zoom' },
+          { value: 'fade', label: 'Fade' },
+          { value: 'slide', label: 'Slide sideways' },
+        ],
+        'fade-zoom',
+      ),
+      f.number('slideSeconds', 'Seconds per image (home page)', 3, 20, { optional: true, hint: 'Default 6 seconds.' }),
+      f.boolean('autoplay', 'Change images automatically (home page)', true, {
+        hint: 'When off, visitors change images with the dots.',
+      }),
+      motion,
       f.text('breadcrumb', 'Breadcrumb label', 80, { optional: true, hint: 'Defaults to the page title.' }),
       actions(3),
       f.select(
@@ -185,6 +214,7 @@ export const SECTION_TYPES: readonly SectionTypeDefinition[] = [
       f.paragraphs('paragraphs', 'Text', { optional: true, hint: 'The first paragraph is shown larger. Separate paragraphs with a blank line. ' + PLACEHOLDER_HINT }),
       f.image('image', 'Image'),
       f.text('imageAlt', 'Image description for screen readers', 200, { optional: true }),
+      motion,
       f.select(
         'imageSide',
         'Image position',
@@ -419,6 +449,7 @@ export const SECTION_TYPES: readonly SectionTypeDefinition[] = [
       ),
       ...heading({ title: 'optional' }),
       f.image('image', 'Background photo', { optional: true }),
+      motion,
       f.boolean('showMarkets', 'Show the markets as scrolling words', false),
       f.textarea('closingText', 'Closing text', 300, { optional: true }),
       ...cta,
@@ -441,6 +472,7 @@ export const SECTION_TYPES: readonly SectionTypeDefinition[] = [
         'mosaic',
       ),
       images(8, 1),
+      motion,
       actions(2),
       background(['default', 'muted']),
     ],
@@ -455,6 +487,7 @@ export const SECTION_TYPES: readonly SectionTypeDefinition[] = [
         max: 12,
       }),
       images(3),
+      motion,
     ],
   },
   {
@@ -468,6 +501,7 @@ export const SECTION_TYPES: readonly SectionTypeDefinition[] = [
         max: 12,
       }),
       images(3),
+      motion,
     ],
   },
   {
@@ -501,6 +535,7 @@ export const SECTION_TYPES: readonly SectionTypeDefinition[] = [
       accent,
       f.textarea('description', 'Text', 600),
       f.image('image', 'Background photo'),
+      motion,
     ],
   },
   {

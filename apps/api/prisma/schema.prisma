@@ -362,6 +362,17 @@ model PageSection {
   @@map("page_section")
 }
 
+/// Site-wide blocks outside the pages: "header", "footer" and "intro" (the first-visit screen).
+/// `data` is validated by the block's field list (src/modules/site-blocks/block-types.ts),
+/// like page sections; image fields hold media ids.
+model SiteBlock {
+  key       String   @id @db.VarChar(32)
+  data      Json     @default("{}") @db.JsonB
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("site_block")
+}
+
 // ---------------------------------------------------------------------------
 // Catalog
 // ---------------------------------------------------------------------------

@@ -816,3 +816,13 @@ Requested by the owner on 2026-11-22 (upload, change and remove a category's ban
 - API: `coverId` accepts `null` (= no banner). On create it defaults to `null`; on update, leaving it out keeps the current banner. `cover` in responses is nullable.
 - Website: without a banner the category hero and card show the plain dark background; sharing images fall back to the site default.
 - Admin: a "Banner image" card on each category page uploads a new image (through the existing streaming upload route) and sets it as the banner, or removes the banner; the details picker offers "No image" and always lists the current banner.
+
+## 32. Amendment after Phase 11: header, footer and intro blocks; animation settings
+
+Requested by the owner on 2026-11-22 (edit header and footer, change animated images, "as separate chunks").
+
+- New table `site_block` (migration `20261122010000_site_blocks`): one row per block `header`, `footer`, `intro`, `data` JSONB validated by the block's field list (`apps/api/src/modules/site-blocks/block-types.ts`), using the same field language as page sections. Every field has a default equal to the original design; an emptied text falls back to it.
+- API: `GET /admin/site-blocks`, `GET|PUT /admin/site-blocks/:key` (settings.manage, audited, revalidates `settings`). `GET /public/site` now also returns `blocks` (defaults filled in, images resolved). Images used by blocks count as "in use" in the media library.
+- Website: header button, mobile-menu extras, floating WhatsApp button and message, uploaded logo (light/dark), footer tagline, button, headings, social links, collection row and bottom line, and the intro screen (on/off, logo, text, duration) read the blocks. The intro curtain stays in the static shell (no flash); its contents stream in, and a switched-off intro is remembered in the browser (`localStorage mmf:intro-off`).
+- Page sections: the hero gets `slideEffect` (fade-zoom / fade / slide), `slideSeconds` (3–20, default 6) and `autoplay`; seven section types with moving photos get `motion` (normal / subtle / strong / off). Existing sections take the defaults, so the site is unchanged until edited.
+- Admin: new screen **Header & footer** (`/admin/site-blocks`) with one editor per block.

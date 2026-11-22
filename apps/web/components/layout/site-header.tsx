@@ -5,7 +5,9 @@ import { ArrowUpRight, ChevronDown, Mail, Menu, MessageCircle, Phone, X } from "
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type { BrandLogo, SocialLink } from "@/lib/content/site-blocks";
 import { Logo } from "../brand/logo";
+import { SocialLinks } from "../brand/social-icon";
 import { button } from "../ui";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -25,7 +27,17 @@ export interface HeaderContact {
   whatsappUrl: string | null;
 }
 
-export function SiteHeader({ nav, contact }: { nav: HeaderNavItem[]; contact: HeaderContact }) {
+/** Editable parts of the header (Admin → Header & footer → Header). */
+export interface HeaderOptions {
+  /** null = the header button is switched off. */
+  cta: { label: string; href: string } | null;
+  showContacts: boolean;
+  whatsappLabel: string;
+  social: SocialLink[];
+  brand: BrandLogo | null;
+}
+
+export function SiteHeader({ nav, contact, options }: { nav: HeaderNavItem[]; contact: HeaderContact; options: HeaderOptions }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -82,7 +94,7 @@ export function SiteHeader({ nav, contact }: { nav: HeaderNavItem[]; contact: He
       }`}
     >
       <div className="container-page flex h-20 items-center justify-between gap-6">
-        <Logo tone={solid ? "dark" : "light"} className="relative z-10" />
+        <Logo tone={solid ? "dark" : "light"} brand={options.brand} className="relative z-10" />
 
         <nav aria-label="Main" className="hidden xl:block">
           <ul className="flex items-center gap-1">
@@ -156,12 +168,11 @@ export function SiteHeader({ nav, contact }: { nav: HeaderNavItem[]; contact: He
         </nav>
 
         <div className="relative z-10 flex items-center gap-2">
-          <Link
-            href="/contact?type=quotation"
-            className={button(solid ? "primary" : "light", "sm", "max-sm:hidden")}
-          >
-            Request a Quote
-          </Link>
+          {options.cta && (
+            <Link href={options.cta.href} className={button(solid ? "primary" : "light", "sm", "max-sm:hidden")}>
+              {options.cta.label}
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
@@ -219,6 +230,7 @@ export function SiteHeader({ nav, contact }: { nav: HeaderNavItem[]; contact: He
                     </motion.li>
                   ))}
               </motion.ul>
+              {options.showContacts && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1, transition: { delay: 0.6 } }}
@@ -242,17 +254,25 @@ export function SiteHeader({ nav, contact }: { nav: HeaderNavItem[]; contact: He
                     className="flex items-center gap-2 hover:text-white"
                   >
                     <MessageCircle className="size-4 text-gold-bright" aria-hidden="true" />
-                    WhatsApp us
+                    {options.whatsappLabel}
                   </a>
                 )}
               </motion.div>
-              <Link
-                href="/contact?type=quotation"
-                onClick={() => setMenuOpen(false)}
-                className={button("light", "lg", "mt-10 w-full sm:hidden")}
-              >
-                Request a Quote
-              </Link>
+              )}
+              {options.social.length > 0 && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.7 } }} className="mt-8">
+                  <SocialLinks links={options.social} />
+                </motion.div>
+              )}
+              {options.cta && (
+                <Link
+                  href={options.cta.href}
+                  onClick={() => setMenuOpen(false)}
+                  className={button("light", "lg", "mt-10 w-full sm:hidden")}
+                >
+                  {options.cta.label}
+                </Link>
+              )}
             </nav>
           </motion.div>
         )}

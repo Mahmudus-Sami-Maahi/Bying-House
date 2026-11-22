@@ -4,6 +4,8 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, apiUntyped } from "@/lib/api/client";
 import { apiErrorToForm } from "./content-forms";
+import { parseSectionData, toFormErrors } from "./section-forms";
+import type { FieldDescriptor } from "./section-types";
 import { fields, formError, formSuccess, type AdminFormState } from "./form-state";
 import { LOGIN_PATH, sessionToken } from "./session";
 
@@ -333,4 +335,26 @@ export async function setStyleStatus(categoryId: string, slug: string, styleId: 
   updateTag("catalog");
   updateTag(`category:${slug}`);
   refresh();
+}
+
+// ------------------------------------------------------------- header / footer / intro blocks
+
+/**
+ * Saves one site block (Admin → Header & footer). The field list comes from the API, so the form,
+ * the parsing here and the API's validation always agree. Empty texts fall back to the original
+ * wording on the website.
+ */
+export async function saveSiteBlock(key: "header" | "footer" | "intro", _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const t = await token();
+  const block = await api("get", "/api/v1/admin/site-blocks/{key}", { token: t, params: { key } });
+  if (!block.ok) return formError(block.error.message);
+  const { data, values } = parseSectionData(block.data.fields as FieldDescriptor[], formData);
+  const result = await api("put", "/api/v1/admin/site-blocks/{key}", { token: t, params: { key }, body: { data } });
+  if (!result.ok) {
+    const state = apiErrorToForm(result.error, values);
+    return { ...state, errors: toFormErrors(state.errors) };
+  }
+  updateTag("settings");
+  refresh();
+  return formSuccess("Saved. The website shows the change now.");
 }

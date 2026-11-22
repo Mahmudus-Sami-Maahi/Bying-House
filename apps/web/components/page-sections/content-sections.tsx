@@ -8,6 +8,7 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { FeatureGrid, InquiryCta, Marquee, Split } from "@/components/sections/blocks";
 import { lead } from "@/components/ui";
 import { iconFor } from "@/lib/icons";
+import { motionStrength } from "@/lib/motion";
 import { photo } from "@/lib/site";
 import {
   Actions,
@@ -180,7 +181,7 @@ export function GallerySection({ id, data }: SectionProps) {
       <div className="mt-16 grid auto-rows-[220px] grid-cols-2 gap-4 sm:auto-rows-[260px] lg:grid-cols-4">
         {images.slice(0, MOSAIC.length).map((tile, i) => (
           <Reveal key={`${tile.url}-${i}`} delay={i * 0.08} className={MOSAIC[i].cls}>
-            <ParallaxImage id={tile.url} alt={tile.alt} strength={10} className="h-full rounded-[1.25rem]" sizes={MOSAIC[i].sizes} width={1200} />
+            <ParallaxImage id={tile.url} alt={tile.alt} strength={motionStrength(10, data.motion)} className="h-full rounded-[1.25rem]" sizes={MOSAIC[i].sizes} width={1200} />
           </Reveal>
         ))}
       </div>
@@ -215,14 +216,15 @@ export function PaletteSection({ id, data }: SectionProps) {
             ))}
           </Stagger>
         </div>
-        <ImageTrio images={images} />
+        <ImageTrio images={images} motion={data.motion} />
       </div>
     </section>
   );
 }
 
 /** One tall image beside two square ones (palette); the region list uses a wide one above two squares. */
-function ImageTrio({ images, wideFirst = false }: { images: { url: string; alt: string }[]; wideFirst?: boolean }) {
+function ImageTrio({ images, wideFirst = false, motion }: { images: { url: string; alt: string }[]; wideFirst?: boolean; motion?: unknown }) {
+  const strength = motionStrength(14, motion);
   if (images.length === 0) return null;
   const [first, ...rest] = images;
   return (
@@ -232,9 +234,10 @@ function ImageTrio({ images, wideFirst = false }: { images: { url: string; alt: 
         alt={first.alt}
         className={wideFirst ? "col-span-2 aspect-[16/10] rounded-[1.5rem]" : "row-span-2 aspect-[3/5] rounded-[1.5rem]"}
         sizes={wideFirst ? "(min-width: 1024px) 45vw, 100vw" : "25vw"}
+        strength={strength}
       />
       {rest.slice(0, 2).map((img, i) => (
-        <ParallaxImage key={`${img.url}-${i}`} id={img.url} alt={img.alt} className="aspect-square rounded-[1.5rem]" sizes="25vw" width={900} />
+        <ParallaxImage key={`${img.url}-${i}`} id={img.url} alt={img.alt} className="aspect-square rounded-[1.5rem]" sizes="25vw" width={900} strength={strength} />
       ))}
     </div>
   );
@@ -258,7 +261,7 @@ export function RegionListSection({ id, data }: SectionProps) {
             ))}
           </ul>
         </div>
-        <ImageTrio images={imageList(data, "images")} wideFirst />
+        <ImageTrio images={imageList(data, "images")} wideFirst motion={data.motion} />
       </div>
     </section>
   );
@@ -275,6 +278,7 @@ export function InquiryBannerSection({ data }: SectionProps) {
       accent={strings(data, "accent")}
       description={str(data, "description") || undefined}
       image={img?.url ?? ""}
+      motion={str(data, "motion")}
     />
   );
 }
@@ -468,7 +472,7 @@ export function SplitSection({
     ) : undefined;
 
   const content = (
-    <Split image={img?.url ?? ""} imageAlt={str(data, "imageAlt") || img?.alt || ""} reverse={str(data, "imageSide") === "right"} badge={badge}>
+    <Split image={img?.url ?? ""} imageAlt={str(data, "imageAlt") || img?.alt || ""} reverse={str(data, "imageSide") === "right"} badge={badge} motion={str(data, "motion")}>
       <Heading id={id} data={data} />
       {paragraphs.length > 0 && (
         <Reveal delay={0.15}>

@@ -21,6 +21,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { NavigationModule } from './modules/navigation/navigation.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
+import { SiteBlocksModule } from './modules/site-blocks/site-blocks.module.js';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { SettingsModule } from './modules/settings/settings.module.js';
     MailModule,
     MediaModule,
     SettingsModule,
+    SiteBlocksModule,
     NavigationModule,
     CollectionsModule,
     CatalogModule,

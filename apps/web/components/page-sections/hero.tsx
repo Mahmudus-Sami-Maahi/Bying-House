@@ -22,6 +22,7 @@ export function HeroSection({ id, data, nextId, pageTitle }: SectionProps & { pa
       image={first?.url ?? ""}
       imageAlt={first?.alt ?? ""}
       crumbs={[{ label: str(data, "breadcrumb") || pageTitle }]}
+      motion={str(data, "motion")}
     >
       {hasExtras(data) ? (
         <>
@@ -47,7 +48,14 @@ function HomeHero({ data, nextId }: SectionProps) {
   const slides = items(data).map((s) => ({ id: s.url, label: s.alt }));
   return (
     <section className="grain relative isolate flex min-h-[100svh] flex-col overflow-hidden text-white">
-      {slides.length > 0 && <HeroSlideshow slides={slides} />}
+      {slides.length > 0 && (
+        <HeroSlideshow
+          slides={slides}
+          interval={(typeof data.slideSeconds === "number" ? data.slideSeconds : 6) * 1000}
+          effect={str(data, "slideEffect")}
+          autoplay={data.autoplay !== false}
+        />
+      )}
       <div className="container-page flex flex-1 flex-col justify-center pt-32 pb-28">
         {str(data, "eyebrow") && (
           <Reveal y={12}>

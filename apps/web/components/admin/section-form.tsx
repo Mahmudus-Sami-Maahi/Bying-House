@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useActionState, useId, useState } from "react";
 import { saveSection } from "@/lib/admin/page-actions";
+import { saveSiteBlock } from "@/lib/admin/site-actions";
 import { type AdminFormState, idleForm } from "@/lib/admin/form-state";
 import { fieldName, type FieldDescriptor, type SectionTypeDescriptor } from "@/lib/admin/section-types";
 import { photo } from "@/lib/site";
@@ -67,6 +68,38 @@ export function SectionForm({ pageId, slug, type, section, afterId = null, media
 
       <FormAlert state={state} />
       <SubmitButton pendingText="Saving…">{section ? "Save section" : "Add section"}</SubmitButton>
+    </form>
+  );
+}
+
+export interface BlockFormProps {
+  block: { key: "header" | "footer" | "intro"; name: string; fields: FieldDescriptor[]; data: Data; updatedAt: string | null };
+  media: MediaOption[];
+}
+
+/**
+ * Editor for one site block (header, footer, intro screen), drawn from the block's field list
+ * (GET /admin/site-blocks) with the same field controls as page sections.
+ */
+export function BlockForm({ block, media }: BlockFormProps) {
+  const [state, action] = useActionState(saveSiteBlock.bind(null, block.key), idleForm);
+  return (
+    <form action={action} noValidate className="space-y-6">
+      {block.fields.map((field) =>
+        field.kind === "list" ? (
+          <ListField
+            key={`${field.name}-${block.updatedAt ?? "new"}`}
+            field={field}
+            state={state}
+            items={asItems(block.data[field.name])}
+            media={media}
+          />
+        ) : (
+          <ScalarField key={field.name} field={field} name={fieldName(field.name)} state={state} value={block.data[field.name]} media={media} />
+        ),
+      )}
+      <FormAlert state={state} />
+      <SubmitButton pendingText="Saving…">Save {block.name.toLowerCase()}</SubmitButton>
     </form>
   );
 }

@@ -10,7 +10,8 @@ import { useSyncExternalStore } from "react";
  * site from another root layout (e.g. from the admin panel). So the tag is rendered on the server and kept
  * during hydration (where it matches the server HTML), but never created on the client.
  */
-const SCRIPT = `try{var k="mmf:intro";if(!sessionStorage.getItem(k)&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.intro="1";sessionStorage.setItem(k,"1")}}catch(e){}`;
+// Skipped when the intro was switched off (remembered by RememberIntro, key "mmf:intro-off").
+const SCRIPT = `try{var k="mmf:intro";if(!sessionStorage.getItem(k)&&localStorage.getItem("mmf:intro-off")!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.intro="1";sessionStorage.setItem(k,"1")}}catch(e){}`;
 
 const subscribe = () => () => {};
 

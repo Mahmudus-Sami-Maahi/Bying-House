@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ApiError, type Fetched, publicGetResilient } from "@/lib/api/client";
 import { iconFor } from "@/lib/icons";
+import { readFooter, readHeader, readIntro } from "./site-blocks";
 
 /*
  * Public content, read from the API and cached by Next.js (design §10.5, D14).
@@ -48,6 +49,13 @@ export type MenuItem = SiteData["menus"][string][number];
 export async function getSite(): Promise<SiteData> {
   await connection();
   return cachedSite();
+}
+
+/** The header, footer and intro blocks (Admin → Header & footer), typed and with defaults. */
+export async function getSiteBlocks() {
+  const site = await getSite();
+  const blocks = (site as { blocks?: Record<string, Record<string, unknown>> }).blocks ?? {};
+  return { header: readHeader(blocks.header), footer: readFooter(blocks.footer), intro: readIntro(blocks.intro) };
 }
 
 export function whatsappLink(settings: Pick<SiteSettings, "whatsappNumber">, text = "Hello MetaMax Fashions, I would like to discuss a sourcing inquiry.") {

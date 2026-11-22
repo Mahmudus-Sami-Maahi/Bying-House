@@ -1,7 +1,10 @@
 import { MessageCircle } from "lucide-react";
 
-/** Floating WhatsApp link; the number comes from the CMS settings (hidden when none is set). */
-export function WhatsAppButton({ href }: { href: string | null }) {
+/**
+ * Floating WhatsApp link. The number comes from the CMS settings, the text and the on/off switch
+ * from the Header block (hidden when either says so).
+ */
+export function WhatsAppButton({ href, label = "WhatsApp" }: { href: string | null; label?: string }) {
   if (!href) return null;
   return (
     <a
@@ -14,8 +17,8 @@ export function WhatsAppButton({ href }: { href: string | null }) {
         <span className="absolute inset-0 animate-ping rounded-full bg-white/30 motion-reduce:hidden" />
         <MessageCircle className="relative size-6" aria-hidden="true" />
       </span>
-      <span className="hidden sm:inline">WhatsApp</span>
-      <span className="sr-only sm:hidden">Chat on WhatsApp</span>
+      <span className="hidden sm:inline">{label}</span>
+      <span className="sr-only sm:hidden">{label}</span>
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );

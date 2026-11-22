@@ -25,6 +25,7 @@ import {
   getQualitySteps,
   getServices,
   getSite,
+  getSiteBlocks,
   getStandards,
   getStats,
   getSustainability,
@@ -32,6 +33,7 @@ import {
   getValues,
   whatsappLink,
 } from "@/lib/content/loaders";
+import { motionStrength } from "@/lib/motion";
 import { absoluteUrl, photo } from "@/lib/site";
 import { FeatureCards, FeatureGridFor, MarqueeBand, MessageSection, SplitCustomList, SplitList, SplitSection } from "./content-sections";
 import {
@@ -389,7 +391,7 @@ export async function StatsSection({ id, data }: SectionProps) {
   const closing = str(data, "closingText");
   return (
     <section className="grain relative isolate overflow-hidden bg-night py-24 text-white lg:py-32" aria-labelledby={headingId(id, data)}>
-      {bgImage && <ParallaxImage id={bgImage.url} alt="" className="absolute inset-0 -z-10 opacity-25" strength={20} />}
+      {bgImage && <ParallaxImage id={bgImage.url} alt="" className="absolute inset-0 -z-10 opacity-25" strength={motionStrength(20, data.motion)} />}
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-night via-night/80 to-night" />
       <div className="container-page">
         <Heading id={id} data={data} tone="light" />
@@ -639,8 +641,8 @@ export async function ContactFormSection({ data }: SectionProps) {
 }
 
 async function HeadOffice() {
-  const { settings: s } = await getSite();
-  const whatsapp = whatsappLink(s);
+  const [{ settings: s }, { header }] = await Promise.all([getSite(), getSiteBlocks()]);
+  const whatsapp = whatsappLink(s, header.whatsappMessage);
   return (
     <Reveal delay={0.1} className="grain relative overflow-hidden rounded-[2rem] bg-night p-8 text-white sm:p-10">
       <h2 className="text-xs font-semibold tracking-[0.24em] text-gold-bright uppercase">Head office</h2>

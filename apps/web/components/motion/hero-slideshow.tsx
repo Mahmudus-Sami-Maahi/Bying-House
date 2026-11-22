@@ -10,17 +10,57 @@ interface Slide {
   label: string;
 }
 
-/** Cinematic cross-fading hero imagery with a slow Ken Burns zoom. */
-export function HeroSlideshow({ slides, interval = 6000 }: { slides: Slide[]; interval?: number }) {
+export type SlideEffect = "fade-zoom" | "fade" | "slide";
+
+/** Enter / leave animation per effect (set in Admin → Pages → Home → hero section). */
+function frames(effect: SlideEffect, interval: number) {
+  switch (effect) {
+    case "fade":
+      return { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { opacity: { duration: 1.4 } } };
+    case "slide":
+      return {
+        initial: { x: "100%" },
+        animate: { x: "0%" },
+        exit: { x: "-100%" },
+        transition: { x: { duration: 1.1, ease: [0.76, 0, 0.24, 1] as const } },
+      };
+    default:
+      return {
+        initial: { opacity: 0, scale: 1.12 },
+        animate: { opacity: 1, scale: 1.02 },
+        exit: { opacity: 0 },
+        transition: { opacity: { duration: 1.6 }, scale: { duration: interval / 1000 + 1.6, ease: "linear" as const } },
+      };
+  }
+}
+
+/**
+ * Cinematic hero imagery. Effect, seconds per image and auto-play come from the hero section
+ * (defaults: fade with a slow Ken Burns zoom, 6 seconds, automatic). Visitors who prefer reduced
+ * motion get no automatic changes.
+ */
+export function HeroSlideshow({
+  slides,
+  interval = 6000,
+  effect = "fade-zoom",
+  autoplay = true,
+}: {
+  slides: Slide[];
+  interval?: number;
+  effect?: SlideEffect | string;
+  autoplay?: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduce = useReducedMotion();
+  const kind: SlideEffect = effect === "fade" || effect === "slide" ? effect : "fade-zoom";
+  const motionProps = frames(kind, interval);
 
   useEffect(() => {
-    if (paused || reduce || slides.length < 2) return;
+    if (!autoplay || paused || reduce || slides.length < 2) return;
     const t = setInterval(() => setIndex((i) => (i + 1) % slides.length), interval);
     return () => clearInterval(t);
-  }, [paused, reduce, interval, slides.length]);
+  }, [autoplay, paused, reduce, interval, slides.length]);
 
   // An empty list shows the dark background only; a shrunken one never points past its end.
   const slide = slides[index % Math.max(slides.length, 1)];
@@ -32,10 +72,10 @@ export function HeroSlideshow({ slides, interval = 6000 }: { slides: Slide[]; in
         <motion.div
           key={slide.id}
           className="absolute inset-0"
-          initial={{ opacity: 0, scale: 1.12 }}
-          animate={{ opacity: 1, scale: 1.02 }}
-          exit={{ opacity: 0 }}
-          transition={{ opacity: { duration: 1.6 }, scale: { duration: interval / 1000 + 1.6, ease: "linear" } }}
+          initial={motionProps.initial}
+          animate={motionProps.animate}
+          exit={motionProps.exit}
+          transition={motionProps.transition}
         >
           <Image
             src={photo(slide.id, 2400)}
@@ -70,6 +110,7 @@ export function HeroSlideshow({ slides, interval = 6000 }: { slides: Slide[]; in
             </li>
           ))}
         </ul>
+        {autoplay && slides.length > 1 && (
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
@@ -78,6 +119,7 @@ export function HeroSlideshow({ slides, interval = 6000 }: { slides: Slide[]; in
           {paused ? "Play" : "Pause"}
           <span className="sr-only"> slideshow</span>
         </button>
+        )}
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
-import { site } from "@/lib/site";
+import type { BrandLogo } from "@/lib/content/site-blocks";
+import { photo, site } from "@/lib/site";
 
 /**
  * "MMF" monogram in a ring, redrawn from the business card. Replace with the
@@ -19,7 +21,22 @@ export function LogoMark({ className = "" }: { className?: string }) {
   );
 }
 
-export function Logo({ tone = "dark", className = "" }: { tone?: "dark" | "light"; className?: string }) {
+/**
+ * The site logo, linking home. With `brand` (an uploaded logo from Admin → Header & footer) the
+ * image is shown — its light version on dark backgrounds, its dark version on light ones;
+ * otherwise the built-in monogram and wordmark.
+ */
+export function Logo({ tone = "dark", className = "", brand = null }: { tone?: "dark" | "light"; className?: string; brand?: BrandLogo | null }) {
+  if (brand) {
+    const img = tone === "light" ? brand.light : brand.dark;
+    const height = 44;
+    const width = img.width && img.height ? Math.round((img.width / img.height) * height) : 176;
+    return (
+      <Link href="/" aria-label={`${site.name} — home`} className={`inline-flex items-center ${className}`}>
+        <Image src={photo(img.url, 480)} alt="" width={width} height={height} className="h-10 w-auto max-w-[14rem] object-contain" preload />
+      </Link>
+    );
+  }
   return (
     <Link href="/" aria-label={`${site.name} — home`} className={`group inline-flex items-center gap-3 ${className}`}>
       <LogoMark

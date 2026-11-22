@@ -3,9 +3,10 @@ import { ArrowUpRight, MessageCircle } from "lucide-react";
 import Link from "next/link";
 
 import { Suspense } from "react";
-import { getSite, whatsappLink } from "@/lib/content/loaders";
+import { getSite, getSiteBlocks, whatsappLink } from "@/lib/content/loaders";
 import { AnimatedHeading } from "../motion/animated-heading";
 import { Counter } from "../motion/counter";
+import { motionStrength } from "@/lib/motion";
 import { ParallaxImage } from "../motion/parallax-image";
 import { Reveal, Stagger, StaggerItem } from "../motion/reveal";
 import { button, eyebrow, eyebrowLight, lead } from "../ui";
@@ -179,17 +180,20 @@ export function InquiryCta({
   accent = ["together", "next"],
   description = "Share your tech pack, target price and quantities. Our team replies within one business day with costing, factory recommendations and a sampling plan.",
   image,
+  motion,
 }: {
   kicker?: string;
   title?: string;
   accent?: string[];
   description?: string;
   image: string;
+  /** Section setting "Image motion" (normal / subtle / strong / off). */
+  motion?: string;
 }) {
   return (
     <section className="container-page py-24 lg:py-32" aria-label="Start an inquiry">
       <div className="grain relative isolate overflow-hidden rounded-[2rem] bg-night px-6 py-16 text-white sm:px-12 lg:px-20 lg:py-24">
-        {image && <ParallaxImage id={image} alt="" className="absolute inset-0 -z-10 opacity-35" strength={20} sizes="(min-width: 1344px) 1300px, 100vw" />}
+        {image && <ParallaxImage id={image} alt="" className="absolute inset-0 -z-10 opacity-35" strength={motionStrength(20, motion)} sizes="(min-width: 1344px) 1300px, 100vw" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-night via-night/85 to-night/40" />
         <div
           aria-hidden="true"
@@ -228,12 +232,14 @@ export function Split({
   reverse = false,
   children,
   badge,
+  motion,
 }: {
   image: string;
   imageAlt: string;
   reverse?: boolean;
   children: React.ReactNode;
   badge?: React.ReactNode;
+  motion?: string;
 }) {
   return (
     <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
@@ -243,6 +249,7 @@ export function Split({
           alt={imageAlt}
           className="aspect-[4/5] rounded-[1.75rem] shadow-lift sm:aspect-[5/4] lg:aspect-[4/5]"
           sizes="(min-width: 1024px) 45vw, 100vw"
+          strength={motionStrength(14, motion)}
         />
         {badge}
       </Reveal>
@@ -253,8 +260,8 @@ export function Split({
 
 /** WhatsApp button with the number from the CMS settings; omitted when no number is set. */
 async function WhatsAppCtaLink() {
-  const { settings } = await getSite();
-  const href = whatsappLink(settings);
+  const [{ settings }, { header }] = await Promise.all([getSite(), getSiteBlocks()]);
+  const href = whatsappLink(settings, header.whatsappMessage);
   if (!href) return null;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={button("outlineLight", "lg")}>

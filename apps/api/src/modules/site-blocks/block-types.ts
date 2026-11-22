@@ -1,0 +1,179 @@
+import { z } from 'zod';
+import { dataSchemaFor, f, type SectionField } from '../pages/section-fields.js';
+
+/*
+ * Site-wide editable blocks ("chunks") outside the pages: the header, the footer and the
+ * first-visit intro screen. Each block lists its fields once with the same field language as
+ * page sections (section-fields.ts): the API validates `site_block.data` with it and the admin
+ * panel draws the editor from it. Every field has a default equal to the website as designed,
+ * so a block that was never saved shows exactly the original site.
+ */
+
+export const SOCIAL_PLATFORMS = [
+  { value: 'facebook', label: 'Facebook' },
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'linkedin', label: 'LinkedIn' },
+  { value: 'youtube', label: 'YouTube' },
+  { value: 'x', label: 'X (Twitter)' },
+  { value: 'tiktok', label: 'TikTok' },
+  { value: 'website', label: 'Other website' },
+] as const;
+
+export interface BlockType {
+  key: 'header' | 'footer' | 'intro';
+  name: string;
+  description: string;
+  fields: readonly SectionField[];
+  /** The original website: used for fields that were never saved. */
+  defaults: Record<string, unknown>;
+}
+
+const optionalText = (max: number) => ({ optional: true, max });
+
+export const BLOCK_TYPES: readonly BlockType[] = [
+  {
+    key: 'header',
+    name: 'Header',
+    description: 'Logo, the header button, the mobile menu extras and the floating WhatsApp button. Menu links are edited under Navigation.',
+    fields: [
+      f.select(
+        'logoMode',
+        'Logo',
+        [
+          { value: 'builtin', label: 'Built-in MetaMax Fashions logo' },
+          { value: 'image', label: 'Uploaded logo image' },
+        ],
+        'builtin',
+        { hint: 'Also used in the footer and on the intro screen.' },
+      ),
+      f.image('logoLight', 'Logo for dark backgrounds (light version)', {
+        optional: true,
+        hint: 'Shown over photos at the top of pages and in the footer. A transparent PNG or WebP works best.',
+      }),
+      f.image('logoDark', 'Logo for light backgrounds (dark version)', {
+        optional: true,
+        hint: 'Shown once the page scrolls and the header turns light. Leave empty to use the light version.',
+      }),
+      f.boolean('showCta', 'Show the header button', true),
+      f.text('ctaLabel', 'Header button text', 40, optionalText(40)),
+      f.href('ctaHref', 'Header button link', { optional: true }),
+      f.boolean('showMobileContacts', 'Show e-mail, phone and WhatsApp in the mobile menu', true),
+      f.text('mobileWhatsappLabel', 'WhatsApp text in the mobile menu', 40, optionalText(40)),
+      f.boolean('showWhatsappButton', 'Show the floating WhatsApp button', true),
+      f.text('whatsappButtonLabel', 'Floating WhatsApp button text', 40, optionalText(40)),
+      f.textarea('whatsappMessage', 'Pre-filled WhatsApp message', 300, {
+        optional: true,
+        hint: 'The text a visitor’s WhatsApp opens with (header, footer and floating button).',
+      }),
+    ],
+    defaults: {
+      logoMode: 'builtin',
+      logoLight: null,
+      logoDark: null,
+      showCta: true,
+      ctaLabel: 'Request a Quote',
+      ctaHref: '/contact?type=quotation',
+      showMobileContacts: true,
+      mobileWhatsappLabel: 'WhatsApp us',
+      showWhatsappButton: true,
+      whatsappButtonLabel: 'WhatsApp',
+      whatsappMessage: 'Hello MetaMax Fashions, I would like to discuss a sourcing inquiry.',
+    },
+  },
+  {
+    key: 'footer',
+    name: 'Footer',
+    description: 'Tagline, button, column headings, social media links and the bottom line. Footer links are edited under Navigation.',
+    fields: [
+      f.boolean('showTagline', 'Show the large tagline and round button', true),
+      f.text('tagline', 'Tagline', 120, optionalText(120)),
+      f.text('taglineHighlight', 'Tagline ending (gold italics)', 120, optionalText(120)),
+      f.boolean('showCta', 'Show the round button', true),
+      f.text('ctaLabel', 'Round button text', 30, optionalText(30)),
+      f.href('ctaHref', 'Round button link', { optional: true }),
+      f.text('companyHeading', 'Heading of the first link column', 40, optionalText(40)),
+      f.text('expertiseHeading', 'Heading of the second link column', 40, optionalText(40)),
+      f.text('officeHeading', 'Heading of the address column', 40, optionalText(40)),
+      f.text('whatsappLabel', 'WhatsApp link text', 40, optionalText(40)),
+      f.boolean('showSocial', 'Show social media links', true),
+      f.list(
+        'social',
+        'Social media links',
+        'Link',
+        [f.select('platform', 'Network', SOCIAL_PLATFORMS, 'facebook'), f.href('url', 'Profile address')],
+        { max: 8, hint: 'Shown as icons in the footer and the mobile menu.' },
+      ),
+      f.boolean('showCollections', 'Show the row of collection links', true),
+      f.text('copyright', 'Copyright text (after the year and legal name)', 120, optionalText(120)),
+      f.text('bottomNote', 'Small text at the bottom right', 120, optionalText(120)),
+    ],
+    defaults: {
+      showTagline: true,
+      tagline: 'Reliable apparel sourcing,',
+      taglineHighlight: 'from Bangladesh to the world.',
+      showCta: true,
+      ctaLabel: 'Start a project',
+      ctaHref: '/contact',
+      companyHeading: 'Company',
+      expertiseHeading: 'Expertise',
+      officeHeading: 'Head office',
+      whatsappLabel: 'WhatsApp Business',
+      showSocial: true,
+      social: [],
+      showCollections: true,
+      copyright: 'All rights reserved.',
+      bottomNote: 'Garments Buying House · Dhaka, Bangladesh',
+    },
+  },
+  {
+    key: 'intro',
+    name: 'Intro screen',
+    description: 'The branded screen shown once per visit before the website appears (skipped for visitors who prefer reduced motion).',
+    fields: [
+      f.boolean('enabled', 'Show the intro screen', true),
+      f.image('logo', 'Intro logo', {
+        optional: true,
+        hint: 'Leave empty to use the header logo (or the built-in mark).',
+      }),
+      f.text('text', 'Text under the logo', 80, optionalText(80)),
+      f.select(
+        'duration',
+        'How long it shows',
+        [
+          { value: 'short', label: 'Short (about 1.5 seconds)' },
+          { value: 'normal', label: 'Normal (about 2.4 seconds)' },
+          { value: 'long', label: 'Long (about 3.5 seconds)' },
+        ],
+        'normal',
+      ),
+    ],
+    defaults: { enabled: true, logo: null, text: 'MetaMax Fashions', duration: 'normal' },
+  },
+];
+
+export type BlockKey = BlockType['key'];
+export const BLOCK_KEYS = BLOCK_TYPES.map((b) => b.key) as [BlockKey, ...BlockKey[]];
+
+export function blockType(key: string): BlockType | undefined {
+  return BLOCK_TYPES.find((b) => b.key === key);
+}
+
+/**
+ * Validates block data. Missing or empty optional texts fall back to the original wording, so a
+ * cleared field never leaves a gap (switch the part off instead).
+ */
+export function blockDataSchema(key: BlockKey): z.ZodType<Record<string, unknown>> {
+  const type = blockType(key)!;
+  return dataSchemaFor(type.fields) as unknown as z.ZodType<Record<string, unknown>>;
+}
+
+/** Stored data merged over the defaults (empty strings count as "not set"). */
+export function withDefaults(key: BlockKey, data: Record<string, unknown>): Record<string, unknown> {
+  const type = blockType(key)!;
+  const merged: Record<string, unknown> = { ...type.defaults };
+  for (const [name, value] of Object.entries(data)) {
+    if (value === '' && typeof type.defaults[name] === 'string') continue;
+    if (value !== undefined) merged[name] = value;
+  }
+  return merged;
+}

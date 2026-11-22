@@ -1,13 +1,13 @@
 "use client";
 
-import { FileText, Gauge, Images, Inbox, LayoutList, Menu, Settings, Shirt, UserCircle, Users, type LucideIcon } from "lucide-react";
+import { FileText, Gauge, Images, Inbox, LayoutList, Menu, PanelsTopLeft, Settings, Shirt, UserCircle, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: "dashboard" | "users" | "profile" | "settings" | "navigation" | "content" | "catalog" | "pages" | "media" | "inquiries";
+  icon: "dashboard" | "users" | "profile" | "settings" | "navigation" | "content" | "catalog" | "pages" | "media" | "inquiries" | "chrome";
   /** Small count shown after the label (e.g. new inquiries). */
   badge?: number;
 }
@@ -23,6 +23,7 @@ const icons: Record<NavItem["icon"], LucideIcon> = {
   navigation: Menu,
   content: LayoutList,
   catalog: Shirt,
+  chrome: PanelsTopLeft,
 };
 
 function isActive(pathname: string, href: string) {

@@ -1,5 +1,6 @@
 import { JsonLd } from "@/components/json-ld";
-import { getCategories, getSite, type MenuItem, type SiteSettings, whatsappLink } from "@/lib/content/loaders";
+import { getCategories, getSite, getSiteBlocks, type MenuItem, type SiteSettings, whatsappLink } from "@/lib/content/loaders";
+import { brandLogo } from "@/lib/content/site-blocks";
 import { absoluteUrl } from "@/lib/site";
 import { type HeaderNavItem, SiteHeader } from "./site-header";
 import { SiteFooter, type FooterData } from "./site-footer";
@@ -12,7 +13,7 @@ import { WhatsAppButton } from "./whatsapp-button";
  */
 
 export async function Header() {
-  const { settings, menus } = await getSite();
+  const [{ settings, menus }, { header, footer }] = await Promise.all([getSite(), getSiteBlocks()]);
   const phone = settings.phones[0];
   return (
     <SiteHeader
@@ -20,20 +21,27 @@ export async function Header() {
       contact={{
         email: settings.primaryEmail,
         phone: phone ? { display: phone.display, e164: phone.e164 } : null,
-        whatsappUrl: whatsappLink(settings),
+        whatsappUrl: whatsappLink(settings, header.whatsappMessage),
+      }}
+      options={{
+        cta: header.showCta ? { label: header.ctaLabel, href: header.ctaHref } : null,
+        showContacts: header.showMobileContacts,
+        whatsappLabel: header.mobileWhatsappLabel,
+        social: footer.showSocial ? footer.social : [],
+        brand: brandLogo(header),
       }}
     />
   );
 }
 
 export async function Footer() {
-  const [{ settings, menus }, categories] = await Promise.all([getSite(), getCategories()]);
+  const [{ settings, menus }, categories, { header, footer }] = await Promise.all([getSite(), getCategories(), getSiteBlocks()]);
   const data: FooterData = {
     description: settings.description,
     legalName: settings.legalName,
     email: settings.primaryEmail,
     phones: settings.phones.map((p) => ({ display: p.display, e164: p.e164 })),
-    whatsappUrl: whatsappLink(settings),
+    whatsappUrl: whatsappLink(settings, header.whatsappMessage),
     address: {
       lines: [settings.addressLine1, settings.addressLine2].filter((l): l is string => Boolean(l)),
       cityLine: `${settings.city}${settings.postalCode ? `-${settings.postalCode}` : ""}, ${settings.country}`,
@@ -42,12 +50,13 @@ export async function Footer() {
     expertise: links(menus.footer_expertise ?? []),
     collections: categories.map((c) => ({ label: c.name, href: `/products/${c.slug}` })),
   };
-  return <SiteFooter data={data} />;
+  return <SiteFooter data={data} options={footer} brand={brandLogo(header)} />;
 }
 
 export async function WhatsApp() {
-  const { settings } = await getSite();
-  return <WhatsAppButton href={whatsappLink(settings)} />;
+  const [{ settings }, { header }] = await Promise.all([getSite(), getSiteBlocks()]);
+  if (!header.showWhatsappButton) return null;
+  return <WhatsAppButton href={whatsappLink(settings, header.whatsappMessage)} label={header.whatsappButtonLabel} />;
 }
 
 /** Organization structured data from the CMS settings (design: SEO stays intact after the move). */

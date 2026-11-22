@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { ViewTransition } from "react";
+import { motionStrength } from "@/lib/motion";
 import { AnimatedHeading } from "../motion/animated-heading";
 import { ParallaxImage } from "../motion/parallax-image";
 import { Reveal } from "../motion/reveal";
@@ -20,11 +21,13 @@ interface Props {
    * morphs into this banner during navigation.
    */
   transitionName?: string;
+  /** Section setting "Image motion" (normal / subtle / strong / off). */
+  motion?: string;
 }
 
 /** Cinematic dark hero used at the top of every inner page. */
-export function PageHero({ eyebrow, title, accent, description, image, imageAlt = "", crumbs, children, transitionName }: Props) {
-  const banner = <ParallaxImage id={image} alt={imageAlt} preload strength={18} className="absolute inset-0 -z-10 opacity-60" />;
+export function PageHero({ eyebrow, title, accent, description, image, imageAlt = "", crumbs, children, transitionName, motion }: Props) {
+  const banner = <ParallaxImage id={image} alt={imageAlt} preload strength={motionStrength(18, motion)} className="absolute inset-0 -z-10 opacity-60" />;
   return (
     <section className="grain relative isolate overflow-hidden bg-night text-white">
       {transitionName ? (

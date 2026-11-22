@@ -1,7 +1,9 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { ArrowUpRight, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import type { BrandLogo, FooterBlock } from "@/lib/content/site-blocks";
 import { Logo } from "../brand/logo";
+import { SocialLinks } from "../brand/social-icon";
 
 async function CopyrightYear() {
   "use cache";
@@ -26,38 +28,53 @@ export interface FooterData {
   collections: FooterLink[];
 }
 
-/** All content comes from the CMS (settings, footer menus, published categories). */
-export function SiteFooter({ data }: { data: FooterData }) {
+/**
+ * All content comes from the CMS: settings, footer menus, published categories and the Footer
+ * block (Admin → Header & footer), which holds the texts, switches and social links.
+ */
+export function SiteFooter({ data, options, brand }: { data: FooterData; options: FooterBlock; brand: BrandLogo | null }) {
+  const [firstWord, ...restWords] = options.ctaLabel.split(" ");
   return (
     <footer className="grain relative overflow-hidden bg-night text-white">
-      <div className="container-page pt-20 pb-10">
+      <div className={`container-page pb-10 ${options.showTagline ? "pt-20" : "pt-4"}`}>
+        {options.showTagline && (
         <div className="flex flex-col gap-10 border-b border-white/10 pb-16 lg:flex-row lg:items-end lg:justify-between">
           <p className="max-w-3xl font-display text-4xl leading-[1.05] font-medium sm:text-5xl lg:text-6xl">
-            Reliable apparel sourcing,
-            <span className="text-gold-bright italic"> from Bangladesh to the world.</span>
+            {options.tagline}
+            {options.taglineHighlight && <span className="text-gold-bright italic"> {options.taglineHighlight}</span>}
           </p>
+          {options.showCta && (
           <Link
-            href="/contact"
-            className="group inline-flex size-36 shrink-0 items-center justify-center rounded-full border border-white/20 text-center text-sm font-semibold tracking-wide transition-colors duration-500 hover:border-gold-bright hover:bg-gold-bright hover:text-night"
+            href={options.ctaHref}
+            className="group inline-flex size-36 shrink-0 items-center justify-center rounded-full border border-white/20 px-4 text-center text-sm font-semibold tracking-wide transition-colors duration-500 hover:border-gold-bright hover:bg-gold-bright hover:text-night"
           >
             <span>
-              Start a <br /> project
+              {firstWord}
+              {restWords.length > 0 && (
+                <>
+                  {" "}
+                  <br /> {restWords.join(" ")}
+                </>
+              )}
               <ArrowUpRight className="mx-auto mt-1 size-5 transition-transform group-hover:rotate-45" aria-hidden="true" />
             </span>
           </Link>
+          )}
         </div>
+        )}
 
         <div className="grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           <div className="max-w-sm">
-            <Logo tone="light" />
+            <Logo tone="light" brand={brand} />
             <p className="mt-6 text-sm leading-7 text-white/60">{data.description}</p>
+            {options.showSocial && <SocialLinks links={options.social} className="mt-6" />}
           </div>
 
-          <FooterColumn title="Company" links={data.company} />
-          <FooterColumn title="Expertise" links={data.expertise} />
+          <FooterColumn title={options.companyHeading} links={data.company} />
+          <FooterColumn title={options.expertiseHeading} links={data.expertise} />
 
           <div>
-            <h2 className="text-xs font-semibold tracking-[0.24em] text-gold-bright uppercase">Head office</h2>
+            <h2 className="text-xs font-semibold tracking-[0.24em] text-gold-bright uppercase">{options.officeHeading}</h2>
             <ul className="mt-6 space-y-4 text-sm text-white/70">
               <li className="flex gap-3">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" />
@@ -87,7 +104,7 @@ export function SiteFooter({ data }: { data: FooterData }) {
                 <li className="flex gap-3">
                   <MessageCircle className="mt-0.5 size-4 shrink-0 text-gold-bright" aria-hidden="true" />
                   <a href={data.whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-                    WhatsApp Business<span className="sr-only"> (opens in a new tab)</span>
+                    {options.whatsappLabel}<span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 </li>
               )}
@@ -96,21 +113,25 @@ export function SiteFooter({ data }: { data: FooterData }) {
         </div>
 
         <div className="border-t border-white/10 pt-8">
-          <h2 className="sr-only">Collections</h2>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/50">
-            {data.collections.map((c) => (
-              <li key={c.href}>
-                <Link href={c.href} className="hover:text-white">
-                  {c.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-8 flex flex-col gap-2 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
+          {options.showCollections && data.collections.length > 0 && (
+            <>
+              <h2 className="sr-only">Collections</h2>
+              <ul className="mb-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/50">
+                {data.collections.map((c) => (
+                  <li key={c.href}>
+                    <Link href={c.href} className="hover:text-white">
+                      {c.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="flex flex-col gap-2 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
             <p>
-              © <CopyrightYear /> {data.legalName}. All rights reserved.
+              © <CopyrightYear /> {data.legalName}. {options.copyright}
             </p>
-            <p>Garments Buying House · Dhaka, Bangladesh</p>
+            {options.bottomNote && <p>{options.bottomNote}</p>}
           </div>
         </div>
       </div>

@@ -18,12 +18,18 @@ export function ConfirmSubmit({
   confirmLabel = "Delete",
   pendingText = "Deleting…",
   size = "sm",
+  className = "",
+  title,
 }: {
   children: React.ReactNode;
   message: string;
   confirmLabel?: string;
   pendingText?: string;
   size?: "sm" | "md";
+  /** Extra classes for the trigger button (e.g. a solid background over an image). */
+  className?: string;
+  /** Tooltip for icon-only triggers. */
+  title?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { pending } = useFormStatus();
@@ -35,7 +41,8 @@ export function ConfirmSubmit({
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        className={button("outline", size, DANGER)}
+        title={title}
+        className={button("outline", size, `${DANGER} ${className}`)}
         onClick={(event) => {
           if (!dialog.current) return; // no JavaScript dialog support: submit as is
           event.preventDefault();

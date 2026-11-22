@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BannerControls } from "@/components/admin/banner-controls";
 import { DeleteButton } from "@/components/admin/delete-button";
+import { MediaUploader } from "@/components/admin/media-uploader";
 import { Forbidden } from "@/components/admin/forbidden";
 import { MoveButtons, StatusToggle } from "@/components/admin/row-actions";
 import { CategoryForm } from "@/components/admin/site-forms";
@@ -15,7 +16,7 @@ import { button } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/admin/content-config";
 import { mediaOptions } from "@/lib/admin/media";
 import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
-import { addToGallery, deleteCategory, moveStyle, setGallery, setStyleStatus } from "@/lib/admin/site-actions";
+import { addToGallery, addUploadsToGallery, deleteCategory, moveStyle, setGallery, setStyleStatus } from "@/lib/admin/site-actions";
 import { api } from "@/lib/api/client";
 import { photo } from "@/lib/site";
 
@@ -156,8 +157,20 @@ async function Category({ params, searchParams }: PageProps<"/admin/catalog/[id]
               ))}
             </ol>
           )}
-          <details className="mt-5 rounded-xl border border-dashed border-line p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-gold">Add images to the gallery</summary>
+          {c.gallery.length < 20 ? (
+            <details className="mt-5 rounded-xl border border-dashed border-line p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-gold">Upload new images to the gallery</summary>
+              <p className="mt-3 mb-4 text-xs text-muted">
+                They are saved in the media library and added at the end of this gallery ({20 - c.gallery.length} more fit). Use ✕ above to
+                take an image out of the gallery; to delete it from the website entirely, use the Media library.
+              </p>
+              <MediaUploader onUploaded={addUploadsToGallery.bind(null, c.id, c.slug)} prompt="Choose gallery images or drop them here" />
+            </details>
+          ) : (
+            <p className="mt-5 text-xs text-muted">The gallery is full (20 images). Remove one to add another.</p>
+          )}
+          <details className="mt-3 rounded-xl border border-dashed border-line p-4">
+            <summary className="cursor-pointer text-sm font-semibold text-gold">Add images from the library</summary>
             <form action={addToGallery.bind(null, c.id, c.slug, galleryIds)} className="mt-4 space-y-3">
               <div className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto rounded-xl border border-line p-2 sm:grid-cols-6">
                 {media

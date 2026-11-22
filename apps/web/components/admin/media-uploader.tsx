@@ -25,12 +25,20 @@ interface Entry {
  * Files go to the streaming upload route one at a time; the API checks the
  * real file type, re-encodes it and stores it.
  */
-export function MediaUploader() {
+export function MediaUploader({
+  onUploaded,
+  prompt = "Choose images or drop them here",
+}: {
+  /** Called with the ids uploaded in this run (e.g. to add them to a category gallery). */
+  onUploaded?: (ids: string[]) => Promise<{ ok: true } | { ok: false; message: string }>;
+  prompt?: string;
+} = {}) {
   const router = useRouter();
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [busy, setBusy] = useState(false);
+  const [afterError, setAfterError] = useState<string | null>(null);
 
   const update = (uid: string, patch: Partial<Entry>) =>
     setEntries((current) => current.map((e) => (e.uid === uid ? { ...e, ...patch } : e)));
@@ -57,6 +65,8 @@ export function MediaUploader() {
       return;
     }
     setBusy(true);
+    setAfterError(null);
+    const uploaded: string[] = [];
     for (const entry of queue) {
       update(entry.uid, { status: "uploading", message: undefined });
       const form = new FormData();
@@ -68,8 +78,10 @@ export function MediaUploader() {
           data?: { id: string };
           error?: { message: string; details?: { message: string }[] };
         };
-        if (response.ok && body.data) update(entry.uid, { status: "done", id: body.data.id });
-        else if (response.status === 401) {
+        if (response.ok && body.data) {
+          update(entry.uid, { status: "done", id: body.data.id });
+          uploaded.push(body.data.id);
+        } else if (response.status === 401) {
           update(entry.uid, { status: "error", message: "Your session has ended. Sign in again, then retry." });
         } else {
           update(entry.uid, {
@@ -79,6 +91,14 @@ export function MediaUploader() {
         }
       } catch {
         update(entry.uid, { status: "error", message: "The upload was interrupted. Check the connection and retry." });
+      }
+    }
+    if (onUploaded && uploaded.length > 0) {
+      try {
+        const after = await onUploaded(uploaded);
+        if (!after.ok) setAfterError(`Uploaded to the library, but not added here: ${after.message}`);
+      } catch {
+        setAfterError("Uploaded to the library, but not added here. Reload the page and add them from the library.");
       }
     }
     setBusy(false);
@@ -99,7 +119,7 @@ export function MediaUploader() {
         }}
       >
         <ImagePlus className="size-8 text-gold" aria-hidden="true" />
-        <span className="font-medium text-ink">Choose images or drop them here</span>
+        <span className="font-medium text-ink">{prompt}</span>
         <span className="text-xs text-muted">JPEG, PNG, WebP or AVIF · up to 10 MB and 8000 × 8000 px each · stored as WebP</span>
         <input id={inputId} ref={input} type="file" accept={ACCEPT} multiple className="sr-only" onChange={(event) => choose(event.target.files)} />
       </label>
@@ -163,6 +183,12 @@ export function MediaUploader() {
             </li>
           ))}
         </ul>
+      )}
+
+      {afterError && (
+        <p className="flex items-center gap-2 text-sm font-medium text-danger" role="alert">
+          <XCircle className="size-4" aria-hidden="true" /> {afterError}
+        </p>
       )}
 
       {pending.length > 0 && (

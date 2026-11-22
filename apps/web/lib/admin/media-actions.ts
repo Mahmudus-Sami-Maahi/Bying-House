@@ -36,6 +36,59 @@ export async function deleteMedia(id: string): Promise<void> {
   redirect("/admin/media?notice=deleted");
 }
 
+const UUID = /^[0-9a-f-]{36}$/i;
+const MAX_SELECTION = 100;
+
+/** The ticked image ids of a library form (`id` fields), and where to go back to afterwards. */
+function selection(formData: FormData): { ids: string[]; back: string } {
+  const ids = [...new Set(formData.getAll("id").filter((v): v is string => typeof v === "string" && UUID.test(v)))].slice(0, MAX_SELECTION);
+  const raw = formData.get("back");
+  // Only back into the media library (never an outside address).
+  const back = typeof raw === "string" && /^\/admin\/media(\?[\w=&%.+-]*)?$/.test(raw) ? raw : "/admin/media";
+  return { ids, back };
+}
+
+function withNotice(back: string, params: Record<string, string | number>): string {
+  const url = new URL(back, "http://local");
+  for (const key of ["notice", "deleted", "kept", "restored", "failed"]) url.searchParams.delete(key);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+  return `${url.pathname}${url.search}`;
+}
+
+/**
+ * Deletes the selected images (one or many, from the library grid). Images still used on the website
+ * are refused by the API (409) and kept; the notice says how many. Deleted images can be restored
+ * for 7 days.
+ */
+export async function deleteMediaSelection(formData: FormData): Promise<void> {
+  const { ids, back } = selection(formData);
+  const t = await token();
+  let deleted = 0;
+  let kept = 0;
+  let failed = 0;
+  for (const id of ids) {
+    const result = await api("delete", "/api/v1/admin/media/{id}", { token: t, params: { id } });
+    if (result.ok || result.error.status === 404) deleted++;
+    else if (result.error.status === 409) kept++;
+    else failed++;
+  }
+  redirect(withNotice(back, { notice: "bulk-deleted", deleted, kept, failed }));
+}
+
+/** Restores the selected images from "Recently deleted". */
+export async function restoreMediaSelection(formData: FormData): Promise<void> {
+  const { ids, back } = selection(formData);
+  const t = await token();
+  let restored = 0;
+  let failed = 0;
+  for (const id of ids) {
+    const result = await api("post", "/api/v1/admin/media/{id}/restore", { token: t, params: { id } });
+    if (result.ok) restored++;
+    else failed++;
+  }
+  redirect(withNotice(back, { notice: "bulk-restored", restored, failed }));
+}
+
 export async function restoreMedia(id: string): Promise<void> {
   const result = await api("post", "/api/v1/admin/media/{id}/restore", { token: await token(), params: { id } });
   if (!result.ok) throw new Error(result.error.message);

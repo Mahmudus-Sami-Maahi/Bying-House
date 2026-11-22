@@ -1,17 +1,16 @@
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Forbidden } from "@/components/admin/forbidden";
+import { MediaGrid } from "@/components/admin/media-grid";
 import { MediaUploader } from "@/components/admin/media-uploader";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { Badge, Card, DateTime, Notice, PageHeader } from "@/components/admin/ui";
+import { Card, Notice, PageHeader } from "@/components/admin/ui";
 import { button } from "@/components/ui";
 import { copyExternalBatch } from "@/lib/admin/media-actions";
 import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
 import { api } from "@/lib/api/client";
-import { photo } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Media library" };
 
@@ -24,6 +23,7 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]["key"];
 const PAGE_SIZE = 48;
 const BATCH = 10;
+const deletedAt = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
 
 export default function MediaLibraryPage({ searchParams }: PageProps<"/admin/media">) {
   return (
@@ -135,34 +135,20 @@ async function MediaLibrary({ searchParams }: Pick<PageProps<"/admin/media">, "s
         </Card>
       ) : (
         <>
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {result.data.items.map((m) => (
-              <li key={m.id}>
-                <Link href={`/admin/media/${m.id}`} className="group block overflow-hidden rounded-2xl border border-line bg-surface hover:border-gold">
-                  <span className="relative block aspect-[4/3] bg-surface-muted">
-                    <Image src={photo(m.url, 400)} alt="" fill sizes="(min-width: 1024px) 220px, 45vw" className="object-cover" />
-                    {m.source === "EXTERNAL" && (
-                      <span className="absolute top-2 left-2">
-                        <Badge>Unsplash</Badge>
-                      </span>
-                    )}
-                  </span>
-                  <span className="block p-3">
-                    <span className="line-clamp-2 text-sm text-ink">{m.alt || <em className="text-danger">No description</em>}</span>
-                    <span className="mt-1 block text-xs text-muted">
-                      {m.width && m.height ? `${m.width} × ${m.height}` : "Size unknown"}
-                      {m.deletedAt ? (
-                        <>
-                          {" "}
-                          · deleted <DateTime value={m.deletedAt} />
-                        </>
-                      ) : null}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <MediaGrid
+            items={result.data.items.map((m) => ({
+              id: m.id,
+              url: m.url,
+              alt: m.alt,
+              width: m.width,
+              height: m.height,
+              source: m.source,
+              deletedLabel: m.deletedAt ? deletedAt.format(new Date(m.deletedAt)) : null,
+            }))}
+            deletedView={filter === "deleted"}
+            canWrite={canWrite}
+            back={href({ page })}
+          />
           {result.data.meta.totalPages > 1 && (
             <nav aria-label="Pages" className="mt-6 flex items-center justify-between text-sm">
               {page > 1 ? (
@@ -191,6 +177,34 @@ async function MediaLibrary({ searchParams }: Pick<PageProps<"/admin/media">, "s
 }
 
 function Notices({ sp }: { sp: Record<string, string | string[] | undefined> }) {
+  const n = (key: string) => Number(sp[key]) || 0;
+  const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+  if (sp.notice === "bulk-deleted") {
+    const deleted = n("deleted");
+    const kept = n("kept");
+    const failed = n("failed");
+    return (
+      <div className="mb-6">
+        <Notice tone={kept > 0 || failed > 0 ? "danger" : "success"}>
+          {deleted > 0 ? `${plural(deleted, "image was", "images were")} deleted (restorable from “Recently deleted” for 7 days).` : "Nothing was deleted."}
+          {kept > 0 ? ` ${plural(kept, "image is", "images are")} still used on the website and ${kept === 1 ? "was" : "were"} kept — open ${kept === 1 ? "it" : "them"} to see where.` : ""}
+          {failed > 0 ? ` ${plural(failed, "image", "images")} could not be deleted; try again.` : ""}
+        </Notice>
+      </div>
+    );
+  }
+  if (sp.notice === "bulk-restored") {
+    const restored = n("restored");
+    const failed = n("failed");
+    return (
+      <div className="mb-6">
+        <Notice tone={failed > 0 ? "danger" : "success"}>
+          {plural(restored, "image was", "images were")} restored.
+          {failed > 0 ? ` ${plural(failed, "image", "images")} could not be restored.` : ""}
+        </Notice>
+      </div>
+    );
+  }
   if (sp.notice === "deleted") {
     return (
       <div className="mb-6">

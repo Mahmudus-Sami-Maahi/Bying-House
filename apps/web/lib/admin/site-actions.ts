@@ -273,6 +273,25 @@ export async function addToGallery(id: string, slug: string, current: string[], 
   await setGallery(id, slug, [...current, ...picked].slice(0, 20));
 }
 
+/**
+ * Appends freshly uploaded images to a category's gallery (from the gallery's upload area).
+ * Reads the current gallery first, so images added meanwhile are kept; the gallery holds at most 20.
+ */
+export async function addUploadsToGallery(id: string, slug: string, mediaIds: string[]): Promise<{ ok: true; added: number } | { ok: false; message: string }> {
+  const t = await token();
+  const current = await api("get", "/api/v1/admin/catalog/categories/{id}", { token: t, params: { id } });
+  if (!current.ok) return { ok: false, message: current.error.message };
+  const existing = current.data.gallery.map((g) => g.id);
+  const fresh = mediaIds.filter((m) => /^[0-9a-f-]{36}$/i.test(m) && !existing.includes(m));
+  const next = [...existing, ...fresh].slice(0, 20);
+  const result = await api("put", "/api/v1/admin/catalog/categories/{id}/gallery", { token: t, params: { id }, body: { mediaIds: next } });
+  if (!result.ok) return { ok: false, message: result.error.message };
+  updateTag("catalog");
+  updateTag(`category:${slug}`);
+  refresh();
+  return { ok: true, added: next.length - existing.length };
+}
+
 export async function saveStyle(categoryId: string, slug: string, styleId: string | null, _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   const v = fields(formData, ["name", "imageId", "fabric", "detail", "status"] as const);
   if (!v.imageId) return formError("Please review the highlighted fields.", { imageId: "Choose an image." }, v);

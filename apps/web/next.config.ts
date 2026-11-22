@@ -69,10 +69,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  async redirects() {
-    // Admin → Site blocks has one page per section; the bare URL opens the first (Header).
-    return [{ source: "/admin/site-blocks", destination: "/admin/site-blocks/header", permanent: false }];
-  },
   turbopack: {
     rules: {
       "*.css": {

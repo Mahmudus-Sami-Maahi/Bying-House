@@ -5,6 +5,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { SidebarNav, type NavItem } from "@/components/admin/sidebar-nav";
 import { logout } from "@/lib/admin/actions";
 import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
+import { SITE_BLOCKS_HOME } from "@/lib/admin/site-block-sections";
 import { api } from "@/lib/api/client";
 
 /*
@@ -74,7 +75,7 @@ async function Navigation() {
   }
   if (can(admin, PERMISSIONS.catalogWrite)) items.push({ href: "/admin/catalog", label: "Catalog", icon: "catalog" });
   if (can(admin, PERMISSIONS.settingsManage)) {
-    items.push({ href: "/admin/site-blocks", label: "Site blocks", icon: "chrome" });
+    items.push({ href: SITE_BLOCKS_HOME, section: "/admin/site-blocks", label: "Site blocks", icon: "chrome" });
     items.push({ href: "/admin/settings", label: "Site settings", icon: "settings" });
   }
   if (can(admin, PERMISSIONS.usersManage)) items.push({ href: "/admin/users", label: "Admin users", icon: "users" });

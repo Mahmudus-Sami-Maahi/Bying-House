@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { serverEnv } from "@/lib/env";
+import { openSiteBlocksSection } from "./site-block-sections";
 
 /*
  * Admin session on the Next.js side (design §8).
@@ -104,5 +105,6 @@ export function safeNextPath(value: string | null | undefined): string {
   // Same rule as proxy.ts: /admin, /admin?…, or /admin/<something> (Phase 12).
   if (!value || !/^\/admin(\/[^/\\]|\?|$)/.test(value) || value.includes("\\")) return ADMIN_HOME;
   if (value === LOGIN_PATH || value.startsWith(`${LOGIN_PATH}?`)) return ADMIN_HOME;
-  return value;
+  // A Server Action's redirect does not pass through the proxy, which handles this one for links.
+  return openSiteBlocksSection(value);
 }

@@ -1,0 +1,132 @@
+# Browser tests (Phase 13): the website and admin panel in Chromium, against the real stack —
+# PostgreSQL 18, the API (built), the website (`next build` + `next start`) — filled with the
+# imported content. Runs on pull requests that touch either app, and on main.
+# Nothing is published or deployed here.
+name: e2e
+
+on:
+  pull_request:
+    paths:
+      - "apps/**"
+      - ".github/workflows/e2e.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - ".github/workflows/e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  # Test-only values (not secrets); the API runs in development mode, which accepts them.
+  DATABASE_URL: postgresql://metamax:metamax_ci@localhost:5432/metamax_e2e_test?schema=public
+  SESSION_PEPPER: test-only-session-pepper-0000000000000000000
+  INTERNAL_API_KEY: test-only-internal-api-key-000000000000000000
+  REVALIDATE_SECRET: test-only-revalidate-secret-00000000000000000
+  E2E_ADMIN_EMAIL: e2e.owner@metamax.test
+  E2E_ADMIN_PASSWORD: browser tests passphrase 2026
+
+jobs:
+  browser:
+    name: e2e / browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: metamax_e2e_test
+          POSTGRES_USER: metamax
+          POSTGRES_PASSWORD: metamax_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U metamax -d metamax_e2e_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/web/package-lock.json
+
+      - name: API — install and build
+        working-directory: apps/api
+        run: |
+          npm ci
+          npm run build
+
+      - name: Database — migrations, reference data, imported content, test admin
+        working-directory: apps/api
+        run: |
+          npx prisma migrate deploy
+          npm run db:seed
+          npm run db:import-content
+          npm run db:import-sections
+          printf '%s\n' "$E2E_ADMIN_PASSWORD" | npm run admin:create -- --email "$E2E_ADMIN_EMAIL" --name "E2E Owner" --role OWNER
+
+      - name: API — start
+        working-directory: apps/api
+        env:
+          NODE_ENV: development
+          PORT: "4000"
+          LOG_FORMAT: json
+          CORS_ORIGINS: http://localhost:3000
+          SITE_URL: http://localhost:3000
+          REVALIDATE_URL: http://localhost:3000/api/revalidate
+          MAIL_TRANSPORT: file
+          # The tests sign in many times from one address.
+          LOGIN_RATE_LIMIT: "1000"
+          INQUIRY_RATE_LIMIT: "100"
+        run: |
+          nohup node dist/main.js > api.log 2>&1 &
+          npx --yes wait-on@9.5.1 --timeout 60000 http-get://localhost:4000/api/health/ready
+
+      - name: Website — install, build and start
+        working-directory: apps/web
+        env:
+          API_INTERNAL_URL: http://localhost:4000
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        run: |
+          npm ci
+          npm run build
+          nohup npm run start > web.log 2>&1 &
+          npx --yes wait-on@9.5.1 --timeout 60000 http-get://localhost:3000/
+
+      - name: Install Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        working-directory: apps/web
+        env:
+          E2E_BASE_URL: http://localhost:3000
+        run: npm run test:e2e
+
+      - name: Server logs and report (on failure)
+        if: failure()
+        run: |
+          tail -n 200 apps/api/api.log || true
+          tail -n 200 apps/web/web.log || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7

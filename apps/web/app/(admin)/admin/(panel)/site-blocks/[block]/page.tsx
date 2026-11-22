@@ -13,10 +13,9 @@ import { siteBlockSection } from "@/lib/admin/site-block-sections";
 import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
 import { api } from "@/lib/api/client";
 
-export async function generateMetadata({ params }: PageProps<"/admin/site-blocks/[block]">): Promise<Metadata> {
-  const section = siteBlockSection((await params).block);
-  return { title: section ? `${section.label} · Site blocks` : "Site blocks" };
-}
+// A fixed title: reading the address in generateMetadata() blocks the page from being prefetched
+// ("Blocking Route"). The section's name is in the page heading and the section menu.
+export const metadata: Metadata = { title: "Site blocks" };
 
 const savedAt = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
 

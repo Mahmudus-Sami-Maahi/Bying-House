@@ -36,6 +36,7 @@ describe('Media library (e2e)', () => {
       get: (p: string) => http().get(`/api/v1/admin${p}`).set(auth),
       post: (p: string, body?: object) => http().post(`/api/v1/admin${p}`).set(auth).send(body),
       patch: (p: string, body: object) => http().patch(`/api/v1/admin${p}`).set(auth).send(body),
+      put: (p: string, body: object) => http().put(`/api/v1/admin${p}`).set(auth).send(body),
       delete: (p: string) => http().delete(`/api/v1/admin${p}`).set(auth),
       upload: (file: Buffer | null, alt: string | null, filename = 'photo.png') => {
         const req = http().post('/api/v1/admin/media').set(auth);
@@ -148,6 +149,69 @@ describe('Media library (e2e)', () => {
     const coverUsage = await as('editor').get(`/media/${cover.coverId}/usage`).expect(200);
     expect(coverUsage.body.data.some((u: { kind: string }) => u.kind === 'category_cover')).toBe(true);
     await as('editor').delete(`/media/${cover.coverId}`).expect(409);
+  });
+
+  it('shows one image with its details', async () => {
+    const item = await uploaded();
+    const one = await as('editor').get(`/media/${item.id}`).expect(200);
+    expect(one.body.data).toMatchObject({ id: item.id, alt: 'Blue test swatch', source: 'UPLOAD', deletedAt: null });
+    await as('editor').get('/media/01a1ff2d-0000-7000-8000-000000000000').expect(404);
+    await as('sales').get(`/media/${item.id}`).expect(403);
+  });
+
+  it('"delete anyway" removes the image from every place, hides sections that need it, then deletes it', async () => {
+    const item = await uploaded();
+    const about = await prisma.page.findUniqueOrThrow({ where: { slug: 'about' } });
+    const story = await prisma.pageSection.findFirstOrThrow({ where: { pageId: about.id, key: 'story' } });
+    await as('editor')
+      .patch(`/sections/${story.id}`, { data: { ...(story.data as object), image: item.id } })
+      .expect(200);
+    await as('editor').patch(`/pages/${about.id}`, { ogImageId: item.id }).expect(200);
+    const category = await prisma.productCategory.findFirstOrThrow({ include: { gallery: { orderBy: { position: 'asc' } } } });
+    const galleryBefore = category.gallery.map((g) => g.mediaId);
+    await as('editor').put(`/catalog/categories/${category.id}/gallery`, { mediaIds: [...galleryBefore, item.id] }).expect(200);
+    await as('owner').put('/site-blocks/intro', { data: { logo: item.id } }).expect(200);
+    expect((await as('editor').get(`/media/${item.id}/usage`).expect(200)).body.data).toHaveLength(4);
+
+    // The intro screen is a site block: an Editor (no settings.manage) is refused and nothing changes.
+    const forbidden = await as('editor').post(`/media/${item.id}/delete-everywhere`).expect(403);
+    expect(forbidden.body.error.code).toBe('FORBIDDEN');
+    expect((await as('editor').get(`/media/${item.id}/usage`).expect(200)).body.data).toHaveLength(4);
+
+    const res = await as('owner').post(`/media/${item.id}/delete-everywhere`).expect(200);
+    expect(res.body.data).toEqual({ removedFrom: 4, hiddenSections: 1 });
+
+    expect((await as('owner').get(`/media/${item.id}/usage`).expect(200)).body.data).toEqual([]);
+    expect((await as('owner').get(`/media/${item.id}`).expect(200)).body.data.deletedAt).not.toBeNull();
+    const storyAfter = await prisma.pageSection.findUniqueOrThrow({ where: { id: story.id } });
+    expect(storyAfter).toMatchObject({ isVisible: false });
+    expect((storyAfter.data as { image: unknown }).image).toBeNull();
+    expect((await prisma.page.findUniqueOrThrow({ where: { id: about.id } })).ogImageId).toBeNull();
+    const galleryAfter = await prisma.categoryGalleryImage.findMany({ where: { categoryId: category.id }, orderBy: { position: 'asc' } });
+    expect(galleryAfter.map((g) => g.mediaId)).toEqual(galleryBefore);
+    expect((await as('owner').get('/site-blocks/intro').expect(200)).body.data.data.logo).toBeNull();
+    // The public page leaves the hidden section out.
+    const page = await http().get('/api/v1/public/pages/about').expect(200);
+    expect(page.body.data.sections.map((s: { key: string }) => s.key)).not.toContain('story');
+
+    const audit = await prisma.auditLog.findFirstOrThrow({ where: { action: 'media.delete_everywhere', entityId: item.id } });
+    expect(audit.changes).toMatchObject({ hiddenSections: 1 });
+    expect((audit.changes as { removedFrom: string[] }).removedFrom).toHaveLength(4);
+  });
+
+  it('refuses "delete anyway" for a style photo, and for an image already deleted', async () => {
+    const item = await uploaded();
+    const category = await prisma.productCategory.findFirstOrThrow();
+    await as('editor')
+      .post(`/catalog/categories/${category.id}/styles`, { name: 'Photo test', imageId: item.id, fabric: 'Cotton', detail: 'd' })
+      .expect(201);
+    const refused = await as('owner').post(`/media/${item.id}/delete-everywhere`).expect(409);
+    expect(refused.body.error.code).toBe('MEDIA_STYLE_PHOTO');
+    expect((await as('owner').get(`/media/${item.id}`).expect(200)).body.data.deletedAt).toBeNull();
+
+    const unused = await uploaded();
+    await as('editor').delete(`/media/${unused.id}`).expect(204);
+    await as('owner').post(`/media/${unused.id}/delete-everywhere`).expect(404);
   });
 
   it('soft-deletes an unused image, can restore it, and purges it after 7 days', async () => {

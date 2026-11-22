@@ -69,6 +69,12 @@ function toJson(value: unknown): Prisma.InputJsonValue | null {
 }
 
 function stripSensitive(value: Prisma.InputJsonValue): Prisma.InputJsonValue {
+  // Values with their own JSON form (Prisma's Decimal, Date) are stored as that form. Walking into a
+  // Decimal instead copied its own `constructor` function, which Prisma refuses: creating, deleting
+  // or changing the number of a stat failed with a 500 (found by the Phase 13 collection tests).
+  if (value !== null && typeof value === 'object' && !Array.isArray(value) && typeof (value as { toJSON?: unknown }).toJSON === 'function') {
+    return (value as { toJSON(): Prisma.InputJsonValue }).toJSON();
+  }
   if (Array.isArray(value)) return value.map((item) => stripSensitive(item as Prisma.InputJsonValue));
   if (value && typeof value === 'object') {
     return Object.fromEntries(

@@ -52,3 +52,12 @@ export function siteBlockHref(key: string): string {
   const section = SITE_BLOCK_SECTIONS.find((s) => s.key === key);
   return section ? `/admin/site-blocks/${section.slug}` : SITE_BLOCKS_HOME;
 }
+
+/**
+ * The bare Site blocks address has no page of its own: it opens the first section. Used by the proxy
+ * (every request) and by the sign-in redirect, which a Server Action performs without the proxy.
+ */
+export function openSiteBlocksSection(path: string): string {
+  const match = /^\/admin\/site-blocks\/?(\?.*)?$/.exec(path);
+  return match ? `${SITE_BLOCKS_HOME}${match[1] ?? ""}` : path;
+}

@@ -10,6 +10,8 @@ export interface NavItem {
   icon: "dashboard" | "users" | "profile" | "settings" | "navigation" | "content" | "catalog" | "pages" | "media" | "inquiries" | "chrome";
   /** Small count shown after the label (e.g. new inquiries). */
   badge?: number;
+  /** Highlight the item anywhere under this path (default: `href`), when `href` opens a sub-page. */
+  section?: string;
 }
 
 const icons: Record<NavItem["icon"], LucideIcon> = {
@@ -36,7 +38,7 @@ export function SidebarNav({ items }: { items: NavItem[] }) {
     <nav aria-label="Admin" className="flex gap-1 overflow-x-auto md:flex-col">
       {items.map((item) => {
         const Icon = icons[item.icon];
-        const active = isActive(pathname, item.href);
+        const active = isActive(pathname, item.section ?? item.href);
         return (
           <Link
             key={item.href}

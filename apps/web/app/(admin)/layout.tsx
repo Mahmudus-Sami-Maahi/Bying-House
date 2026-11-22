@@ -29,7 +29,10 @@ export const viewport: Viewport = {
 
 export default function AdminRootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${cormorant.variable} h-full antialiased`}>
+    // suppressHydrationWarning (this element's own attributes only): browser extensions such as
+    // writing assistants add attributes to <html> before React loads (e.g. data-qb-installed),
+    // which would otherwise be reported as a hydration mismatch. Same as the site layout.
+    <html lang="en" className={`${geistSans.variable} ${cormorant.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full bg-canvas text-ink">{children}</body>
     </html>
   );

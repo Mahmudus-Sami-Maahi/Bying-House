@@ -25,7 +25,8 @@ export const metadata: Metadata = {
 
 export default function GlobalNotFound() {
   return (
-    <html lang="en" className={`${geistSans.variable} ${cormorant.variable} h-full antialiased`}>
+    // suppressHydrationWarning: browser extensions may add attributes to <html> (see app/(admin)/layout.tsx).
+    <html lang="en" className={`${geistSans.variable} ${cormorant.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
         <main className="grain relative flex flex-1 items-center overflow-hidden bg-night text-white">
           <div className="container-page relative py-24">

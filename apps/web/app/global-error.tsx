@@ -11,7 +11,8 @@ import "./globals.css";
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   const digest = error && typeof error === "object" && "digest" in error ? String((error as { digest?: unknown }).digest) : null;
   return (
-    <html lang="en">
+    // suppressHydrationWarning: browser extensions may add attributes to <html> (see app/(admin)/layout.tsx).
+    <html lang="en" suppressHydrationWarning>
       <body className="flex min-h-svh items-center bg-night font-sans text-white">
         <title>Something went wrong | MetaMax Fashions</title>
         <main className="mx-auto w-full max-w-2xl px-6 py-20">

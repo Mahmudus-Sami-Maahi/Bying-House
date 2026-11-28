@@ -577,11 +577,30 @@ export const SECTION_TYPES: readonly SectionTypeDefinition[] = [
   {
     type: 'md_profile',
     name: 'Managing Director profile',
-    description: "Portrait, name and contact links of the featured team member (Website content → Team).",
+    description:
+      'Portrait, name and contact links of the featured team member. The photo itself is chosen on the team member (Website content → Team); how it is shown is set here.',
     fields: [
       f.text('eyebrow', 'Small heading above the name', 120, { optional: true }),
       f.textarea('intro', 'Introduction', 800, { hint: PLACEHOLDER_HINT }),
-      f.text('badgeLabel', 'Label on the portrait badge', 40, { optional: true }),
+      f.select(
+        'imagePosition',
+        'Part of the photo to keep in view',
+        [
+          { value: 'top', label: 'Top (for a photo with the face near the top)' },
+          { value: 'center', label: 'Centre' },
+          { value: 'bottom', label: 'Bottom' },
+        ],
+        'center',
+        { hint: 'The frame is tall (4:5): a wide photo is trimmed on the sides, a very tall one at the top or bottom.' },
+      ),
+      f.text('imageAlt', 'Photo description', 200, {
+        optional: true,
+        hint: 'What the photo shows, for screen readers and search engines. Empty: "Portrait of" and the name.',
+      }),
+      f.text('caption', 'Caption under the photo', 160, { optional: true, hint: PLACEHOLDER_HINT }),
+      f.boolean('showBadge', 'Show the badge on the photo', true),
+      f.text('badgeLabel', 'Badge: small line', 40, { optional: true }),
+      f.text('badgeTitle', 'Badge: large line', 60, { optional: true, hint: 'Empty: the website name.' }),
     ],
   },
   {

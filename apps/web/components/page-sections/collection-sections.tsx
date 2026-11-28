@@ -513,12 +513,17 @@ async function directorDetails() {
   };
 }
 
+/** "Part of the photo to keep in view" (md_profile section). */
+const IMAGE_POSITION: Record<string, string> = { top: "object-top", center: "object-center", bottom: "object-bottom" };
+
 export async function DirectorProfileSection({ data }: SectionProps) {
   const details = await directorDetails();
   if (!details) return null;
   const { md, settings } = details;
   const phone = settings.phones[0];
   const whatsapp = whatsappLink(settings, `Hello ${md.nickname}, I would like to discuss a sourcing partnership.`);
+  // Shown unless switched off (sections saved before the switch existed keep their badge).
+  const showBadge = data.showBadge !== false;
   const personLd = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -534,24 +539,38 @@ export async function DirectorProfileSection({ data }: SectionProps) {
       <JsonLd data={personLd} />
       <div aria-hidden="true" className="absolute -top-40 right-0 -z-10 size-[40rem] animate-[drift_20s_ease-in-out_infinite] rounded-full bg-gold/20 blur-3xl" />
       <div className="container-page grid items-end gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-        <Reveal className="relative">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/10 bg-night-soft">
-            {md.portrait ? (
-              <Image src={photo(md.portrait, 1200)} alt={`Portrait of ${md.name}`} fill preload sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" />
-            ) : (
-              // Placeholder until a portrait is set on the team member (Website content → Team).
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-night-soft via-night to-[#1d1912]">
-                <LogoMark className="size-28 text-gold-bright/80" />
-                <p className="mt-8 font-display text-5xl tracking-[0.08em] text-white/90">{md.nickname}</p>
-                <p className="mt-3 text-xs font-semibold tracking-[0.3em] text-gold-bright uppercase">{md.title}</p>
+        <Reveal>
+          {/* The badge is placed against the photo alone, so a caption below never moves it. */}
+          <div className="relative">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/10 bg-night-soft">
+              {md.portrait ? (
+                <Image
+                  src={photo(md.portrait, 1200)}
+                  alt={str(data, "imageAlt") || `Portrait of ${md.name}`}
+                  fill
+                  preload
+                  sizes="(min-width: 1024px) 40vw, 100vw"
+                  className={`object-cover ${IMAGE_POSITION[str(data, "imagePosition")] ?? "object-center"}`}
+                />
+              ) : (
+                // Placeholder until a portrait is set on the team member (Website content → Team).
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-night-soft via-night to-[#1d1912]">
+                  <LogoMark className="size-28 text-gold-bright/80" />
+                  <p className="mt-8 font-display text-5xl tracking-[0.08em] text-white/90">{md.nickname}</p>
+                  <p className="mt-3 text-xs font-semibold tracking-[0.3em] text-gold-bright uppercase">{md.title}</p>
+                </div>
+              )}
+            </div>
+            {showBadge && (
+              <div className="absolute -right-3 -bottom-6 rounded-2xl bg-gold px-6 py-4 text-night shadow-lift sm:-right-8">
+                {str(data, "badgeLabel") && <p className="text-[0.65rem] font-bold tracking-[0.24em] uppercase">{str(data, "badgeLabel")}</p>}
+                <p className="font-display text-xl font-semibold">{str(data, "badgeTitle") || settings.siteName}</p>
               </div>
             )}
           </div>
-          {str(data, "badgeLabel") && (
-            <div className="absolute -right-3 -bottom-6 rounded-2xl bg-gold px-6 py-4 text-night shadow-lift sm:-right-8">
-              <p className="text-[0.65rem] font-bold tracking-[0.24em] uppercase">{str(data, "badgeLabel")}</p>
-              <p className="font-display text-xl font-semibold">{settings.siteName}</p>
-            </div>
+          {str(data, "caption") && (
+            // Below the badge, which hangs over the photo's lower edge.
+            <p className={`text-sm leading-6 text-white/65 ${showBadge ? "mt-12" : "mt-4"}`}>{str(data, "caption")}</p>
           )}
         </Reveal>
 

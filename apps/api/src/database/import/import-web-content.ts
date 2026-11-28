@@ -7,6 +7,7 @@ import {
   type ParsedWebContentSnapshot,
   type SnapshotNavItem,
 } from './web-content.schema.js';
+import { assignMediaFolders } from '../../modules/media/media-folders.js';
 
 /** Thrown when the database already holds site content; the import never overwrites. */
 export class ContentAlreadyImportedError extends Error {
@@ -67,6 +68,8 @@ export async function importWebContent(
       await assertNoContent(tx);
       await seedReferenceData(tx, now);
       const result = await writeContent(tx, snapshot, now);
+      // Each imported image belongs to the admin section of the place that uses it.
+      await assignMediaFolders(tx);
       await tx.auditLog.create({
         data: {
           action: 'content.import',

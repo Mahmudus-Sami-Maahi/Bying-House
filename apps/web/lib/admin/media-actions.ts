@@ -4,7 +4,8 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { apiErrorToForm } from "./content-forms";
-import { fields, formSuccess, type AdminFormState } from "./form-state";
+import { fields, formError, formSuccess, type AdminFormState } from "./form-state";
+import { isMediaFolder } from "./media-folders";
 import { LOGIN_PATH, sessionToken } from "./session";
 
 /*
@@ -18,6 +19,32 @@ async function token(): Promise<string> {
   const t = await sessionToken();
   if (!t) redirect(LOGIN_PATH);
   return t;
+}
+
+/** The images of one admin section, newest first (the "Choose from … images" panel of ImageField). */
+export async function sectionImages(folder: string, q: string): Promise<{ id: string; url: string; alt: string }[]> {
+  if (!isMediaFolder(folder)) return [];
+  const search = typeof q === "string" ? q.trim().slice(0, 100) : "";
+  const result = await api("get", "/api/v1/admin/media", { token: await token(), query: { folder, pageSize: 60, ...(search ? { q: search } : {}) } });
+  if (!result.ok) return [];
+  return result.data.items.map((m) => ({ id: m.id, url: m.url, alt: m.alt }));
+}
+
+/** Moves an image to another admin section (Media library → image page). */
+export async function updateMediaFolder(id: string, _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const folder = formData.get("folder");
+  if (!isMediaFolder(folder)) return formError("Choose a section.", { folder: "Choose a section." });
+  const result = await api("patch", "/api/v1/admin/media/{id}", { token: await token(), params: { id }, body: { folder } });
+  if (!result.ok) return apiErrorToForm(result.error, { folder });
+  refresh();
+  return formSuccess("Moved. The editors of that section now offer this image.");
+}
+
+/** One image's preview (ImageField shows the current image even when the page did not load it). */
+export async function imageById(id: string): Promise<{ id: string; url: string; alt: string } | null> {
+  if (typeof id !== "string" || !UUID.test(id)) return null;
+  const result = await api("get", "/api/v1/admin/media/{id}", { token: await token(), params: { id } });
+  return result.ok ? { id: result.data.id, url: result.data.url, alt: result.data.alt } : null;
 }
 
 export async function updateMediaAlt(id: string, _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {

@@ -87,7 +87,7 @@ export function SettingsForm({ settings, media }: { settings: SettingsValues; me
       </Section>
 
       <Section title="Images">
-        <MediaPicker name="logoId" label="Logo" state={state} media={media} defaultValue={s.logo?.id ?? null} optional hint="Used in structured data for search engines." />
+        <MediaPicker name="logoId" label="Logo" state={state} media={media} folder="site" defaultValue={s.logo?.id ?? null} optional hint="Used in structured data for search engines." />
         <p className="text-xs text-muted">
           The default title, description, keywords and sharing image for search engines are under{" "}
           <Link href="/admin/seo/general" className="font-medium text-gold hover:underline">
@@ -229,15 +229,19 @@ export function CategoryForm({ category, media }: { category: CategoryValues | n
         <TextArea name="fabrics" label="Fabric options" state={state} defaultValue={c?.fabrics.join("\n")} hint="One per line." rows={6} />
         <TextArea name="finishes" label="Finishes & value-add" state={state} defaultValue={c?.finishes.join("\n")} hint="One per line." rows={6} />
       </div>
-      <MediaPicker
-        name="coverId"
-        label="Banner image"
-        hint="Shown at the top of the category page and on its card. Choose “No image” for a plain dark banner."
-        optional
-        state={state}
-        media={media}
-        defaultValue={c?.cover?.id ?? null}
-      />
+      {/* A new category picks its banner here; an existing one has its own "Banner image" card above the form. */}
+      {!c && (
+        <MediaPicker
+          name="coverId"
+          label="Banner image"
+          hint="Shown at the top of the category page and on its card. Remove it for a plain dark banner."
+          folder="catalog"
+          optional
+          state={state}
+          media={media}
+          defaultValue={null}
+        />
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         <Input name="seoTitle" label="Search title (optional)" state={state} defaultValue={c?.seoTitle ?? ""} />
         <Input name="seoDescription" label="Search description (optional)" state={state} defaultValue={c?.seoDescription ?? ""} />
@@ -283,7 +287,7 @@ export function StyleForm({
         <Input name="fabric" label="Fabric" state={state} defaultValue={style?.fabric} placeholder="180 GSM combed cotton" />
         <Input name="detail" label="Construction detail" state={state} defaultValue={style?.detail} placeholder="Side-seamed, taped shoulders" />
       </div>
-      <MediaPicker name="imageId" label="Image" state={state} media={media} defaultValue={style?.image.id ?? null} />
+      <MediaPicker name="imageId" label="Image" state={state} media={media} folder="catalog" defaultValue={style?.image.id ?? null} />
       <StatusSelect state={state} defaultValue={style?.status ?? "PUBLISHED"} />
       <FormAlert state={state} />
       <SubmitButton pendingText="Saving…">{style ? "Save style" : "Add style"}</SubmitButton>

@@ -5,6 +5,8 @@
  * Field names must match the API's field names.
  */
 
+import type { MediaFolder } from "./media-folders";
+
 export type FieldKind = "text" | "textarea" | "slug" | "icon" | "lines" | "number" | "select" | "boolean" | "image" | "email";
 
 export interface FieldDef {
@@ -36,6 +38,8 @@ export interface CollectionAdmin {
   scope?: { field: string; options: { value: string; label: string }[] };
   /** Cache tag the website uses for this collection. */
   tag: string;
+  /** Lists with an image field: the admin section its images belong to (only those are offered). */
+  imageFolder?: MediaFolder;
 }
 
 const iconField: FieldDef = {
@@ -105,6 +109,7 @@ export const COLLECTIONS: CollectionAdmin[] = [
   },
   {
     key: "certifications",
+    imageFolder: "certifications",
     title: "Certifications",
     singular: "certification",
     description: "Standards and audit programmes partner factories work to.",
@@ -166,6 +171,7 @@ export const COLLECTIONS: CollectionAdmin[] = [
   },
   {
     key: "sustainability-pillars",
+    imageFolder: "sustainability",
     title: "Sustainability pillars",
     singular: "pillar",
     description: "The sustainability programme, each with a photo.",
@@ -191,6 +197,7 @@ export const COLLECTIONS: CollectionAdmin[] = [
   },
   {
     key: "team",
+    imageFolder: "team",
     title: "Team",
     singular: "team member",
     description: "Leadership shown on the website. The first featured member appears as Managing Director.",

@@ -40,7 +40,7 @@ export function PageSeoForm({ page, media }: { page: PageSeo; media: MediaOption
         rows={3}
         optional
       />
-      <MediaPicker name="ogImageId" label="Image when shared on social media" state={state} media={media} defaultValue={page.ogImageId} optional />
+      <MediaPicker name="ogImageId" label="Image when shared on social media" state={state} media={media} folder="pages" defaultValue={page.ogImageId} optional />
       <Checkbox
         name="noIndex"
         label="Hide this page from search engines"

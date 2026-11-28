@@ -10,13 +10,14 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { ALL_TAGS, RevalidationService } from '../../infrastructure/revalidation/revalidation.service.js';
 import { STORAGE_DRIVER, type StorageDriver } from '../../infrastructure/storage/storage.driver.js';
 import { PERMISSIONS, type Permission } from '../access-control/permissions.js';
-import { AuditService } from '../audit/audit.service.js';
+import { AuditService, diffChanges } from '../audit/audit.service.js';
 import { withoutImage } from '../pages/section-fields.js';
 import { sectionDataSchema, sectionType } from '../pages/section-types.js';
 import { blockType } from '../site-blocks/block-types.js';
 import { cleanFilename, MAX_UPLOAD_BYTES, processImage, UnsupportedImageError } from './image-processing.js';
 import { MediaPlacesForbiddenError, StylePhotoError, UnknownMediaError } from './media.errors.js';
 import type { ListMediaQuery, MediaItem, MediaUsage } from './media.schemas.js';
+import { type MediaFolder } from './media-folders.js';
 import { mediaSelect, type MediaRow, type MediaView, toMediaView } from './media-view.js';
 
 /** Soft-deleted images stay restorable this long before `media:purge` removes them. */
@@ -26,6 +27,7 @@ const COPYABLE_HOSTS = new Set(['images.unsplash.com']);
 
 const itemSelect = {
   ...mediaSelect,
+  folder: true,
   mimeType: true,
   sizeBytes: true,
   originalFilename: true,
@@ -92,6 +94,7 @@ export class MediaService {
     const where: Prisma.MediaAssetWhereInput = {
       deletedAt: query.deleted ? { not: null } : null,
       ...(query.source ? { source: query.source } : {}),
+      ...(query.folder ? { folder: query.folder } : {}),
       ...(query.q
         ? {
             OR: [
@@ -194,7 +197,12 @@ export class MediaService {
 
   // --- Writing -------------------------------------------------------------------------------
 
-  async upload(file: { buffer: Buffer; originalname?: string } | undefined, alt: string, adminId: string | null): Promise<MediaItem> {
+  async upload(
+    file: { buffer: Buffer; originalname?: string } | undefined,
+    alt: string,
+    adminId: string | null,
+    folder: MediaFolder = 'general',
+  ): Promise<MediaItem> {
     if (!file?.buffer) throw new UnsupportedImageError('Choose an image file to upload.');
     const image = await processImage(file.buffer);
     const key = newKey(image.extension);
@@ -211,6 +219,7 @@ export class MediaService {
             width: image.width,
             height: image.height,
             altText: alt,
+            folder,
             uploadedById: adminId,
           },
           select: itemSelect,
@@ -220,7 +229,7 @@ export class MediaService {
             action: 'media.upload',
             entityType: 'media_asset',
             entityId: row.id,
-            changes: { key, filename: row.originalFilename, width: row.width, height: row.height, bytes: row.sizeBytes },
+            changes: { key, filename: row.originalFilename, width: row.width, height: row.height, bytes: row.sizeBytes, folder },
           },
           tx,
         );
@@ -234,22 +243,22 @@ export class MediaService {
     }
   }
 
-  async updateAlt(id: string, alt: string): Promise<MediaItem> {
+  /** Changes the description (alt text) and/or the admin section of an image. */
+  async update(id: string, body: { alt?: string; folder?: MediaFolder }): Promise<MediaItem> {
     const row = await this.prisma.$transaction(async (tx) => {
       const before = await tx.mediaAsset.findUnique({ where: { id } });
       if (!before) throw new NotFoundError('Image not found.');
-      const row = await tx.mediaAsset.update({ where: { id }, data: { altText: alt }, select: itemSelect });
-      if (before.altText !== alt) {
-        await this.audit.record(
-          { action: 'media.update', entityType: 'media_asset', entityId: id, changes: { altText: { from: before.altText, to: alt } } },
-          tx,
-        );
+      const data = { ...(body.alt !== undefined ? { altText: body.alt } : {}), ...(body.folder ? { folder: body.folder } : {}) };
+      const row = await tx.mediaAsset.update({ where: { id }, data, select: itemSelect });
+      const changes = diffChanges(before as unknown as Record<string, unknown>, data);
+      if (Object.keys(changes).length > 0) {
+        await this.audit.record({ action: 'media.update', entityType: 'media_asset', entityId: id, changes }, tx);
       }
-      return row;
+      return { row, altChanged: body.alt !== undefined && before.altText !== body.alt };
     });
-    // Alt text is shown on the website wherever the image is used.
-    if ((await this.usage(id)).length > 0) this.revalidation.notify(ALL_TAGS);
-    return this.item(row);
+    // Alt text is shown on the website wherever the image is used (the section is admin-only).
+    if (row.altChanged && (await this.usage(id)).length > 0) this.revalidation.notify(ALL_TAGS);
+    return this.item(row.row);
   }
 
   /** Soft delete; refused (409 MEDIA_IN_USE, with the places) while the image is used anywhere. */
@@ -440,6 +449,7 @@ export class MediaService {
     return {
       ...this.view(row),
       source: row.source,
+      folder: row.folder as MediaFolder,
       mimeType: row.mimeType,
       sizeBytes: row.sizeBytes,
       originalFilename: row.originalFilename,

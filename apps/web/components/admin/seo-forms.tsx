@@ -106,6 +106,7 @@ export function SeoDefaultsForm({ defaults, media, siteUrl }: { defaults: SeoDef
         label="Default sharing image"
         state={state}
         media={media}
+        folder="site"
         defaultValue={defaults.defaultOgImage?.id ?? null}
         optional
         hint="Shown when a link to the site is shared on WhatsApp, LinkedIn or Facebook and the page has no image of its own. Landscape, about 1200 × 630 px."

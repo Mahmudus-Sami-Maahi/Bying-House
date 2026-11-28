@@ -64,6 +64,7 @@ export function BannerControls({ categoryId, slug, name, cover }: { categoryId: 
     try {
       const form = new FormData();
       form.set("alt", alt.trim());
+      form.set("folder", "catalog");
       form.set("file", file, file.name);
       const response = await fetch("/admin/media/upload", { method: "POST", body: form });
       const body = (await response.json().catch(() => ({}))) as {

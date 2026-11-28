@@ -91,6 +91,12 @@ export class MediaController {
       properties: {
         file: { type: 'string', format: 'binary' },
         alt: { type: 'string', maxLength: 300, description: 'Describes the image for visitors who cannot see it' },
+        folder: {
+          type: 'string',
+          enum: ['general', 'pages', 'team', 'catalog', 'certifications', 'sustainability', 'site'],
+          default: 'general',
+          description: 'The admin section the image belongs to',
+        },
       },
     },
   })
@@ -100,7 +106,7 @@ export class MediaController {
     @Body({ schema: uploadFieldsSchema }) body: UploadFields,
     @CurrentAdmin() admin: AuthenticatedAdmin,
   ) {
-    return this.media.upload(file, body.alt, admin.id);
+    return this.media.upload(file, body.alt, admin.id, body.folder);
   }
 
   @Get(':id')
@@ -119,10 +125,10 @@ export class MediaController {
 
   @Patch(':id')
   @RequirePermissions(PERMISSIONS.MEDIA_WRITE)
-  @ApiOperation({ summary: 'Change the description (alt text)', operationId: 'adminUpdateMedia' })
+  @ApiOperation({ summary: 'Change the description (alt text) and/or move the image to another admin section', operationId: 'adminUpdateMedia' })
   @ApiOkResponse({ standardSchema: oneItem })
   update(@Param('id', { schema: uuidParam }) id: string, @Body({ schema: updateMediaSchema }) body: UpdateMediaBody) {
-    return this.media.updateAlt(id, body.alt);
+    return this.media.update(id, body);
   }
 
   @Delete(':id')

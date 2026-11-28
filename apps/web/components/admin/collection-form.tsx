@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { saveCollectionItem } from "@/lib/admin/content-actions";
 import type { CollectionAdmin, FieldDef } from "@/lib/admin/content-config";
 import { type AdminFormState, idleForm } from "@/lib/admin/form-state";
+import type { MediaFolder } from "@/lib/admin/media-folders";
 import { Checkbox, IconSelect, type MediaOption, MediaPicker, StatusSelect, TextArea } from "./fields";
 import { SubmitButton } from "./submit-button";
 import { FormAlert, Input, Select } from "./ui";
@@ -16,7 +17,7 @@ export function CollectionForm({ def, item, media }: { def: CollectionAdmin; ite
   return (
     <form action={action} noValidate className="space-y-5">
       {def.fields.map((field) => (
-        <FieldControl key={field.name} field={field} state={state} value={item ? item[field.name] : undefined} media={media} />
+        <FieldControl key={field.name} field={field} state={state} value={item ? item[field.name] : undefined} media={media} folder={def.imageFolder ?? "general"} />
       ))}
       <StatusSelect state={state} defaultValue={item?.status ?? "PUBLISHED"} />
       <FormAlert state={state} />
@@ -25,7 +26,19 @@ export function CollectionForm({ def, item, media }: { def: CollectionAdmin; ite
   );
 }
 
-function FieldControl({ field, state, value, media }: { field: FieldDef; state: AdminFormState; value: unknown; media: MediaOption[] }) {
+function FieldControl({
+  field,
+  state,
+  value,
+  media,
+  folder,
+}: {
+  field: FieldDef;
+  state: AdminFormState;
+  value: unknown;
+  media: MediaOption[];
+  folder: MediaFolder;
+}) {
   const text = value === undefined || value === null ? (field.defaultValue ?? "") : String(value);
   switch (field.kind) {
     case "textarea":
@@ -55,6 +68,7 @@ function FieldControl({ field, state, value, media }: { field: FieldDef; state: 
           label={field.label}
           state={state}
           media={media}
+          folder={folder}
           defaultValue={(value as string | null | undefined) ?? null}
           optional={field.optional}
           hint={field.hint}

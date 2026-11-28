@@ -1612,6 +1612,23 @@
             }
           },
           {
+            "name": "folder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "general",
+                "pages",
+                "team",
+                "catalog",
+                "certifications",
+                "sustainability",
+                "site"
+              ]
+            }
+          },
+          {
             "name": "deleted",
             "required": false,
             "in": "query",
@@ -1665,6 +1682,18 @@
                             "enum": [
                               "UPLOAD",
                               "EXTERNAL"
+                            ]
+                          },
+                          "folder": {
+                            "type": "string",
+                            "enum": [
+                              "general",
+                              "pages",
+                              "team",
+                              "catalog",
+                              "certifications",
+                              "sustainability",
+                              "site"
                             ]
                           },
                           "mimeType": {
@@ -1728,6 +1757,7 @@
                           "width",
                           "height",
                           "source",
+                          "folder",
                           "mimeType",
                           "sizeBytes",
                           "originalFilename",
@@ -1813,6 +1843,19 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 300
+                  },
+                  "folder": {
+                    "default": "general",
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "pages",
+                      "team",
+                      "catalog",
+                      "certifications",
+                      "sustainability",
+                      "site"
+                    ]
                   }
                 },
                 "required": [
@@ -1861,6 +1904,18 @@
                           "enum": [
                             "UPLOAD",
                             "EXTERNAL"
+                          ]
+                        },
+                        "folder": {
+                          "type": "string",
+                          "enum": [
+                            "general",
+                            "pages",
+                            "team",
+                            "catalog",
+                            "certifications",
+                            "sustainability",
+                            "site"
                           ]
                         },
                         "mimeType": {
@@ -1924,6 +1979,7 @@
                         "width",
                         "height",
                         "source",
+                        "folder",
                         "mimeType",
                         "sizeBytes",
                         "originalFilename",
@@ -2024,178 +2080,16 @@
                             "EXTERNAL"
                           ]
                         },
-                        "mimeType": {
-                          "nullable": true,
-                          "type": "string"
-                        },
-                        "sizeBytes": {
-                          "nullable": true,
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        "originalFilename": {
-                          "nullable": true,
-                          "type": "string"
-                        },
-                        "externalUrl": {
-                          "nullable": true,
-                          "type": "string"
-                        },
-                        "uploadedBy": {
-                          "nullable": true,
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                            },
-                            "name": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "name"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                        },
-                        "deletedAt": {
-                          "nullable": true,
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "url",
-                        "alt",
-                        "width",
-                        "height",
-                        "source",
-                        "mimeType",
-                        "sizeBytes",
-                        "originalFilename",
-                        "externalUrl",
-                        "uploadedBy",
-                        "createdAt",
-                        "updatedAt",
-                        "deletedAt"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No valid session (UNAUTHENTICATED)"
-          },
-          "403": {
-            "description": "Requires permission: content.write (FORBIDDEN)"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "Get one image (also a recently deleted one)",
-        "tags": [
-          "Admin: media"
-        ]
-      },
-      "patch": {
-        "operationId": "adminUpdateMedia",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "alt": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300
-                  }
-                },
-                "required": [
-                  "alt"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        "url": {
-                          "type": "string"
-                        },
-                        "alt": {
-                          "type": "string"
-                        },
-                        "width": {
-                          "nullable": true,
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        "height": {
-                          "nullable": true,
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        "source": {
+                        "folder": {
                           "type": "string",
                           "enum": [
-                            "UPLOAD",
-                            "EXTERNAL"
+                            "general",
+                            "pages",
+                            "team",
+                            "catalog",
+                            "certifications",
+                            "sustainability",
+                            "site"
                           ]
                         },
                         "mimeType": {
@@ -2259,6 +2153,203 @@
                         "width",
                         "height",
                         "source",
+                        "folder",
+                        "mimeType",
+                        "sizeBytes",
+                        "originalFilename",
+                        "externalUrl",
+                        "uploadedBy",
+                        "createdAt",
+                        "updatedAt",
+                        "deletedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (UNAUTHENTICATED)"
+          },
+          "403": {
+            "description": "Requires permission: content.write (FORBIDDEN)"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Get one image (also a recently deleted one)",
+        "tags": [
+          "Admin: media"
+        ]
+      },
+      "patch": {
+        "operationId": "adminUpdateMedia",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "folder": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "pages",
+                      "team",
+                      "catalog",
+                      "certifications",
+                      "sustainability",
+                      "site"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "alt": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "height": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "UPLOAD",
+                            "EXTERNAL"
+                          ]
+                        },
+                        "folder": {
+                          "type": "string",
+                          "enum": [
+                            "general",
+                            "pages",
+                            "team",
+                            "catalog",
+                            "certifications",
+                            "sustainability",
+                            "site"
+                          ]
+                        },
+                        "mimeType": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "sizeBytes": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "originalFilename": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "externalUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "uploadedBy": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "deletedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "url",
+                        "alt",
+                        "width",
+                        "height",
+                        "source",
+                        "folder",
                         "mimeType",
                         "sizeBytes",
                         "originalFilename",
@@ -2294,7 +2385,7 @@
             "session": []
           }
         ],
-        "summary": "Change the description (alt text)",
+        "summary": "Change the description (alt text) and/or move the image to another admin section",
         "tags": [
           "Admin: media"
         ]
@@ -2565,6 +2656,18 @@
                             "EXTERNAL"
                           ]
                         },
+                        "folder": {
+                          "type": "string",
+                          "enum": [
+                            "general",
+                            "pages",
+                            "team",
+                            "catalog",
+                            "certifications",
+                            "sustainability",
+                            "site"
+                          ]
+                        },
                         "mimeType": {
                           "nullable": true,
                           "type": "string"
@@ -2626,6 +2729,7 @@
                         "width",
                         "height",
                         "source",
+                        "folder",
                         "mimeType",
                         "sizeBytes",
                         "originalFilename",
@@ -2723,6 +2827,18 @@
                             "EXTERNAL"
                           ]
                         },
+                        "folder": {
+                          "type": "string",
+                          "enum": [
+                            "general",
+                            "pages",
+                            "team",
+                            "catalog",
+                            "certifications",
+                            "sustainability",
+                            "site"
+                          ]
+                        },
                         "mimeType": {
                           "nullable": true,
                           "type": "string"
@@ -2784,6 +2900,7 @@
                         "width",
                         "height",
                         "source",
+                        "folder",
                         "mimeType",
                         "sizeBytes",
                         "originalFilename",

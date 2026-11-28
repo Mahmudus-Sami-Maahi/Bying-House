@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COLLECTIONS } from "@/lib/admin/content-config";
 import { ICON_KEYS } from "@/lib/icons";
+import { MEDIA_FOLDERS } from "@/lib/admin/media-folders";
 
 /*
  * Contract checks between the website and the API (Phase 13). The request and response types are
@@ -29,6 +30,22 @@ describe("collection editor ↔ API", () => {
       .filter((k): k is string => Boolean(k) && !["navigation", "catalog"].includes(k!));
     expect(COLLECTIONS.map((c) => c.key).sort()).toEqual([...new Set(apiCollections)].sort());
   });
+});
+
+describe("image sections ↔ API", () => {
+  it("knows the same admin sections (folders) as the API", () => {
+    const api = read("../../api/src/modules/media/media-folders.ts");
+    const list = /MEDIA_FOLDERS = \[([^\]]+)\]/.exec(api)?.[1] ?? "";
+    expect([...list.matchAll(/'([a-z]+)'/g)].map((m) => m[1])).toEqual([...MEDIA_FOLDERS]);
+  });
+
+  it.each(COLLECTIONS.filter((c) => c.fields.some((f) => f.kind === "image")).map((c) => [c.key, c] as const))(
+    "%s: its image fields offer the images of its own section",
+    (_key, collection) => {
+      expect(collection.imageFolder).toBeDefined();
+      expect(collection.imageFolder).not.toBe("general");
+    },
+  );
 });
 
 describe("page sections ↔ API", () => {

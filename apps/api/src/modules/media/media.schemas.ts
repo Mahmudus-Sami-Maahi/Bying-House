@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { mediaViewSchema } from '../../common/content/schemas.js';
 import { paginationQuery } from '../../common/http/pagination.js';
+import { mediaFolderSchema } from './media-folders.js';
 
 /* Request and response shapes of the media library (design §7.3 "Media", §11). */
 
@@ -13,6 +14,8 @@ const altText = z
 export const listMediaQuery = paginationQuery.extend({
   q: z.string().trim().max(100).optional().describe('Search alt text, file name or URL'),
   source: z.enum(['UPLOAD', 'EXTERNAL']).optional(),
+  /** Only the images of one admin section (media-folders.ts). */
+  folder: mediaFolderSchema.optional(),
   /** true: only images deleted in the last days (they can still be restored). */
   deleted: z
     .enum(['true', 'false'])
@@ -22,14 +25,20 @@ export const listMediaQuery = paginationQuery.extend({
 export type ListMediaQuery = z.infer<typeof listMediaQuery>;
 
 /** Multipart text fields sent with the file. */
-export const uploadFieldsSchema = z.object({ alt: altText });
+export const uploadFieldsSchema = z.object({ alt: altText, folder: mediaFolderSchema.default('general') });
 export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 
-export const updateMediaSchema = z.strictObject({ alt: altText });
+/** Change the description and/or move the image to another admin section. */
+export const updateMediaSchema = z
+  .strictObject({ alt: altText, folder: mediaFolderSchema })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field to change.' });
 export type UpdateMediaBody = z.infer<typeof updateMediaSchema>;
 
 export const mediaItemSchema = mediaViewSchema.extend({
   source: z.enum(['UPLOAD', 'EXTERNAL']),
+  /** The admin section the image belongs to. */
+  folder: mediaFolderSchema,
   mimeType: z.string().nullable(),
   sizeBytes: z.number().int().nullable(),
   originalFilename: z.string().nullable(),

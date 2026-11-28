@@ -95,6 +95,39 @@ test.describe("signed in", () => {
     expect(errors).toEqual([]);
   });
 
+  test("image fields offer only their own section, and upload straight into it", async ({ page, errors }) => {
+    // A small blue PNG (64 × 48), generated for the test.
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAfUlEQVRoge2SAQkAURSDlsRgl86oF2M8/sAAOhY+T5O6AQuwviK7kHdJ3YAFWF+RXci7pG7AAqyvyC7kXVI3YAHWV2QX8i6pG7AA6yuyC3mX1A1YgPUV2YW8S+oGLMD6iuxC3iV1AxZgfUV2Ie+SugELsL4iu5B3Sd2AxwN+9s4gxNMK+yQAAAAASUVORK5CYII=",
+      "base64",
+    );
+    const description = `Test portrait ${Date.now()}`;
+
+    await signIn(page, "/admin/content/team");
+    await page.getByRole("link", { name: "Edit" }).first().click();
+    await page.waitForURL(/\/admin\/content\/team\/[0-9a-f-]{36}$/);
+    const portrait = page.getByRole("group", { name: /Portrait/ });
+
+    // Upload in place: the new image is shown as the chosen one (not saved yet).
+    await portrait.getByRole("button", { name: "Upload new image" }).click();
+    await portrait.getByLabel("Image file").setInputFiles({ name: "portrait.png", mimeType: "image/png", buffer: png });
+    await portrait.getByLabel("What the image shows").fill(description);
+    await portrait.getByRole("button", { name: "Upload and use" }).click();
+    await expect(portrait.getByText(description)).toBeVisible();
+
+    // The Team chooser offers it…
+    await portrait.getByRole("button", { name: "Choose from Team images" }).click();
+    await expect(portrait.getByRole("button", { name: description })).toBeVisible();
+
+    // …and the catalog never does: a new category's banner offers Catalog images only.
+    await page.goto("/admin/catalog/new");
+    const banner = page.getByRole("group", { name: /Banner image/ });
+    await banner.getByRole("button", { name: "Choose from Catalog images" }).click();
+    await banner.getByRole("searchbox").fill(description);
+    await expect(banner.getByText("No image matches this search.")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test("SEO: the check lists every page, and a page hidden from search engines gets noindex, then is shown again", async ({ page, request, errors }) => {
     await signIn(page, "/admin/seo");
     await expect(page).toHaveURL(/\/admin\/seo\/check$/);

@@ -129,6 +129,46 @@ describe('Media library (e2e)', () => {
     expect(updated.body.data.alt).toBe('Indigo swatch');
   });
 
+  it('keeps each image in one admin section: upload into it, list only it, move it', async () => {
+    const upload = (folder?: string) => {
+      const req = http().post('/api/v1/admin/media').set({ Authorization: `Bearer ${tokens.editor}` }).field('alt', 'Portrait of the MD');
+      if (folder) req.field('folder', folder);
+      return req;
+    };
+    const portrait = (await upload('team').attach('file', await png(), 'md.png').expect(201)).body.data;
+    expect(portrait.folder).toBe('team');
+    const plain = (await upload().attach('file', await png(), 'plain.png').expect(201)).body.data;
+    expect(plain.folder).toBe('general');
+    await upload('everywhere').attach('file', await png(), 'bad.png').expect(422);
+
+    const teamImages = (await as('editor').get('/media?folder=team').expect(200)).body.data.map((m: { id: string }) => m.id);
+    expect(teamImages).toEqual([portrait.id]);
+    const catalog = (await as('editor').get('/media?folder=catalog&pageSize=100').expect(200)).body.data as { id: string; folder: string }[];
+    expect(catalog.every((m) => m.folder === 'catalog')).toBe(true);
+    expect(catalog.map((m) => m.id)).not.toContain(portrait.id);
+
+    const moved = await as('editor').patch(`/media/${plain.id}`, { folder: 'sustainability' }).expect(200);
+    expect(moved.body.data).toMatchObject({ folder: 'sustainability', alt: 'Portrait of the MD' });
+    await as('editor').patch(`/media/${plain.id}`, { folder: 'nowhere' }).expect(422);
+    await as('editor').patch(`/media/${plain.id}`, {}).expect(422);
+    await as('editor').get('/media?folder=nowhere').expect(422);
+  });
+
+  it('sorts the imported images into the sections that use them', async () => {
+    const folderOf = async (id: string | null) => (id ? (await prisma.mediaAsset.findUniqueOrThrow({ where: { id } })).folder : null);
+    const style = await prisma.productStyle.findFirstOrThrow();
+    expect(await folderOf(style.imageId)).toBe('catalog');
+    const pillar = await prisma.sustainabilityPillar.findFirst({ where: { imageId: { not: null } } });
+    if (pillar) expect(await folderOf(pillar.imageId)).toBe('sustainability');
+    const about = await prisma.page.findUniqueOrThrow({ where: { slug: 'about' } });
+    const story = await prisma.pageSection.findFirstOrThrow({ where: { pageId: about.id, key: 'story' } });
+    const storyImage = (story.data as { image: string }).image;
+    // An image used by a category too counts as catalog (the more specific place).
+    expect(['pages', 'catalog']).toContain(await folderOf(storyImage));
+    const sections = await prisma.mediaAsset.groupBy({ by: ['folder'], _count: true });
+    expect(sections.map((s) => s.folder)).toEqual(expect.arrayContaining(['catalog', 'pages']));
+  });
+
   it('blocks deleting an image while it is used, and says where', async () => {
     const item = await uploaded();
     const about = await prisma.page.findUniqueOrThrow({ where: { slug: 'about' } });

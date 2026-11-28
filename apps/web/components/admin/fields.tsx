@@ -1,7 +1,7 @@
-import Image from "next/image";
 import type { AdminFormState } from "@/lib/admin/form-state";
+import type { MediaFolder } from "@/lib/admin/media-folders";
 import { ICON_KEYS } from "@/lib/icons";
-import { photo } from "@/lib/site";
+import { ImageField } from "./image-field";
 
 /* Form controls for content editing. Server-safe (no hooks); used inside client forms too. */
 
@@ -117,11 +117,16 @@ export function IconSelect({ name, label, state, defaultValue, hint }: { name: s
  * Pick one image from the media library (thumbnails as radio buttons; works
  * without JavaScript). New images are uploaded in the Media library.
  */
+/**
+ * An image field limited to one admin section (see ImageField): the current image, "Upload new
+ * image" and "Choose from <section> images". `media` only helps show the current image quickly.
+ */
 export function MediaPicker({
   name,
   label,
   state,
   media,
+  folder,
   defaultValue,
   optional,
   hint,
@@ -130,58 +135,12 @@ export function MediaPicker({
   label: string;
   state: AdminFormState;
   media: MediaOption[];
+  folder: MediaFolder;
   defaultValue?: string | null;
   optional?: boolean;
   hint?: string;
 }) {
-  const error = errorFor(state, name);
-  const current = state.values?.[name] ?? defaultValue ?? "";
-  return (
-    <fieldset aria-describedby={error ? `f-${name}-error` : undefined}>
-      <legend className={labelClass}>
-        {label}
-        {optional && <span className="font-normal text-muted"> (optional)</span>}
-      </legend>
-      <p className="mb-2 text-xs text-muted">
-        {hint ? `${hint} ` : ""}
-        Missing an image?{" "}
-        <a href="/admin/media" target="_blank" rel="noopener" className="font-medium text-gold hover:underline">
-          Upload it in the Media library<span className="sr-only"> (opens in a new tab)</span>
-        </a>
-        , then reload this page.
-      </p>
-      <div className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto rounded-xl border border-line p-2 sm:grid-cols-5">
-        {optional && (
-          <label className="flex aspect-square cursor-pointer items-center justify-center rounded-lg border border-dashed border-line text-xs text-muted has-[:checked]:border-gold has-[:checked]:ring-2 has-[:checked]:ring-gold">
-            <input type="radio" name={name} value="" defaultChecked={!current} className="sr-only" />
-            No image
-          </label>
-        )}
-        {media.map((m) => (
-          <label
-            key={m.id}
-            title={m.alt}
-            className="relative aspect-square cursor-pointer overflow-hidden rounded-lg border border-line has-[:checked]:border-gold has-[:checked]:ring-2 has-[:checked]:ring-gold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink"
-          >
-            <input
-              type="radio"
-              name={name}
-              value={m.id}
-              defaultChecked={current === m.id}
-              aria-label={m.alt || "Untitled image"}
-              className="sr-only"
-            />
-            <Image src={photo(m.url, 300)} alt={m.alt || "Image"} fill sizes="120px" className="object-cover" />
-          </label>
-        ))}
-      </div>
-      {error && (
-        <p id={`f-${name}-error`} className="mt-1.5 text-xs font-medium text-danger">
-          {error}
-        </p>
-      )}
-    </fieldset>
-  );
+  return <ImageField name={name} label={label} folder={folder} state={state} defaultValue={defaultValue} known={media} optional={optional} hint={hint} />;
 }
 
 export function StatusSelect({ state, defaultValue = "DRAFT" }: { state: AdminFormState; defaultValue?: string }) {

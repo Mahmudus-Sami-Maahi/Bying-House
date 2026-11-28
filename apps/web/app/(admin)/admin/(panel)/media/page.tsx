@@ -10,6 +10,7 @@ import { Card, Notice, PageHeader } from "@/components/admin/ui";
 import { button } from "@/components/ui";
 import { copyExternalBatch } from "@/lib/admin/media-actions";
 import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
+import { isMediaFolder, MEDIA_FOLDER_LABELS, MEDIA_FOLDERS } from "@/lib/admin/media-folders";
 import { api } from "@/lib/api/client";
 
 export const metadata: Metadata = { title: "Media library" };
@@ -42,6 +43,8 @@ async function MediaLibrary({ searchParams }: Pick<PageProps<"/admin/media">, "s
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   const filter: Filter = FILTERS.some((f) => f.key === sp.filter) ? (sp.filter as Filter) : "all";
   const q = str(sp.q).slice(0, 100);
+  // One admin section's images only (Team, Catalog…), or every section.
+  const section = isMediaFolder(sp.section) ? sp.section : null;
   const page = Math.max(1, Number.parseInt(str(sp.page), 10) || 1);
 
   const token = await sessionToken();
@@ -52,6 +55,7 @@ async function MediaLibrary({ searchParams }: Pick<PageProps<"/admin/media">, "s
         page,
         pageSize: PAGE_SIZE,
         ...(q ? { q } : {}),
+        ...(section ? { folder: section } : {}),
         ...(filter === "uploaded" ? { source: "UPLOAD" as const } : filter === "external" ? { source: "EXTERNAL" as const } : {}),
         ...(filter === "deleted" ? { deleted: "true" as const } : {}),
       },
@@ -60,7 +64,7 @@ async function MediaLibrary({ searchParams }: Pick<PageProps<"/admin/media">, "s
   ]);
   const externalCount = external.ok ? external.data.meta.total : 0;
   const href = (patch: Record<string, string | number>) => {
-    const params = new URLSearchParams({ ...(filter !== "all" ? { filter } : {}), ...(q ? { q } : {}) });
+    const params = new URLSearchParams({ ...(filter !== "all" ? { filter } : {}), ...(section ? { section } : {}), ...(q ? { q } : {}) });
     for (const [k, v] of Object.entries(patch)) {
       if (v === "" || v === "all" || v === 1) params.delete(k);
       else params.set(k, String(v));
@@ -79,7 +83,7 @@ async function MediaLibrary({ searchParams }: Pick<PageProps<"/admin/media">, "s
 
       {canWrite && (
         <Card title="Upload images" className="mb-6">
-          <MediaUploader />
+          <MediaUploader key={section ?? "general"} />
         </Card>
       )}
 
@@ -112,8 +116,19 @@ async function MediaLibrary({ searchParams }: Pick<PageProps<"/admin/media">, "s
             </Link>
           ))}
         </nav>
-        <form method="get" action="/admin/media" className="flex gap-2" role="search">
+        <form method="get" action="/admin/media" className="flex flex-wrap gap-2" role="search">
           {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
+          <label htmlFor="media-section" className="sr-only">
+            Section
+          </label>
+          <select id="media-section" name="section" defaultValue={section ?? ""} className="field !h-10 w-auto">
+            <option value="">All sections</option>
+            {MEDIA_FOLDERS.map((f) => (
+              <option key={f} value={f}>
+                {MEDIA_FOLDER_LABELS[f]}
+              </option>
+            ))}
+          </select>
           <label htmlFor="media-q" className="sr-only">
             Search images
           </label>

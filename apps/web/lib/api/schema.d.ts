@@ -280,7 +280,7 @@ export interface paths {
         delete: operations["adminDeleteMedia"];
         options?: never;
         head?: never;
-        /** Change the description (alt text) */
+        /** Change the description (alt text) and/or move the image to another admin section */
         patch: operations["adminUpdateMedia"];
         trace?: never;
     };
@@ -2743,6 +2743,7 @@ export interface operations {
                 /** @description Search alt text, file name or URL */
                 q?: string;
                 source?: "UPLOAD" | "EXTERNAL";
+                folder?: "general" | "pages" | "team" | "catalog" | "certifications" | "sustainability" | "site";
                 deleted?: "true" | "false";
             };
             header?: never;
@@ -2766,6 +2767,8 @@ export interface operations {
                             height: number | null;
                             /** @enum {string} */
                             source: "UPLOAD" | "EXTERNAL";
+                            /** @enum {string} */
+                            folder: "general" | "pages" | "team" | "catalog" | "certifications" | "sustainability" | "site";
                             mimeType: string | null;
                             sizeBytes: number | null;
                             originalFilename: string | null;
@@ -2818,6 +2821,11 @@ export interface operations {
             content: {
                 "multipart/form-data": {
                     alt: string;
+                    /**
+                     * @default general
+                     * @enum {string}
+                     */
+                    folder?: "general" | "pages" | "team" | "catalog" | "certifications" | "sustainability" | "site";
                 };
             };
         };
@@ -2837,6 +2845,8 @@ export interface operations {
                             height: number | null;
                             /** @enum {string} */
                             source: "UPLOAD" | "EXTERNAL";
+                            /** @enum {string} */
+                            folder: "general" | "pages" | "team" | "catalog" | "certifications" | "sustainability" | "site";
                             mimeType: string | null;
                             sizeBytes: number | null;
                             originalFilename: string | null;
@@ -2905,6 +2915,8 @@ export interface operations {
                             height: number | null;
                             /** @enum {string} */
                             source: "UPLOAD" | "EXTERNAL";
+                            /** @enum {string} */
+                            folder: "general" | "pages" | "team" | "catalog" | "certifications" | "sustainability" | "site";
                             mimeType: string | null;
                             sizeBytes: number | null;
                             originalFilename: string | null;
@@ -2992,7 +3004,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    alt: string;
+                    alt?: string;
+                    /** @enum {string} */
+                    folder?: "general" | "pages" | "team" | "catalog" | "certifications" | "sustainability" | "site";
                 };
             };
         };
@@ -3012,6 +3026,8 @@ export interface operations {
                             height: number | null;
                             /** @enum {string} */
                             source: "UPLOAD" | "EXTERNAL";
+                            /** @enum {string} */
+                            folder: "general" | "pages" | "team" | "catalog" | "certifications" | "sustainability" | "site";
                             mimeType: string | null;
                             sizeBytes: number | null;
                             originalFilename: string | null;
@@ -3167,6 +3183,8 @@ export interface operations {
                             height: number | null;
                             /** @enum {string} */
                             source: "UPLOAD" | "EXTERNAL";
+                            /** @enum {string} */
+                            folder: "general" | "pages" | "team" | "catalog" | "certifications" | "sustainability" | "site";
                             mimeType: string | null;
                             sizeBytes: number | null;
                             originalFilename: string | null;
@@ -3228,6 +3246,8 @@ export interface operations {
                             height: number | null;
                             /** @enum {string} */
                             source: "UPLOAD" | "EXTERNAL";
+                            /** @enum {string} */
+                            folder: "general" | "pages" | "team" | "catalog" | "certifications" | "sustainability" | "site";
                             mimeType: string | null;
                             sizeBytes: number | null;
                             originalFilename: string | null;

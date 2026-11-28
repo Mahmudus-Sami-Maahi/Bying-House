@@ -164,7 +164,7 @@ async function Category({ params, searchParams }: PageProps<"/admin/catalog/[id]
                 They are saved in the media library and added at the end of this gallery ({20 - c.gallery.length} more fit). Use ✕ above to
                 take an image out of the gallery; to delete it from the website entirely, use the Media library.
               </p>
-              <MediaUploader onUploaded={addUploadsToGallery.bind(null, c.id, c.slug)} prompt="Choose gallery images or drop them here" />
+              <MediaUploader folder="catalog" onUploaded={addUploadsToGallery.bind(null, c.id, c.slug)} prompt="Choose gallery images or drop them here" />
             </details>
           ) : (
             <p className="mt-5 text-xs text-muted">The gallery is full (20 images). Remove one to add another.</p>

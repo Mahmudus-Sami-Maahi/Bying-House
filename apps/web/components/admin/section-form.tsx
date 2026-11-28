@@ -1,15 +1,14 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import Image from "next/image";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useContext, useId, useState } from "react";
 import { saveSection } from "@/lib/admin/page-actions";
 import { saveSiteBlock } from "@/lib/admin/site-actions";
 import { type AdminFormState, idleForm } from "@/lib/admin/form-state";
 import type { BlockKey } from "@/lib/admin/site-block-sections";
 import { fieldName, type FieldDescriptor, type SectionTypeDescriptor } from "@/lib/admin/section-types";
-import { photo } from "@/lib/site";
 import { Checkbox, errorFor, IconSelect, type MediaOption, TextArea } from "./fields";
+import { ImageChangeContext, ImageField, ImageFolderContext } from "./image-field";
 import { SubmitButton } from "./submit-button";
 import { FormAlert, Input, Select } from "./ui";
 
@@ -29,6 +28,7 @@ export function SectionForm({ pageId, slug, type, section, afterId = null, media
   const [state, action] = useActionState(saveSection.bind(null, pageId, slug, section?.id ?? null, type.type, afterId), idleForm);
   const data = section?.data ?? {};
   return (
+    <ImageFolderContext.Provider value="pages">
     <form action={action} noValidate className="space-y-6">
       {type.fields.length === 0 && (
         <p className="rounded-xl bg-surface-muted p-4 text-sm text-muted">
@@ -70,6 +70,7 @@ export function SectionForm({ pageId, slug, type, section, afterId = null, media
       <FormAlert state={state} />
       <SubmitButton pendingText="Saving…">{section ? "Save section" : "Add section"}</SubmitButton>
     </form>
+    </ImageFolderContext.Provider>
   );
 }
 
@@ -91,6 +92,8 @@ export function BlockForm({ block, media }: BlockFormProps) {
     return next;
   }, idleForm);
   return (
+    <ImageFolderContext.Provider value="site">
+    <ImageChangeContext.Provider value={() => setDirty(true)}>
     <form action={action} noValidate onChange={() => setDirty(true)}>
       <div className="space-y-6 p-6 sm:p-8">
         {block.fields.map((field) =>
@@ -124,6 +127,8 @@ export function BlockForm({ block, media }: BlockFormProps) {
         </SubmitButton>
       </div>
     </form>
+    </ImageChangeContext.Provider>
+    </ImageFolderContext.Provider>
   );
 }
 
@@ -154,6 +159,8 @@ function ScalarField({
   media: MediaOption[];
 }) {
   const text = textOf(value ?? (typeof field.default === "string" ? field.default : undefined), field.kind);
+  // The admin section whose images this editor offers (pages or site, set by the form).
+  const folder = useContext(ImageFolderContext);
   switch (field.kind) {
     case "paragraphs":
     case "lines":
@@ -195,12 +202,13 @@ function ScalarField({
       return <ColorInput name={name} label={field.label} state={state} defaultValue={text || "#16191f"} />;
     case "image":
       return (
-        <MediaSelect
+        <ImageField
           name={name}
-          label={labelOf(field)}
-          state={state}
-          media={media}
-          defaultValue={state.values?.[name] ?? (typeof value === "string" ? value : "")}
+          label={field.label}
+          folder={folder}
+          state={withError(state, name)}
+          defaultValue={typeof value === "string" ? value : ""}
+          known={media}
           optional={field.optional}
           hint={field.hint}
         />
@@ -371,80 +379,6 @@ function rowState(state: AdminFormState, list: string, submitted: number | undef
 
 // --- Image and colour inputs ------------------------------------------------------------------------
 
-/** A compact image chooser: a dropdown of the library with a preview of the chosen image. */
-function MediaSelect({
-  name,
-  label,
-  state,
-  media,
-  defaultValue,
-  optional,
-  hint,
-}: {
-  name: string;
-  label: string;
-  state: AdminFormState;
-  media: MediaOption[];
-  defaultValue: string;
-  optional?: boolean;
-  hint?: string;
-}) {
-  const [selected, setSelected] = useState(defaultValue);
-  const id = `f-${name}`;
-  const error = errorFor(state, name);
-  const current = media.find((m) => m.id === selected);
-  // An image that is no longer in the first page of the library is still shown as chosen.
-  const options = selected && !current ? [{ id: selected, url: "", alt: "Current image" }, ...media] : media;
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-[0.8125rem] font-medium text-ink-soft">
-        {label}
-      </label>
-      <div className="flex items-start gap-3">
-        <span className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-line bg-surface-muted">
-          {current?.url && <Image src={photo(current.url, 200)} alt="" fill sizes="64px" className="object-cover" />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <select
-            id={id}
-            name={name}
-            className="field"
-            value={selected}
-            onChange={(event) => setSelected(event.target.value)}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
-          >
-            <option value="" disabled={!optional}>
-              {optional ? "No image" : "Choose an image…"}
-            </option>
-            {options.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.alt || "Untitled image"}
-              </option>
-            ))}
-          </select>
-          {hint && !error && (
-            <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">
-              {hint}
-            </p>
-          )}
-          {error && (
-            <p id={`${id}-error`} className="mt-1.5 text-xs font-medium text-danger">
-              {error}
-            </p>
-          )}
-          <p className="mt-1 text-xs text-muted">
-            Missing an image?{" "}
-            <a href="/admin/media" target="_blank" rel="noopener" className="font-medium text-gold hover:underline">
-              Upload it in the Media library<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-            , then reload this page.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function ColorInput({ name, label, state, defaultValue }: { name: string; label: string; state: AdminFormState; defaultValue: string }) {
   const id = useId();

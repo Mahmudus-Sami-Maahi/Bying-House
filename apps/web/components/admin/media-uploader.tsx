@@ -4,6 +4,7 @@ import { CheckCircle2, ImagePlus, Loader2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
+import { MEDIA_FOLDER_DESCRIPTIONS, MEDIA_FOLDER_LABELS, MEDIA_FOLDERS, type MediaFolder } from "@/lib/admin/media-folders";
 import { button } from "@/components/ui";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
@@ -28,11 +29,17 @@ interface Entry {
 export function MediaUploader({
   onUploaded,
   prompt = "Choose images or drop them here",
+  folder: fixedFolder,
 }: {
   /** Called with the ids uploaded in this run (e.g. to add them to a category gallery). */
   onUploaded?: (ids: string[]) => Promise<{ ok: true } | { ok: false; message: string }>;
   prompt?: string;
+  /** The admin section the uploads belong to; without it (Media library) the uploader asks. */
+  folder?: MediaFolder;
 } = {}) {
+  const folderId = useId();
+  const [chosenFolder, setChosenFolder] = useState<MediaFolder>("general");
+  const folder = fixedFolder ?? chosenFolder;
   const router = useRouter();
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -71,6 +78,7 @@ export function MediaUploader({
       update(entry.uid, { status: "uploading", message: undefined });
       const form = new FormData();
       form.set("alt", entry.alt.trim());
+      form.set("folder", folder);
       form.set("file", entry.file, entry.file.name);
       try {
         const response = await fetch("/admin/media/upload", { method: "POST", body: form });
@@ -109,6 +117,21 @@ export function MediaUploader({
 
   return (
     <div className="space-y-4">
+      {!fixedFolder && (
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor={folderId} className="text-[0.8125rem] font-medium text-ink-soft">
+            Section
+          </label>
+          <select id={folderId} className="field !h-10 w-auto" value={chosenFolder} onChange={(e) => setChosenFolder(e.target.value as MediaFolder)}>
+            {MEDIA_FOLDERS.map((f) => (
+              <option key={f} value={f}>
+                {MEDIA_FOLDER_LABELS[f]} — {MEDIA_FOLDER_DESCRIPTIONS[f]}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-muted">The editors of that section offer these images.</span>
+        </div>
+      )}
       <label
         htmlFor={inputId}
         className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line bg-surface p-8 text-center hover:border-gold focus-within:border-gold"

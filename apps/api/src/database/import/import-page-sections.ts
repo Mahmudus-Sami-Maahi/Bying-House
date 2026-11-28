@@ -5,6 +5,7 @@ import { SCHEMA_VERSION, sectionDataSchema, sectionType } from '../../modules/pa
 import type { Db } from '../db-client.js';
 import { seedReferenceData } from '../seed/reference-seed.js';
 import { DRAFT_PAGES, PAGE_IMAGES, PAGE_SECTIONS, type SectionSnapshot } from './page-sections.snapshot.js';
+import { assignMediaFolders } from '../../modules/media/media-folders.js';
 
 export interface SectionImportResult {
   pagesFilled: string[];
@@ -31,6 +32,8 @@ export async function importPageSections(prisma: PrismaClient, now: Date = new D
     async (tx) => {
       await seedReferenceData(tx, now);
       const result = await writeSections(tx, prepared, now);
+      // The images now used by page sections belong to the Pages section of the admin.
+      await assignMediaFolders(tx);
       if (result.pagesFilled.length > 0) {
         await tx.auditLog.create({
           data: { action: 'content.import_sections', entityType: 'system', changes: { ...result } },

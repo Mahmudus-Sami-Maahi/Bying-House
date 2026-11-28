@@ -191,6 +191,8 @@ model MediaAsset {
   width            Int?
   height           Int?
   altText          String      @default("") @map("alt_text") @db.VarChar(300)
+  /// Admin section the image belongs to (general, pages, team, catalog, certifications, sustainability, site).
+  folder           String      @default("general") @db.VarChar(32)
   uploadedById     String?     @map("uploaded_by_id") @db.Uuid
   deletedAt        DateTime?   @map("deleted_at") @db.Timestamptz(6)
   createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -209,6 +211,7 @@ model MediaAsset {
   teamPortraits        TeamMember[]
 
   @@index([uploadedById])
+  @@index([folder, createdAt])
   @@index([createdAt])
   @@map("media_asset")
 }

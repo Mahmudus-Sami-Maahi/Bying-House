@@ -6,7 +6,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { Forbidden } from "@/components/admin/forbidden";
-import { MediaAltForm } from "@/components/admin/media-forms";
+import { MediaAltForm, MediaFolderForm } from "@/components/admin/media-forms";
+import { MEDIA_FOLDER_LABELS } from "@/lib/admin/media-folders";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { Badge, Card, DateTime, Notice, PageHeader } from "@/components/admin/ui";
 import { copyMediaToServer, deleteMedia, deleteMediaEverywhere, restoreMedia } from "@/lib/admin/media-actions";
@@ -108,6 +109,7 @@ async function MediaItem({ params, searchParams }: PageProps<"/admin/media/[id]"
         crumbs={[{ href: "/admin/media", label: "Media library" }]}
         action={
           <span className="flex flex-wrap gap-2">
+            <Badge tone="gold">{MEDIA_FOLDER_LABELS[m.folder]}</Badge>
             {m.source === "EXTERNAL" ? <Badge>From Unsplash</Badge> : <Badge tone="success">On our server</Badge>}
             {deleted && <Badge tone="danger">Deleted</Badge>}
           </span>
@@ -171,6 +173,10 @@ async function MediaItem({ params, searchParams }: PageProps<"/admin/media/[id]"
         <div className="space-y-6">
           <Card title="Description">
             <MediaAltForm id={m.id} alt={m.alt} readOnly={!canWrite || deleted} />
+          </Card>
+
+          <Card title="Section">
+            <MediaFolderForm id={m.id} folder={m.folder} readOnly={!canWrite || deleted} />
           </Card>
 
           <div id="where-used" className="scroll-mt-6">

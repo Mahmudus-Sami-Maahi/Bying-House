@@ -5,6 +5,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { SidebarNav, type NavItem } from "@/components/admin/sidebar-nav";
 import { logout } from "@/lib/admin/actions";
 import { can, PERMISSIONS, requireAdmin, sessionToken } from "@/lib/admin/session";
+import { SEO_HOME } from "@/lib/admin/seo-sections";
 import { SITE_BLOCKS_HOME } from "@/lib/admin/site-block-sections";
 import { api } from "@/lib/api/client";
 
@@ -74,6 +75,10 @@ async function Navigation() {
     items.push({ href: "/admin/media", label: "Media library", icon: "media" });
   }
   if (can(admin, PERMISSIONS.catalogWrite)) items.push({ href: "/admin/catalog", label: "Catalog", icon: "catalog" });
+  // SEO: the check for content editors, the site-wide settings for settings.manage.
+  if (can(admin, PERMISSIONS.contentWrite) || can(admin, PERMISSIONS.settingsManage)) {
+    items.push({ href: can(admin, PERMISSIONS.contentWrite) ? SEO_HOME : "/admin/seo/general", section: "/admin/seo", label: "SEO", icon: "seo" });
+  }
   if (can(admin, PERMISSIONS.settingsManage)) {
     items.push({ href: SITE_BLOCKS_HOME, section: "/admin/site-blocks", label: "Site blocks", icon: "chrome" });
     items.push({ href: "/admin/settings", label: "Site settings", icon: "settings" });

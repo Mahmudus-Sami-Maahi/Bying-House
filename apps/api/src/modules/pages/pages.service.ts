@@ -82,7 +82,8 @@ export class PagesService {
       }
       return row;
     });
-    this.revalidation.notify([TAGS.page(row.slug)]);
+    // The sitemap leaves out pages hidden from search engines (noIndex).
+    this.revalidation.notify(body.noIndex === undefined ? [TAGS.page(row.slug)] : [TAGS.page(row.slug), TAGS.sitemap]);
     return this.pageView(row);
   }
 
@@ -254,7 +255,7 @@ export class PagesService {
   async publicPages() {
     const rows = await this.prisma.page.findMany({
       where: { status: 'PUBLISHED' },
-      select: { slug: true, path: true, updatedAt: true },
+      select: { slug: true, path: true, noIndex: true, updatedAt: true },
       orderBy: { path: 'asc' },
     });
     return rows.map((row) => ({ ...row, updatedAt: row.updatedAt.toISOString() }));
@@ -289,6 +290,7 @@ export class PagesService {
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
       ogImage: row.ogImage ? this.media.view(row.ogImage) : null,
+      noIndex: row.noIndex,
       updatedAt: row.updatedAt.toISOString(),
       sections: sections.map((s) => ({
         ...s,

@@ -5,7 +5,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ApiError, type Fetched, publicGetResilient } from "@/lib/api/client";
 import { iconFor } from "@/lib/icons";
-import { readFooter, readHeader, readIntro, themeCss } from "./site-blocks";
+import type { SeoContext } from "@/lib/seo";
+import { readFooter, readHeader, readIntro, readOrganization, readSearch, themeCss } from "./site-blocks";
 
 /*
  * Public content, read from the API and cached by Next.js (design §10.5, D14).
@@ -61,6 +62,25 @@ export async function getSiteBlocks() {
     intro: readIntro(blocks.intro),
     /** CSS overriding the colour tokens, or "" for the original colours. */
     themeCss: themeCss(blocks.theme),
+    /** Admin → SEO → Search engines. */
+    search: readSearch(blocks.search),
+    /** Admin → SEO → Company profiles. */
+    organization: readOrganization(blocks.organization),
+  };
+}
+
+/** What every page's metadata needs from Admin → SEO (site-wide switch and defaults). */
+export async function getSeoContext(): Promise<SeoContext> {
+  const [{ settings }, { search }] = await Promise.all([getSite(), getSiteBlocks()]);
+  return {
+    siteName: settings.siteName,
+    defaultTitle: settings.defaultSeoTitle,
+    defaultDescription: settings.defaultSeoDescription,
+    keywords: settings.seoKeywords,
+    defaultImage: settings.defaultOgImage?.url ?? null,
+    allowIndexing: search.allowIndexing,
+    googleVerification: search.googleVerification,
+    bingVerification: search.bingVerification,
   };
 }
 
@@ -88,6 +108,8 @@ export interface CategoryCardData {
   moq: string;
   leadTime: string;
   sizes: string;
+  /** Hidden from search engines (left out of the sitemap). */
+  noIndex: boolean;
 }
 
 export async function getCategories(): Promise<CategoryCardData[]> {
@@ -103,6 +125,7 @@ export async function getCategories(): Promise<CategoryCardData[]> {
     moq: c.moq,
     leadTime: c.leadTime,
     sizes: c.sizes,
+    noIndex: c.noIndex,
   }));
 }
 

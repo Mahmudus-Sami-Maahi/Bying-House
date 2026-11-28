@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { updatePageSeo } from "@/lib/admin/page-actions";
 import { idleForm } from "@/lib/admin/form-state";
-import { type MediaOption, MediaPicker, TextArea } from "./fields";
+import { Checkbox, type MediaOption, MediaPicker, TextArea } from "./fields";
 import { SubmitButton } from "./submit-button";
 import { FormAlert, Input } from "./ui";
 
@@ -14,6 +14,7 @@ interface PageSeo {
   seoTitle: string | null;
   seoDescription: string | null;
   ogImageId: string | null;
+  noIndex: boolean;
 }
 
 /** Page name, search-engine title/description and the image used when the page is shared. */
@@ -40,6 +41,12 @@ export function PageSeoForm({ page, media }: { page: PageSeo; media: MediaOption
         optional
       />
       <MediaPicker name="ogImageId" label="Image when shared on social media" state={state} media={media} defaultValue={page.ogImageId} optional />
+      <Checkbox
+        name="noIndex"
+        label="Hide this page from search engines"
+        defaultChecked={page.noIndex}
+        hint="The page stays on the website, but asks Google and others not to list it, and is left out of the sitemap."
+      />
       <FormAlert state={state} />
       <SubmitButton pendingText="Saving…">Save</SubmitButton>
     </form>

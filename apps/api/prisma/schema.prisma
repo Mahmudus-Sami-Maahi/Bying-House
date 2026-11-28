@@ -326,6 +326,8 @@ model Page {
   title          String        @db.VarChar(160)
   seoTitle       String?       @map("seo_title") @db.VarChar(160)
   seoDescription String?       @map("seo_description") @db.VarChar(320)
+  /// Hidden from search engines: `noindex` on the page and left out of the sitemap.
+  noIndex        Boolean       @default(false) @map("no_index")
   ogImageId      String?       @map("og_image_id") @db.Uuid
   status         ContentStatus @default(DRAFT)
   publishedAt    DateTime?     @map("published_at") @db.Timestamptz(6)
@@ -393,6 +395,8 @@ model ProductCategory {
   sizes          String        @db.VarChar(120)
   seoTitle       String?       @map("seo_title") @db.VarChar(160)
   seoDescription String?       @map("seo_description") @db.VarChar(320)
+  /// Hidden from search engines: `noindex` on the page and left out of the sitemap.
+  noIndex        Boolean       @default(false) @map("no_index")
   position       Int           @unique
   status         ContentStatus @default(DRAFT)
   publishedAt    DateTime?     @map("published_at") @db.Timestamptz(6)

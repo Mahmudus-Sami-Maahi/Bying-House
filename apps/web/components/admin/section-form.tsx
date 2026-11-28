@@ -6,6 +6,7 @@ import { useActionState, useId, useState } from "react";
 import { saveSection } from "@/lib/admin/page-actions";
 import { saveSiteBlock } from "@/lib/admin/site-actions";
 import { type AdminFormState, idleForm } from "@/lib/admin/form-state";
+import type { BlockKey } from "@/lib/admin/site-block-sections";
 import { fieldName, type FieldDescriptor, type SectionTypeDescriptor } from "@/lib/admin/section-types";
 import { photo } from "@/lib/site";
 import { Checkbox, errorFor, IconSelect, type MediaOption, TextArea } from "./fields";
@@ -73,7 +74,7 @@ export function SectionForm({ pageId, slug, type, section, afterId = null, media
 }
 
 export interface BlockFormProps {
-  block: { key: "header" | "footer" | "intro" | "theme"; name: string; fields: FieldDescriptor[]; data: Data; updatedAt: string | null };
+  block: { key: BlockKey; name: string; fields: FieldDescriptor[]; data: Data; updatedAt: string | null };
   media: MediaOption[];
 }
 

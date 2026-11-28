@@ -366,6 +366,7 @@ export class CatalogService {
       moq: row.moq,
       leadTime: row.leadTime,
       sizes: row.sizes,
+      noIndex: row.noIndex,
       status: row.status,
       publishedAt: row.publishedAt?.toISOString() ?? null,
       position: row.position,

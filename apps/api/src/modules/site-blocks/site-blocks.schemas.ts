@@ -34,4 +34,8 @@ export const publicBlocksSchema = z.object({
   intro: z.record(z.string(), z.unknown()),
   /** `palette` holds the colours in effect, keyed like the colour fields. */
   theme: z.record(z.string(), z.unknown()),
+  /** Indexing switch and webmaster-tool verification codes (SEO). */
+  search: z.record(z.string(), z.unknown()),
+  /** Structured-data details: kind of business and other profiles (SEO). */
+  organization: z.record(z.string(), z.unknown()),
 });

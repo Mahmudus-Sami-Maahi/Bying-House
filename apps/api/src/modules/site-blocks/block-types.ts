@@ -21,7 +21,7 @@ export const SOCIAL_PLATFORMS = [
 ] as const;
 
 export interface BlockType {
-  key: 'header' | 'footer' | 'intro' | 'theme';
+  key: 'header' | 'footer' | 'intro' | 'theme' | 'search' | 'organization';
   name: string;
   description: string;
   fields: readonly SectionField[];
@@ -156,6 +156,49 @@ export const BLOCK_TYPES: readonly BlockType[] = [
     description: 'The colours of the public website. Pick a colour scheme, or choose your own; combinations that would be hard to read are refused. The admin panel keeps its own colours.',
     fields: THEME_FIELDS,
     defaults: THEME_DEFAULTS,
+  },
+  {
+    key: 'search',
+    name: 'Search engines',
+    description:
+      'Whether Google, Bing and other search engines may list this website, and the codes that prove to their webmaster tools that the site is yours.',
+    fields: [
+      f.boolean('allowIndexing', 'Let search engines list this website', true, {
+        hint: 'Turn off only for a test copy or before launch: every page then asks search engines not to list it, and robots.txt keeps them out.',
+      }),
+      f.text('googleVerification', 'Google Search Console verification', 200, {
+        optional: true,
+        hint: 'In Search Console choose "HTML tag" and paste the tag, or just the code in content="…".',
+      }),
+      f.text('bingVerification', 'Bing Webmaster Tools verification', 200, {
+        optional: true,
+        hint: 'In Bing Webmaster Tools choose "Meta tag" and paste the tag, or just the code.',
+      }),
+    ],
+    defaults: { allowIndexing: true, googleVerification: '', bingVerification: '' },
+  },
+  {
+    key: 'organization',
+    name: 'Company profiles for Google',
+    description:
+      'Company details search engines read from every page (structured data): what kind of business this is and where else it can be found online. Name, logo, address and phone come from Site settings.',
+    fields: [
+      f.select(
+        'type',
+        'Kind of business',
+        [
+          { value: 'Organization', label: 'Company (works mostly with buyers abroad)' },
+          { value: 'LocalBusiness', label: 'Local business (an office visitors come to)' },
+        ],
+        'Organization',
+      ),
+      f.boolean('useFooterSocial', 'Include the social media links of the footer', true),
+      f.list('profiles', 'Other profiles', 'Profile', [f.href('url', 'Profile address')], {
+        max: 10,
+        hint: 'Pages about the company elsewhere, e.g. Google Business Profile, a trade directory or a LinkedIn page that is not in the footer. https:// addresses.',
+      }),
+    ],
+    defaults: { type: 'Organization', useFooterSocial: true, profiles: [] },
   },
 ];
 

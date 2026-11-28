@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/json-ld";
 import { SectionBoundary } from "@/components/section-boundary";
-import { getCategories, getManagingDirector, getPage, getSite, type PageSection } from "@/lib/content/loaders";
+import { getCategories, getManagingDirector, getPage, getSeoContext, getSite, type PageSection } from "@/lib/content/loaders";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import {
   CategoryGridSection,
@@ -143,21 +143,20 @@ function SectionSlot({ section, nextKey, pageTitle }: { section: PageSection; ne
 
 /** Page metadata from the CMS (title, description, social image), with defaults. */
 export async function cmsPageMetadata(slug: string, fallback: { title: string; description: string }): Promise<Metadata> {
-  const page = await getPage(slug);
+  const [page, seo] = await Promise.all([getPage(slug), getSeoContext()]);
+  // Without its own description a page uses the default one (Admin → SEO → General).
+  const description = page.seoDescription || seo.defaultDescription || fallback.description;
   if (page.path === "/") {
-    // The home page keeps the site's full title (no "| MetaMax Fashions" suffix).
-    const title = page.seoTitle || fallback.title;
-    return {
-      title: { absolute: title },
-      description: page.seoDescription || fallback.description,
-      alternates: { canonical: "/" },
-      ...(page.ogImage ? { openGraph: { images: [{ url: page.ogImage.url }] } } : {}),
-    };
+    // The home page keeps the site's full title (no "| MetaMax Fashions" suffix): its own, else the default title.
+    const meta = pageMetadata({ title: page.seoTitle || seo.defaultTitle || fallback.title, description, path: "/", image: page.ogImage?.url, noIndex: page.noIndex, seo });
+    return { ...meta, title: { absolute: meta.title as string } };
   }
   return pageMetadata({
     title: page.seoTitle || page.title || fallback.title,
-    description: page.seoDescription || fallback.description,
+    description,
     path: page.path,
     image: page.ogImage?.url,
+    noIndex: page.noIndex,
+    seo,
   });
 }

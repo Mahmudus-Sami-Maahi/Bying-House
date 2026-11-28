@@ -59,10 +59,13 @@ export async function WhatsApp() {
   return <WhatsAppButton href={whatsappLink(settings, header.whatsappMessage)} label={header.whatsappButtonLabel} />;
 }
 
-/** Organization structured data from the CMS settings (design: SEO stays intact after the move). */
+/** Organization structured data from Site settings and Admin → SEO → Company profiles. */
 export async function OrganizationJsonLd() {
-  const { settings } = await getSite();
-  return <JsonLd data={organizationJsonLd(settings)} />;
+  const [{ settings }, { organization, footer }] = await Promise.all([getSite(), getSiteBlocks()]);
+  const footerProfiles = organization.useFooterSocial && footer.showSocial ? footer.social.map((s) => s.url) : [];
+  // Other profiles of the company (absolute https:// addresses only), once each.
+  const sameAs = [...new Set([...footerProfiles, ...organization.profiles].filter((url) => url.startsWith("https://")))];
+  return <JsonLd data={organizationJsonLd(settings, organization.type, sameAs)} />;
 }
 
 function toHeaderNav(items: MenuItem[]): HeaderNavItem[] {
@@ -81,11 +84,11 @@ function links(items: MenuItem[]) {
   return items.filter((i): i is MenuItem & { href: string } => Boolean(i.href)).map((i) => ({ label: i.label, href: i.href }));
 }
 
-function organizationJsonLd(s: SiteSettings) {
+function organizationJsonLd(s: SiteSettings, type: "Organization" | "LocalBusiness", sameAs: string[]) {
   const phone = s.phones[0];
   return {
     "@context": "https://schema.org",
-    "@type": "Organization",
+    "@type": type,
     "@id": absoluteUrl("/#organization"),
     name: s.siteName,
     legalName: s.legalName,
@@ -111,6 +114,7 @@ function organizationJsonLd(s: SiteSettings) {
         areaServed: "Worldwide",
       },
     ],
+    ...(sameAs.length > 0 ? { sameAs } : {}),
     knowsAbout: ["Apparel sourcing", "Garment manufacturing", "Product development", "Quality assurance", "Textile compliance"],
   };
 }

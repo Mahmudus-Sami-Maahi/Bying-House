@@ -127,6 +127,46 @@ export function readIntro(raw: Raw): IntroBlock {
   };
 }
 
+/** Admin → SEO → Search engines. */
+export interface SearchBlock {
+  allowIndexing: boolean;
+  /** Webmaster-tool verification codes ("" when not set). */
+  googleVerification: string;
+  bingVerification: string;
+}
+
+/** Admin → SEO → Company profiles: structured data for Google. */
+export interface OrganizationBlock {
+  type: "Organization" | "LocalBusiness";
+  useFooterSocial: boolean;
+  /** Other https:// profiles of the company (sameAs). */
+  profiles: string[];
+}
+
+/** Same rule as the API (seo-blocks.ts): anything else is never written into the page. */
+const VERIFICATION_CODE = /^[A-Za-z0-9_=-]{6,100}$/;
+const code = (raw: Raw, key: string) => {
+  const v = raw?.[key];
+  return typeof v === "string" && VERIFICATION_CODE.test(v) ? v : "";
+};
+
+export function readSearch(raw: Raw): SearchBlock {
+  return {
+    allowIndexing: bool(raw, "allowIndexing", true),
+    googleVerification: code(raw, "googleVerification"),
+    bingVerification: code(raw, "bingVerification"),
+  };
+}
+
+export function readOrganization(raw: Raw): OrganizationBlock {
+  const profiles = Array.isArray(raw?.profiles) ? (raw.profiles as Record<string, unknown>[]) : [];
+  return {
+    type: oneOf(raw, "type", ["Organization", "LocalBusiness"] as const, "Organization"),
+    useFooterSocial: bool(raw, "useFooterSocial", true),
+    profiles: profiles.map((p) => p?.url).filter((url): url is string => typeof url === "string" && url.startsWith("https://")),
+  };
+}
+
 /** The uploaded logo, when the header block uses one and at least a light version is set. */
 export function brandLogo(header: HeaderBlock): BrandLogo | null {
   if (header.logoMode !== "image" || !header.logoLight) return null;

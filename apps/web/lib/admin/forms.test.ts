@@ -81,8 +81,10 @@ describe("safeNextPath (where to go after sign-in)", () => {
     ["/contact"],
   ])("refuses %s (goes to /admin)", (input) => expect(safeNextPath(input)).toBe("/admin"));
 
-  it("opens the first Site blocks section for the bare address (it has no page of its own)", () => {
+  it("opens the first section of Site blocks and SEO for their bare address (it has no page of its own)", () => {
     expect(safeNextPath("/admin/site-blocks")).toBe("/admin/site-blocks/header");
     expect(safeNextPath("/admin/site-blocks/?a=1")).toBe("/admin/site-blocks/header?a=1");
+    expect(safeNextPath("/admin/seo")).toBe("/admin/seo/check");
+    expect(safeNextPath("/admin/pages")).toBe("/admin/pages");
   });
 });

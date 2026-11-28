@@ -23,6 +23,8 @@ export const updatePageSchema = z
     seoTitle: optionalText(160),
     seoDescription: optionalText(320),
     ogImageId: z.uuid('Choose an image.').nullable(),
+    /** Hide from search engines (noindex, left out of the sitemap). */
+    noIndex: z.boolean(),
   })
   .partial()
   .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field to change.' });
@@ -67,6 +69,8 @@ const pageFields = {
   title: z.string(),
   status: contentStatus,
   publishedAt: z.iso.datetime().nullable(),
+  /** Hidden from search engines (noindex, left out of the sitemap). */
+  noIndex: z.boolean(),
   ...auditFields,
 };
 
@@ -125,11 +129,13 @@ export const publicPageSchema = z.object({
   seoTitle: z.string().nullable(),
   seoDescription: z.string().nullable(),
   ogImage: mediaViewSchema.nullable(),
+  /** The website marks the page noindex and leaves it out of the sitemap. */
+  noIndex: z.boolean(),
   updatedAt: z.iso.datetime(),
   sections: z.array(publicSectionSchema),
 });
 export type PublicPageView = z.infer<typeof publicPageSchema>;
 
 export const publicPageListSchema = z.array(
-  z.object({ slug: z.string(), path: z.string(), updatedAt: z.iso.datetime() }),
+  z.object({ slug: z.string(), path: z.string(), noIndex: z.boolean(), updatedAt: z.iso.datetime() }),
 );

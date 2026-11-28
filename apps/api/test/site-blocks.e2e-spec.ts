@@ -34,9 +34,9 @@ describe('Site blocks and settings (e2e)', () => {
     tokens = await signInAll(app, await createTestUsers(prisma));
   });
 
-  it('lists the four blocks with their fields and original values', async () => {
+  it('lists the blocks with their fields and original values', async () => {
     const blocks = (await as('owner').get('/site-blocks').expect(200)).body.data as { key: string; fields: unknown[]; data: object }[];
-    expect(blocks.map((b) => b.key)).toEqual(['header', 'footer', 'intro', 'theme']);
+    expect(blocks.map((b) => b.key)).toEqual(['header', 'footer', 'intro', 'theme', 'search', 'organization']);
     for (const block of blocks) expect(block.fields.length).toBeGreaterThan(0);
     const header = (await as('owner').get('/site-blocks/header').expect(200)).body.data;
     expect(header.data).toMatchObject({ logoMode: 'builtin', showCta: true, ctaHref: '/contact?type=quotation' });

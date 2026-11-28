@@ -33,6 +33,8 @@ const categoryFields = z.strictObject({
   sizes: text(120),
   seoTitle: optionalText(160).default(null),
   seoDescription: optionalText(320).default(null),
+  /** Hide from search engines (noindex, left out of the sitemap). */
+  noIndex: z.boolean().default(false),
 });
 
 export const createCategorySchema = categoryFields.extend({
@@ -97,6 +99,8 @@ export const categorySummarySchema = z.object({
   moq: z.string(),
   leadTime: z.string(),
   sizes: z.string(),
+  /** Hidden from search engines (noindex, left out of the sitemap). */
+  noIndex: z.boolean(),
   ...publishable,
   ...auditFields,
 });

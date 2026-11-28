@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getCategories, getPublishedPages } from "@/lib/content/loaders";
+import { getCategories, getPublishedPages, getSeoContext } from "@/lib/content/loaders";
 import { absoluteUrl } from "@/lib/site";
 
 /** Search-engine hints per path; pages not listed get the defaults. */
@@ -14,9 +14,16 @@ const HINTS: Record<string, { priority: number; changeFrequency: "weekly" | "mon
   "/privacy": { priority: 0.3, changeFrequency: "yearly" },
 };
 
-/** Built at request time (cached): published pages and categories come from the CMS. */
+/**
+ * Built at request time (cached): published pages and categories come from the CMS. Pages and
+ * categories hidden from search engines are left out, and so is everything while the whole site
+ * is (Admin → SEO).
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [pages, categories] = await Promise.all([getPublishedPages(), getCategories()]);
+  const [seo, allPages, allCategories] = await Promise.all([getSeoContext(), getPublishedPages(), getCategories()]);
+  if (!seo.allowIndexing) return [];
+  const pages = allPages.filter((p) => !p.noIndex);
+  const categories = allCategories.filter((c) => !c.noIndex);
   return [
     ...pages.map((p) => ({
       url: absoluteUrl(p.path),

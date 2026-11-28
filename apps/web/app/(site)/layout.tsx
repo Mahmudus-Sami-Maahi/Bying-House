@@ -11,6 +11,8 @@ import { SiteTheme } from "@/components/layout/site-theme";
 import { MotionProvider } from "@/components/motion/reveal";
 import { SectionBoundary } from "@/components/section-boundary";
 import { button } from "@/components/ui";
+import { getSeoContext } from "@/lib/content/loaders";
+import { siteMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
 import "../globals.css";
 
@@ -30,35 +32,15 @@ const cormorant = Cormorant_Garamond({
 
 const defaultTitle = `${site.name} — Garments Buying House & Apparel Sourcing in Bangladesh`;
 
-export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
-  title: { default: defaultTitle, template: `%s | ${site.name}` },
-  description: site.description,
-  applicationName: site.name,
-  keywords: [
-    "garments buying house",
-    "buying house Bangladesh",
-    "apparel sourcing Bangladesh",
-    "clothing manufacturer Bangladesh",
-    "private label clothing",
-    "OEM apparel manufacturing",
-    "knitwear sourcing",
-    "denim manufacturing",
-    "garment sourcing agent Dhaka",
-  ],
-  alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    siteName: site.name,
-    locale: "en_US",
-    url: "/",
-    title: defaultTitle,
-    description: site.description,
-  },
-  twitter: { card: "summary_large_image", title: defaultTitle, description: site.description },
-  robots: { index: true, follow: true },
-  formatDetection: { telephone: false },
-};
+/**
+ * Site-wide metadata from Admin → SEO: the default title, description, keywords and sharing image
+ * (General), whether search engines may list the site and the verification codes (Search engines).
+ * The texts in the code are only used if the API has never answered.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSeoContext();
+  return { metadataBase: new URL(site.url), ...siteMetadata(seo, { title: defaultTitle, description: site.description }) };
+}
 
 export const viewport: Viewport = {
   themeColor: "#0c1015",

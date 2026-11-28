@@ -36,10 +36,13 @@ export async function updatePageSeo(pageId: string, slug: string, _prev: AdminFo
       seoTitle: values.seoTitle,
       seoDescription: values.seoDescription,
       ogImageId: values.ogImageId || null,
+      noIndex: formData.get("noIndex") === "on",
     },
   });
   if (!result.ok) return apiErrorToForm(result.error, values);
   updateTag(pageTag(slug));
+  // The sitemap lists the pages search engines may show.
+  updateTag("sitemap");
   refresh();
   return formSuccess("Saved.");
 }

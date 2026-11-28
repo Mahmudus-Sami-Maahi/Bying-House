@@ -94,4 +94,34 @@ test.describe("signed in", () => {
     if (!isStylePhoto) await expect(banner.getByRole("button", { name: "Delete anyway" })).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test("SEO: the check lists every page, and a page hidden from search engines gets noindex, then is shown again", async ({ page, request, errors }) => {
+    await signIn(page, "/admin/seo");
+    await expect(page).toHaveURL(/\/admin\/seo\/check$/);
+    await expect(page.getByText("Listed by search engines")).toBeVisible();
+    const about = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "About Us" }) });
+    await about.getByRole("link", { name: /Edit page/ }).click();
+    await page.waitForURL(/\/admin\/pages\/[0-9a-f-]{36}$/);
+
+    const hide = page.getByLabel("Hide this page from search engines");
+    const robots = async () => (await request.get("/about")).text().then((html) => /<meta name="robots" content="([^"]+)"/.exec(html)?.[1]);
+    const inSitemap = async () => (await (await request.get("/sitemap.xml")).text()).includes("/about</loc>");
+    const save = async () => {
+      await hide.locator("xpath=ancestor::form").getByRole("button", { name: "Save" }).click();
+      await expect(page.getByText("Saved.")).toBeVisible();
+    };
+
+    try {
+      await hide.check();
+      await save();
+      await expect.poll(robots, { timeout: 30_000 }).toBe("noindex, follow");
+      await expect.poll(inSitemap, { timeout: 30_000 }).toBe(false);
+    } finally {
+      await hide.uncheck();
+      await save();
+    }
+    await expect.poll(robots, { timeout: 30_000 }).toBe("index, follow");
+    await expect.poll(inSitemap, { timeout: 30_000 }).toBe(true);
+    expect(errors).toEqual([]);
+  });
 });

@@ -9,6 +9,7 @@ import { MediaService } from '../media/media.service.js';
 import { imageRefs, mapImages } from '../pages/section-fields.js';
 import { BLOCK_TYPES, blockDataSchema, blockType, withDefaults, type BlockKey } from './block-types.js';
 import type { AdminBlockView } from './site-blocks.schemas.js';
+import { normaliseSearchBlock, organizationProblems } from './seo-blocks.js';
 import { normaliseTheme, PRESETS, resolvePalette, themeProblems } from './theme.js';
 
 /** Header, footer, intro screen and theme colours: one row per block, edited by Owners (settings.manage). */
@@ -50,6 +51,15 @@ export class SiteBlocksService {
     if (type.key === 'theme') {
       clean = normaliseTheme(clean);
       const problems = themeProblems(resolvePalette(clean));
+      if (problems.length > 0) throw new ValidationFailedError(problems);
+    }
+    if (type.key === 'search') {
+      const result = normaliseSearchBlock(clean);
+      if (result.problems.length > 0) throw new ValidationFailedError(result.problems);
+      clean = result.data;
+    }
+    if (type.key === 'organization') {
+      const problems = organizationProblems(clean);
       if (problems.length > 0) throw new ValidationFailedError(problems);
     }
     await this.assertImages(type.key, clean);

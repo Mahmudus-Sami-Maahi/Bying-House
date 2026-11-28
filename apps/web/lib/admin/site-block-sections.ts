@@ -5,6 +5,8 @@
  */
 
 export type SiteBlockKey = "header" | "footer" | "intro" | "theme";
+/** Every block the API stores, including the two edited under SEO (search engines, company profiles). */
+export type BlockKey = SiteBlockKey | "search" | "organization";
 
 export interface SiteBlockSection {
   slug: string;
@@ -53,11 +55,19 @@ export function siteBlockHref(key: string): string {
   return section ? `/admin/site-blocks/${section.slug}` : SITE_BLOCKS_HOME;
 }
 
+/** Admin areas with one page per section, and the section their bare address opens. */
+const AREA_HOMES: Record<string, string> = {
+  "/admin/site-blocks": SITE_BLOCKS_HOME,
+  "/admin/seo": "/admin/seo/check",
+};
+
 /**
- * The bare Site blocks address has no page of its own: it opens the first section. Used by the proxy
- * (every request) and by the sign-in redirect, which a Server Action performs without the proxy.
+ * The bare address of an area with one page per section (Site blocks, SEO) has no page of its own:
+ * it opens the first section. Used by the proxy (every request) and by the sign-in redirect, which
+ * a Server Action performs without the proxy.
  */
-export function openSiteBlocksSection(path: string): string {
-  const match = /^\/admin\/site-blocks\/?(\?.*)?$/.exec(path);
-  return match ? `${SITE_BLOCKS_HOME}${match[1] ?? ""}` : path;
+export function openAreaHome(path: string): string {
+  const match = /^(\/admin\/[a-z-]+)\/?(\?.*)?$/.exec(path);
+  const home = match ? AREA_HOMES[match[1]] : undefined;
+  return home ? `${home}${match![2] ?? ""}` : path;
 }

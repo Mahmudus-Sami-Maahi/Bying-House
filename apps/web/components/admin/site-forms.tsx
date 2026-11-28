@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { type AdminFormState, idleForm } from "@/lib/admin/form-state";
 import { saveCategory, saveNavItem, saveStyle, updateSettings } from "@/lib/admin/site-actions";
@@ -28,11 +29,7 @@ export interface SettingsValues {
   countryCode: string;
   mapQuery: string | null;
   businessHours: string | null;
-  defaultSeoTitle: string;
-  defaultSeoDescription: string;
-  seoKeywords: string[];
   logo: { id: string } | null;
-  defaultOgImage: { id: string } | null;
   phones: { display: string; e164: string }[];
 }
 
@@ -89,18 +86,15 @@ export function SettingsForm({ settings, media }: { settings: SettingsValues; me
         <Input name="mapQuery" label="Map search text (optional)" state={state} defaultValue={s.mapQuery ?? ""} hint="What Google Maps should search for on the Contact page. Empty hides the map." />
       </Section>
 
-      <Section title="Search engines">
-        <Input name="defaultSeoTitle" label="Default page title" state={state} defaultValue={s.defaultSeoTitle} />
-        <TextArea name="defaultSeoDescription" label="Default description" state={state} defaultValue={s.defaultSeoDescription} rows={3} />
-        <TextArea name="seoKeywords" label="Keywords" state={state} defaultValue={s.seoKeywords.join("\n")} hint="One per line." rows={5} />
-        <p className="text-xs text-muted">
-          The website will start using these values when pages move to the CMS (Phase 8); until then the page titles in the code apply.
-        </p>
-      </Section>
-
       <Section title="Images">
         <MediaPicker name="logoId" label="Logo" state={state} media={media} defaultValue={s.logo?.id ?? null} optional hint="Used in structured data for search engines." />
-        <MediaPicker name="defaultOgImageId" label="Default sharing image" state={state} media={media} defaultValue={s.defaultOgImage?.id ?? null} optional />
+        <p className="text-xs text-muted">
+          The default title, description, keywords and sharing image for search engines are under{" "}
+          <Link href="/admin/seo/general" className="font-medium text-gold hover:underline">
+            SEO → General
+          </Link>
+          .
+        </p>
       </Section>
 
       <div className="sticky bottom-0 -mx-6 space-y-3 border-t border-line bg-surface/95 px-6 py-4 backdrop-blur">
@@ -210,6 +204,7 @@ export interface CategoryValues {
   sizes: string;
   seoTitle: string | null;
   seoDescription: string | null;
+  noIndex: boolean;
   status: string;
 }
 
@@ -247,6 +242,12 @@ export function CategoryForm({ category, media }: { category: CategoryValues | n
         <Input name="seoTitle" label="Search title (optional)" state={state} defaultValue={c?.seoTitle ?? ""} />
         <Input name="seoDescription" label="Search description (optional)" state={state} defaultValue={c?.seoDescription ?? ""} />
       </div>
+      <Checkbox
+        name="noIndex"
+        label="Hide this category from search engines"
+        defaultChecked={c?.noIndex ?? false}
+        hint="The category stays on the website, but asks Google and others not to list it, and is left out of the sitemap."
+      />
       <StatusSelect state={state} defaultValue={c?.status ?? "DRAFT"} />
       <FormAlert state={state} />
       <SubmitButton pendingText="Saving…">{c ? "Save changes" : "Create category"}</SubmitButton>

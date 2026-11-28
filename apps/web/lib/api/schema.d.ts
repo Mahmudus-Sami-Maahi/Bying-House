@@ -511,6 +511,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/seo/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SEO check: every page and category with its search title, description and what to improve */
+        get: operations["adminSeoOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/services": {
         parameters: {
             query?: never;
@@ -3557,6 +3574,12 @@ export interface operations {
                                 theme: {
                                     [key: string]: unknown;
                                 };
+                                search: {
+                                    [key: string]: unknown;
+                                };
+                                organization: {
+                                    [key: string]: unknown;
+                                };
                             };
                         };
                     };
@@ -3926,7 +3949,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             /** @enum {string} */
-                            key: "header" | "footer" | "intro" | "theme";
+                            key: "header" | "footer" | "intro" | "theme" | "search" | "organization";
                             name: string;
                             description: string;
                             fields: {
@@ -4002,7 +4025,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "header" | "footer" | "intro" | "theme";
+                key: "header" | "footer" | "intro" | "theme" | "search" | "organization";
             };
             cookie?: never;
         };
@@ -4016,7 +4039,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             /** @enum {string} */
-                            key: "header" | "footer" | "intro" | "theme";
+                            key: "header" | "footer" | "intro" | "theme" | "search" | "organization";
                             name: string;
                             description: string;
                             fields: {
@@ -4099,7 +4122,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                key: "header" | "footer" | "intro" | "theme";
+                key: "header" | "footer" | "intro" | "theme" | "search" | "organization";
             };
             cookie?: never;
         };
@@ -4121,7 +4144,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             /** @enum {string} */
-                            key: "header" | "footer" | "intro" | "theme";
+                            key: "header" | "footer" | "intro" | "theme" | "search" | "organization";
                             name: string;
                             description: string;
                             fields: {
@@ -4184,6 +4207,81 @@ export interface operations {
                 content?: never;
             };
             /** @description Requires permission: settings.manage (FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adminSeoOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            site: {
+                                siteName: string;
+                                defaultTitle: string;
+                                defaultDescription: string;
+                                hasDefaultImage: boolean;
+                                allowIndexing: boolean;
+                                issues: {
+                                    /** @enum {string} */
+                                    level: "warning" | "info";
+                                    message: string;
+                                }[];
+                            };
+                            items: {
+                                /** @enum {string} */
+                                kind: "page" | "category";
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                path: string;
+                                published: boolean;
+                                seoTitle: string | null;
+                                seoDescription: string | null;
+                                fallbackDescription?: string;
+                                hasImage: boolean;
+                                noIndex: boolean;
+                                title: string;
+                                description: string;
+                                indexable: boolean;
+                                issues: {
+                                    /** @enum {string} */
+                                    level: "warning" | "info";
+                                    message: string;
+                                }[];
+                            }[];
+                            summary: {
+                                total: number;
+                                indexable: number;
+                                withWarnings: number;
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description No valid session (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires permission: content.write (FORBIDDEN) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8460,6 +8558,7 @@ export interface operations {
                             moq: string;
                             leadTime: string;
                             sizes: string;
+                            noIndex: boolean;
                             /** @enum {string} */
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
@@ -8517,6 +8616,8 @@ export interface operations {
                     sizes: string;
                     seoTitle?: string | null;
                     seoDescription?: string | null;
+                    /** @default false */
+                    noIndex?: boolean;
                     /**
                      * @default DRAFT
                      * @enum {string}
@@ -8553,6 +8654,7 @@ export interface operations {
                             moq: string;
                             leadTime: string;
                             sizes: string;
+                            noIndex: boolean;
                             /** @enum {string} */
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
@@ -8660,6 +8762,7 @@ export interface operations {
                             moq: string;
                             leadTime: string;
                             sizes: string;
+                            noIndex: boolean;
                             /** @enum {string} */
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
@@ -8726,6 +8829,7 @@ export interface operations {
                             moq: string;
                             leadTime: string;
                             sizes: string;
+                            noIndex: boolean;
                             /** @enum {string} */
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
@@ -8852,6 +8956,7 @@ export interface operations {
                     sizes?: string;
                     seoTitle?: string | null;
                     seoDescription?: string | null;
+                    noIndex?: boolean;
                     /** @enum {string} */
                     status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                 };
@@ -8883,6 +8988,7 @@ export interface operations {
                             moq: string;
                             leadTime: string;
                             sizes: string;
+                            noIndex: boolean;
                             /** @enum {string} */
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
@@ -8992,6 +9098,7 @@ export interface operations {
                             moq: string;
                             leadTime: string;
                             sizes: string;
+                            noIndex: boolean;
                             /** @enum {string} */
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
@@ -9345,6 +9452,7 @@ export interface operations {
                             moq: string;
                             leadTime: string;
                             sizes: string;
+                            noIndex: boolean;
                             /** @enum {string} */
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
@@ -9396,6 +9504,7 @@ export interface operations {
                             moq: string;
                             leadTime: string;
                             sizes: string;
+                            noIndex: boolean;
                             /** @enum {string} */
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
@@ -9614,6 +9723,7 @@ export interface operations {
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
                             publishedAt: string | null;
+                            noIndex: boolean;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: date-time */
@@ -9666,6 +9776,7 @@ export interface operations {
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
                             publishedAt: string | null;
+                            noIndex: boolean;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: date-time */
@@ -9735,6 +9846,7 @@ export interface operations {
                     seoDescription?: string | null;
                     /** Format: uuid */
                     ogImageId?: string | null;
+                    noIndex?: boolean;
                 };
             };
         };
@@ -9755,6 +9867,7 @@ export interface operations {
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
                             publishedAt: string | null;
+                            noIndex: boolean;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: date-time */
@@ -9834,6 +9947,7 @@ export interface operations {
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
                             publishedAt: string | null;
+                            noIndex: boolean;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: date-time */
@@ -9913,6 +10027,7 @@ export interface operations {
                             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
                             /** Format: date-time */
                             publishedAt: string | null;
+                            noIndex: boolean;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: date-time */
@@ -10203,6 +10318,7 @@ export interface operations {
                         data: {
                             slug: string;
                             path: string;
+                            noIndex: boolean;
                             /** Format: date-time */
                             updatedAt: string;
                         }[];
@@ -10242,6 +10358,7 @@ export interface operations {
                                 width: number | null;
                                 height: number | null;
                             } | null;
+                            noIndex: boolean;
                             /** Format: date-time */
                             updatedAt: string;
                             sections: {

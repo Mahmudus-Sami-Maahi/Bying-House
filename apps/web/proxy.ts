@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { openSiteBlocksSection } from "@/lib/admin/site-block-sections";
+import { openAreaHome } from "@/lib/admin/site-block-sections";
 
 /*
  * Runs before a page renders:
@@ -28,9 +28,9 @@ function cookieName(): string {
 
 function adminProxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  // Admin → Site blocks has one page per section; the bare address opens the first (Header).
-  const siteBlocks = openSiteBlocksSection(`${pathname}${search}`);
-  if (siteBlocks !== `${pathname}${search}`) return NextResponse.redirect(new URL(siteBlocks, request.url));
+  // Site blocks and SEO have one page per section; the bare address opens the first.
+  const home = openAreaHome(`${pathname}${search}`);
+  if (home !== `${pathname}${search}`) return NextResponse.redirect(new URL(home, request.url));
   const hasSession = request.cookies.has(cookieName());
 
   // Clears a cookie the API no longer accepts; must run whether or not a cookie is present.

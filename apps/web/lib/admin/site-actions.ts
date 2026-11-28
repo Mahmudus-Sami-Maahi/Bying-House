@@ -8,6 +8,7 @@ import { parseSectionData, toFormErrors } from "./section-forms";
 import type { FieldDescriptor } from "./section-types";
 import { fields, formError, formSuccess, type AdminFormState } from "./form-state";
 import { LOGIN_PATH, sessionToken } from "./session";
+import type { BlockKey } from "./site-block-sections";
 
 /* Server Actions for settings, navigation and the catalog (Phase 7). */
 
@@ -45,11 +46,7 @@ const SETTINGS_TEXT = [
   "countryCode",
   "mapQuery",
   "businessHours",
-  "defaultSeoTitle",
-  "defaultSeoDescription",
-  "seoKeywords",
   "logoId",
-  "defaultOgImageId",
 ] as const;
 
 export async function updateSettings(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
@@ -82,11 +79,7 @@ export async function updateSettings(_prev: AdminFormState, formData: FormData):
       countryCode: v.countryCode,
       mapQuery: v.mapQuery,
       businessHours: v.businessHours,
-      defaultSeoTitle: v.defaultSeoTitle,
-      defaultSeoDescription: v.defaultSeoDescription,
-      seoKeywords: lines(v.seoKeywords),
       logoId: nullIfEmpty(v.logoId),
-      defaultOgImageId: nullIfEmpty(v.defaultOgImageId),
       phones,
     },
   });
@@ -102,6 +95,27 @@ export async function updateSettings(_prev: AdminFormState, formData: FormData):
   updateTag("settings");
   refresh();
   return formSuccess("Settings saved. The website shows the change now.");
+}
+
+const SEO_DEFAULTS_TEXT = ["defaultSeoTitle", "defaultSeoDescription", "seoKeywords", "defaultOgImageId"] as const;
+
+/** Admin → SEO → General: the site-wide title, description, keywords and sharing image (stored with the site settings). */
+export async function updateSeoDefaults(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const v = fields(formData, SEO_DEFAULTS_TEXT);
+  const result = await api("patch", "/api/v1/admin/settings", {
+    token: await token(),
+    body: {
+      defaultSeoTitle: v.defaultSeoTitle,
+      defaultSeoDescription: v.defaultSeoDescription,
+      seoKeywords: lines(v.seoKeywords),
+      // No option checked in the picker sends no value: keep the current image.
+      ...(formData.has("defaultOgImageId") ? { defaultOgImageId: nullIfEmpty(v.defaultOgImageId) } : {}),
+    },
+  });
+  if (!result.ok) return apiErrorToForm(result.error, v);
+  updateTag("settings");
+  refresh();
+  return formSuccess("Saved. Search engines pick up the change the next time they visit.");
 }
 
 // ---------------------------------------------------------------------------
@@ -200,14 +214,16 @@ export async function saveCategory(id: string | null, _prev: AdminFormState, for
   const v = fields(formData, CATEGORY_TEXT);
   const t = await token();
   // No option checked in the banner picker sends no value at all: keep the current banner rather than removing it.
+  const noIndex = formData.get("noIndex") === "on";
   const { coverId, ...rest } = categoryBody(v);
-  const updateBody = formData.has("coverId") ? { ...rest, coverId } : rest;
+  const updateBody = formData.has("coverId") ? { ...rest, coverId, noIndex } : { ...rest, noIndex };
   const result = id
     ? await api("patch", "/api/v1/admin/catalog/categories/{id}", { token: t, params: { id }, body: updateBody })
-    : await api("post", "/api/v1/admin/catalog/categories", { token: t, body: { ...categoryBody(v), galleryIds: [] } });
+    : await api("post", "/api/v1/admin/catalog/categories", { token: t, body: { ...categoryBody(v), noIndex, galleryIds: [] } });
   if (!result.ok) return apiErrorToForm(result.error, v);
   updateTag("catalog");
   updateTag(`category:${result.data.slug}`);
+  updateTag("sitemap");
   if (!id) redirect(`/admin/catalog/${result.data.id}?saved=created`);
   refresh();
   return formSuccess("Saved. The website shows the change now.");
@@ -344,7 +360,7 @@ export async function setStyleStatus(categoryId: string, slug: string, styleId: 
  * the parsing here and the API's validation always agree. Empty texts fall back to the original
  * wording on the website.
  */
-export async function saveSiteBlock(key: "header" | "footer" | "intro" | "theme", _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+export async function saveSiteBlock(key: BlockKey, _prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   const t = await token();
   const block = await api("get", "/api/v1/admin/site-blocks/{key}", { token: t, params: { key } });
   if (!block.ok) return formError(block.error.message);

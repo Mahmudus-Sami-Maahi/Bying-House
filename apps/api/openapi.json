@@ -3809,13 +3809,23 @@
                             "theme": {
                               "type": "object",
                               "additionalProperties": {}
+                            },
+                            "search": {
+                              "type": "object",
+                              "additionalProperties": {}
+                            },
+                            "organization": {
+                              "type": "object",
+                              "additionalProperties": {}
                             }
                           },
                           "required": [
                             "header",
                             "footer",
                             "intro",
-                            "theme"
+                            "theme",
+                            "search",
+                            "organization"
                           ],
                           "additionalProperties": false
                         }
@@ -4728,7 +4738,9 @@
                               "header",
                               "footer",
                               "intro",
-                              "theme"
+                              "theme",
+                              "search",
+                              "organization"
                             ]
                           },
                           "name": {
@@ -4995,7 +5007,9 @@
                 "header",
                 "footer",
                 "intro",
-                "theme"
+                "theme",
+                "search",
+                "organization"
               ]
             }
           }
@@ -5017,7 +5031,9 @@
                             "header",
                             "footer",
                             "intro",
-                            "theme"
+                            "theme",
+                            "search",
+                            "organization"
                           ]
                         },
                         "name": {
@@ -5284,7 +5300,9 @@
                 "header",
                 "footer",
                 "intro",
-                "theme"
+                "theme",
+                "search",
+                "organization"
               ]
             }
           }
@@ -5326,7 +5344,9 @@
                             "header",
                             "footer",
                             "intro",
-                            "theme"
+                            "theme",
+                            "search",
+                            "organization"
                           ]
                         },
                         "name": {
@@ -5575,6 +5595,228 @@
         "summary": "Save a block (the whole block; missing fields take their defaults)",
         "tags": [
           "Admin: site blocks"
+        ]
+      }
+    },
+    "/api/v1/admin/seo/overview": {
+      "get": {
+        "operationId": "adminSeoOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "site": {
+                          "type": "object",
+                          "properties": {
+                            "siteName": {
+                              "type": "string"
+                            },
+                            "defaultTitle": {
+                              "type": "string"
+                            },
+                            "defaultDescription": {
+                              "type": "string"
+                            },
+                            "hasDefaultImage": {
+                              "type": "boolean"
+                            },
+                            "allowIndexing": {
+                              "type": "boolean"
+                            },
+                            "issues": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "level": {
+                                    "type": "string",
+                                    "enum": [
+                                      "warning",
+                                      "info"
+                                    ]
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "level",
+                                  "message"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "siteName",
+                            "defaultTitle",
+                            "defaultDescription",
+                            "hasDefaultImage",
+                            "allowIndexing",
+                            "issues"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "page",
+                                  "category"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "published": {
+                                "type": "boolean"
+                              },
+                              "seoTitle": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "seoDescription": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "fallbackDescription": {
+                                "type": "string"
+                              },
+                              "hasImage": {
+                                "type": "boolean"
+                              },
+                              "noIndex": {
+                                "type": "boolean"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "indexable": {
+                                "type": "boolean"
+                              },
+                              "issues": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "level": {
+                                      "type": "string",
+                                      "enum": [
+                                        "warning",
+                                        "info"
+                                      ]
+                                    },
+                                    "message": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "level",
+                                    "message"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "name",
+                              "path",
+                              "published",
+                              "seoTitle",
+                              "seoDescription",
+                              "hasImage",
+                              "noIndex",
+                              "title",
+                              "description",
+                              "indexable",
+                              "issues"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "summary": {
+                          "type": "object",
+                          "properties": {
+                            "total": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "indexable": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "withWarnings": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "total",
+                            "indexable",
+                            "withWarnings"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "site",
+                        "items",
+                        "summary"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (UNAUTHENTICATED)"
+          },
+          "403": {
+            "description": "Requires permission: content.write (FORBIDDEN)"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "SEO check: every page and category with its search title, description and what to improve",
+        "tags": [
+          "Admin: SEO"
         ]
       }
     },
@@ -15576,6 +15818,9 @@
                           "sizes": {
                             "type": "string"
                           },
+                          "noIndex": {
+                            "type": "boolean"
+                          },
                           "status": {
                             "type": "string",
                             "enum": [
@@ -15622,6 +15867,7 @@
                           "moq",
                           "leadTime",
                           "sizes",
+                          "noIndex",
                           "status",
                           "publishedAt",
                           "position",
@@ -15744,6 +15990,10 @@
                     "type": "string",
                     "maxLength": 320
                   },
+                  "noIndex": {
+                    "default": false,
+                    "type": "boolean"
+                  },
                   "status": {
                     "default": "DRAFT",
                     "type": "string",
@@ -15857,6 +16107,9 @@
                         },
                         "sizes": {
                           "type": "string"
+                        },
+                        "noIndex": {
+                          "type": "boolean"
                         },
                         "status": {
                           "type": "string",
@@ -16064,6 +16317,7 @@
                         "moq",
                         "leadTime",
                         "sizes",
+                        "noIndex",
                         "status",
                         "publishedAt",
                         "position",
@@ -16214,6 +16468,9 @@
                           "sizes": {
                             "type": "string"
                           },
+                          "noIndex": {
+                            "type": "boolean"
+                          },
                           "status": {
                             "type": "string",
                             "enum": [
@@ -16260,6 +16517,7 @@
                           "moq",
                           "leadTime",
                           "sizes",
+                          "noIndex",
                           "status",
                           "publishedAt",
                           "position",
@@ -16388,6 +16646,9 @@
                         },
                         "sizes": {
                           "type": "string"
+                        },
+                        "noIndex": {
+                          "type": "boolean"
                         },
                         "status": {
                           "type": "string",
@@ -16595,6 +16856,7 @@
                         "moq",
                         "leadTime",
                         "sizes",
+                        "noIndex",
                         "status",
                         "publishedAt",
                         "position",
@@ -16731,6 +16993,9 @@
                     "type": "string",
                     "maxLength": 320
                   },
+                  "noIndex": {
+                    "type": "boolean"
+                  },
                   "status": {
                     "type": "string",
                     "enum": [
@@ -16821,6 +17086,9 @@
                         },
                         "sizes": {
                           "type": "string"
+                        },
+                        "noIndex": {
+                          "type": "boolean"
                         },
                         "status": {
                           "type": "string",
@@ -17028,6 +17296,7 @@
                         "moq",
                         "leadTime",
                         "sizes",
+                        "noIndex",
                         "status",
                         "publishedAt",
                         "position",
@@ -17221,6 +17490,9 @@
                         "sizes": {
                           "type": "string"
                         },
+                        "noIndex": {
+                          "type": "boolean"
+                        },
                         "status": {
                           "type": "string",
                           "enum": [
@@ -17427,6 +17699,7 @@
                         "moq",
                         "leadTime",
                         "sizes",
+                        "noIndex",
                         "status",
                         "publishedAt",
                         "position",
@@ -18163,6 +18436,9 @@
                           "sizes": {
                             "type": "string"
                           },
+                          "noIndex": {
+                            "type": "boolean"
+                          },
                           "status": {
                             "type": "string",
                             "enum": [
@@ -18204,6 +18480,7 @@
                           "moq",
                           "leadTime",
                           "sizes",
+                          "noIndex",
                           "status",
                           "publishedAt",
                           "position",
@@ -18321,6 +18598,9 @@
                         },
                         "sizes": {
                           "type": "string"
+                        },
+                        "noIndex": {
+                          "type": "boolean"
                         },
                         "status": {
                           "type": "string",
@@ -18572,6 +18852,7 @@
                         "moq",
                         "leadTime",
                         "sizes",
+                        "noIndex",
                         "status",
                         "publishedAt",
                         "position",
@@ -19051,6 +19332,9 @@
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                           },
+                          "noIndex": {
+                            "type": "boolean"
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -19074,6 +19358,7 @@
                           "title",
                           "status",
                           "publishedAt",
+                          "noIndex",
                           "createdAt",
                           "updatedAt",
                           "sectionCount"
@@ -19162,6 +19447,9 @@
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                         },
+                        "noIndex": {
+                          "type": "boolean"
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -19289,6 +19577,7 @@
                         "title",
                         "status",
                         "publishedAt",
+                        "noIndex",
                         "createdAt",
                         "updatedAt",
                         "seoTitle",
@@ -19366,6 +19655,9 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "noIndex": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -19411,6 +19703,9 @@
                           "type": "string",
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "noIndex": {
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string",
@@ -19539,6 +19834,7 @@
                         "title",
                         "status",
                         "publishedAt",
+                        "noIndex",
                         "createdAt",
                         "updatedAt",
                         "seoTitle",
@@ -19630,6 +19926,9 @@
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                         },
+                        "noIndex": {
+                          "type": "boolean"
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -19757,6 +20056,7 @@
                         "title",
                         "status",
                         "publishedAt",
+                        "noIndex",
                         "createdAt",
                         "updatedAt",
                         "seoTitle",
@@ -19851,6 +20151,9 @@
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                         },
+                        "noIndex": {
+                          "type": "boolean"
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -19978,6 +20281,7 @@
                         "title",
                         "status",
                         "publishedAt",
+                        "noIndex",
                         "createdAt",
                         "updatedAt",
                         "seoTitle",
@@ -20515,6 +20819,9 @@
                           "path": {
                             "type": "string"
                           },
+                          "noIndex": {
+                            "type": "boolean"
+                          },
                           "updatedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -20524,6 +20831,7 @@
                         "required": [
                           "slug",
                           "path",
+                          "noIndex",
                           "updatedAt"
                         ],
                         "additionalProperties": false
@@ -20626,6 +20934,9 @@
                           ],
                           "additionalProperties": false
                         },
+                        "noIndex": {
+                          "type": "boolean"
+                        },
                         "updatedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -20669,6 +20980,7 @@
                         "seoTitle",
                         "seoDescription",
                         "ogImage",
+                        "noIndex",
                         "updatedAt",
                         "sections"
                       ],

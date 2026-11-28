@@ -12,18 +12,20 @@ import { Reveal } from "@/components/motion/reveal";
 import { InquiryCta, SectionHeading } from "@/components/sections/blocks";
 import { PageHero } from "@/components/sections/page-hero";
 import { button } from "@/components/ui";
-import { type CategoryPageData, getCategories, getCategory, getSite } from "@/lib/content/loaders";
+import { type CategoryPageData, getCategories, getCategory, getSeoContext, getSite } from "@/lib/content/loaders";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { absoluteUrl, photo, site } from "@/lib/site";
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const c = await getCategory(slug);
+  const [c, seo] = await Promise.all([getCategory(slug), getSeoContext()]);
   return pageMetadata({
     title: c.seoTitle ?? `${c.name} Manufacturer & Sourcing in Bangladesh`,
     description: c.seoDescription ?? `${c.description} MOQ ${c.moq}, lead time ${c.leadTime}.`,
     path: `/products/${c.slug}`,
     image: c.cover,
+    noIndex: c.noIndex,
+    seo,
   });
 }
 

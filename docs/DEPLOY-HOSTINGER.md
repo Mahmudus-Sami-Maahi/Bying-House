@@ -132,6 +132,7 @@ Once only, with your own e-mail and name:
 ```
 
 It loads the website content, then asks for your admin password twice (it is not shown while typing; use at least 12 characters).
+If it stops, for example because the password is too common, just run the same command again: content that is already loaded is skipped.
 
 ## 10. Check the site
 

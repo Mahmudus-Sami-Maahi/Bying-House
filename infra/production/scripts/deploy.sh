@@ -5,6 +5,7 @@
 set -eu
 . "$(dirname "$0")/lib.sh"
 require_env_file
+take_lock .deploy.lock "deploy"
 have_certificate || fail "No HTTPS certificate yet. Run ./scripts/get-certificate.sh first."
 
 APP_VERSION=$(git rev-parse --short HEAD 2>/dev/null || echo manual)

@@ -16,6 +16,13 @@ if have_certificate; then
 fi
 
 # Let's Encrypt connects to port 80 here, so Nginx must not be using it.
+# If Nginx was running, it is started again afterwards, also when the request fails.
+nginx_was_running=no
+docker compose ps --status running --services 2>/dev/null | grep -qx nginx && nginx_was_running=yes
+restart_nginx() {
+  if [ "$nginx_was_running" = yes ]; then docker compose start nginx >/dev/null 2>&1 || true; fi
+}
+trap restart_nginx EXIT
 docker compose stop nginx >/dev/null 2>&1 || true
 
 say "Requesting a certificate for $domain, www.$domain and api.$domain"

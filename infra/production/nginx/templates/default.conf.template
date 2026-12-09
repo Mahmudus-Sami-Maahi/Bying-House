@@ -69,6 +69,7 @@ server {
     include /etc/nginx/snippets/ssl.conf;
 
     set $web_upstream http://web:3000;
+    proxy_read_timeout 60s;
 
     # 1 MB is plenty for forms; only the image upload needs more (10 MB images + form overhead).
     client_max_body_size 1m;
@@ -78,7 +79,6 @@ server {
         alias /data/media/;
         try_files $uri =404;
         access_log off;
-        expires 1y;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" always;
@@ -114,6 +114,7 @@ server {
     include /etc/nginx/snippets/ssl.conf;
 
     set $api_upstream http://api:4000;
+    proxy_read_timeout 60s;
     client_max_body_size 1m;
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
 

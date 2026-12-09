@@ -1,0 +1,134 @@
+# MetaMax Fashions — Nginx in front of the website and the API.
+# ${DOMAIN} is filled in from .env when the container starts (nginx image envsubst).
+#
+#   https://www.${DOMAIN}   website + admin panel (Next.js, container "web")
+#   https://${DOMAIN}       redirects to www
+#   https://api.${DOMAIN}   API (NestJS, container "api")
+#   /media/*                uploaded images, served straight from the media volume
+
+server_tokens off;
+
+# Docker's internal DNS: containers are looked up per request, so recreating
+# "web" or "api" (new IP address) never needs an Nginx reload.
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+# --- Port 80 -------------------------------------------------------------------
+
+# Unknown host names and the container health check.
+server {
+    listen 80 default_server;
+
+    location = /nginx-health {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+    location / {
+        return 444;
+    }
+}
+
+# Our domains: Let's Encrypt challenges, everything else to HTTPS.
+server {
+    listen 80;
+    server_name ${DOMAIN} www.${DOMAIN} api.${DOMAIN};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# --- Port 443 ------------------------------------------------------------------
+
+# Unknown host names: refuse the TLS handshake (no certificate is revealed).
+server {
+    listen 443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+# Bare domain -> www.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${DOMAIN};
+    include /etc/nginx/snippets/ssl.conf;
+
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+    return 301 https://www.${DOMAIN}$request_uri;
+}
+
+# Website and admin panel.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name www.${DOMAIN};
+    include /etc/nginx/snippets/ssl.conf;
+
+    set $web_upstream http://web:3000;
+
+    # 1 MB is plenty for forms; only the image upload needs more (10 MB images + form overhead).
+    client_max_body_size 1m;
+
+    # Uploaded images: straight from the media volume, cached for a year (names never change).
+    location ^~ /media/ {
+        alias /data/media/;
+        try_files $uri =404;
+        access_log off;
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" always;
+        add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+    }
+
+    location = /admin/media/upload {
+        client_max_body_size 12m;
+        include /etc/nginx/snippets/proxy.conf;
+        proxy_request_buffering on;
+        proxy_read_timeout 120s;
+        proxy_pass $web_upstream;
+    }
+
+    # Cache-revalidation webhook: only the API calls it, inside the Docker network.
+    location ^~ /api/revalidate {
+        return 404;
+    }
+
+    location / {
+        include /etc/nginx/snippets/proxy.conf;
+        proxy_pass $web_upstream;
+    }
+
+    include /etc/nginx/snippets/errors.conf;
+}
+
+# API.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name api.${DOMAIN};
+    include /etc/nginx/snippets/ssl.conf;
+
+    set $api_upstream http://api:4000;
+    client_max_body_size 1m;
+    add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
+
+    # Internal only: health checks run inside Docker, API docs stay off in production.
+    location ^~ /api/health {
+        return 404;
+    }
+    location ^~ /api/docs {
+        return 404;
+    }
+
+    location / {
+        include /etc/nginx/snippets/proxy.conf;
+        proxy_pass $api_upstream;
+    }
+
+    include /etc/nginx/snippets/errors.conf;
+}

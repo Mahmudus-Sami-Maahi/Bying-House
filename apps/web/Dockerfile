@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 # MetaMax Fashions website (Next.js) — production image.
-# Built by GitHub Actions only (never on the VPS). See docs/backend/02b-cicd-design.md.
+# Built by GitHub Actions (checks) and on the server for the manual deploy
+# (infra/production, docs/DEPLOY-HOSTINGER.md).
 
 ARG NODE_VERSION=26
 
@@ -34,6 +35,9 @@ ENV NODE_ENV=production \
 
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+
+# Last good API answers (Phase 11) live on a volume mounted here; a new volume copies this owner.
+RUN mkdir -p /app/.data/api-snapshots && chown -R node:node /app/.data
 
 USER node
 EXPOSE 3000

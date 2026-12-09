@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 # MetaMax Fashions API — production image.
-# Built by GitHub Actions only (never on the VPS). See docs/backend/02b-cicd-design.md.
+# Built by GitHub Actions (checks) and on the server for the manual deploy
+# (infra/production, docs/DEPLOY-HOSTINGER.md).
 
 ARG NODE_VERSION=26
 
@@ -40,6 +41,9 @@ COPY --from=build --chown=node:node /app/dist ./dist
 # Needed by `prisma migrate deploy` (run as a one-off container at deploy time).
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build --chown=node:node /app/prisma7.config.ts ./prisma7.config.ts
+
+# Uploaded media lives on a volume mounted here; a new volume copies this owner.
+RUN mkdir -p /data/media && chown node:node /data/media
 
 USER node
 EXPOSE 4000

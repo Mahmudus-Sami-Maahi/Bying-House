@@ -1,0 +1,145 @@
+# Production stack test: runs the manual-deploy kit (infra/production) exactly as
+# docs/DEPLOY-HOSTINGER.md describes, on a fresh runner, with a temporary
+# self-signed certificate for example.test instead of Let's Encrypt.
+# Proves the Compose file, Nginx config and scripts work before they reach the VPS.
+# Nothing is published or deployed here.
+name: production-stack
+
+on:
+  pull_request:
+    paths:
+      - "infra/production/**"
+      - "apps/api/Dockerfile"
+      - "apps/web/Dockerfile"
+      - ".github/workflows/production-stack.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/production/**"
+      - "apps/api/Dockerfile"
+      - "apps/web/Dockerfile"
+      - ".github/workflows/production-stack.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-stack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    name: compose + nginx + scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: infra/production
+    env:
+      DOMAIN: example.test
+      ADMIN_PASSWORD: production stack test passphrase 2026
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Settings file (init-env.sh)
+        run: |
+          ./scripts/init-env.sh
+          sed -i "s/^DOMAIN=.*/DOMAIN=$DOMAIN/; s/^LETSENCRYPT_EMAIL=.*/LETSENCRYPT_EMAIL=ci@example.test/" .env
+          test "$(stat -c %a .env)" = 600
+          for key in POSTGRES_PASSWORD SESSION_PEPPER INTERNAL_API_KEY REVALIDATE_SECRET; do
+            grep -Eq "^$key=[0-9a-f]{64}$" .env || { echo "$key was not generated"; exit 1; }
+          done
+          docker compose config --quiet
+
+      - name: Deploy refuses to run without a certificate
+        run: |
+          if ./scripts/deploy.sh; then echo "deploy.sh should have stopped"; exit 1; fi
+
+      - name: Temporary self-signed certificate (stands in for get-certificate.sh)
+        run: |
+          docker compose run --rm --no-deps --entrypoint sh certbot -c "
+            apk add --no-cache openssl >/dev/null &&
+            mkdir -p /etc/letsencrypt/live/metamax &&
+            openssl req -x509 -nodes -newkey rsa:2048 -days 2 -subj /CN=$DOMAIN \
+              -addext 'subjectAltName=DNS:$DOMAIN,DNS:www.$DOMAIN,DNS:api.$DOMAIN' \
+              -keyout /etc/letsencrypt/live/metamax/privkey.pem \
+              -out /etc/letsencrypt/live/metamax/fullchain.pem"
+
+      - name: First deploy (deploy.sh)
+        run: ./scripts/deploy.sh
+
+      - name: Content and first admin (first-setup.sh)
+        run: printf '%s\n' "$ADMIN_PASSWORD" | ./scripts/first-setup.sh owner@example.test "Stack Test"
+
+      - name: Smoke tests through Nginx
+        run: |
+          set -u
+          r="--resolve $DOMAIN:80:127.0.0.1 --resolve www.$DOMAIN:80:127.0.0.1 --resolve api.$DOMAIN:80:127.0.0.1"
+          r="$r --resolve $DOMAIN:443:127.0.0.1 --resolve www.$DOMAIN:443:127.0.0.1 --resolve api.$DOMAIN:443:127.0.0.1"
+          code() { curl -sk $r -o /dev/null -w '%{http_code}' "$@"; }
+          expect() { got=$(code "$2"); echo "$2 -> $got"; [ "$got" = "$1" ] || { echo "expected $1"; exit 1; }; }
+          location() { curl -sk $r -o /dev/null -w '%{redirect_url}' "$1"; }
+
+          expect 301 "http://www.$DOMAIN/"
+          [ "$(location "http://www.$DOMAIN/about")" = "https://www.$DOMAIN/about" ]
+          expect 301 "https://$DOMAIN/products"
+          [ "$(location "https://$DOMAIN/products")" = "https://www.$DOMAIN/products" ]
+
+          expect 200 "https://www.$DOMAIN/"
+          curl -sk $r "https://www.$DOMAIN/" | grep -q "MetaMax"
+          expect 200 "https://www.$DOMAIN/products"
+          expect 200 "https://www.$DOMAIN/admin/login"
+          expect 404 "https://www.$DOMAIN/api/revalidate"
+
+          expect 200 "https://api.$DOMAIN/api/v1/public/site"
+          curl -sk $r "https://api.$DOMAIN/api/v1/public/services" | grep -q '"data"'
+          expect 404 "https://api.$DOMAIN/api/health/ready"
+          expect 404 "https://api.$DOMAIN/api/docs"
+
+          # Uploaded media: served by Nginx from the volume, with the Phase 12 headers.
+          docker compose exec -T api sh -c 'mkdir -p /data/media/2026/01 && printf "RIFF0000WEBP" > /data/media/2026/01/0190d0a0-0000-7000-8000-000000000001.webp'
+          media="https://www.$DOMAIN/media/2026/01/0190d0a0-0000-7000-8000-000000000001.webp"
+          expect 200 "$media"
+          headers=$(curl -skI $r "$media")
+          echo "$headers" | grep -qi '^x-content-type-options: nosniff'
+          echo "$headers" | grep -qi "^content-security-policy: default-src 'none'"
+          expect 404 "https://www.$DOMAIN/media/../../etc/passwd"
+
+          # Unknown host names are refused (HTTP 444 / TLS handshake rejected).
+          if curl -sk --resolve other.test:443:127.0.0.1 https://other.test/ -o /dev/null; then
+            echo "unknown host over HTTPS should be refused"; exit 1
+          fi
+          if curl -s --resolve other.test:80:127.0.0.1 http://other.test/ -o /dev/null; then
+            echo "unknown host over HTTP should be refused"; exit 1
+          fi
+
+          # Only Nginx publishes ports.
+          docker compose ps --format '{{.Service}} {{.Ports}}'
+          [ -z "$(docker compose ps --format '{{.Service}} {{.Ports}}' | grep -v '^nginx' | grep -- '->' || true)" ]
+
+      - name: Admin account exists
+        run: |
+          docker compose exec -T db psql -U metamax -d metamax -tAc \
+            "select count(*) from admin_user where email = 'owner@example.test'" | grep -qx 1
+
+      - name: Second deploy keeps data (update path)
+        run: |
+          ./scripts/deploy.sh
+          docker compose exec -T db psql -U metamax -d metamax -tAc "select count(*) from admin_user" | grep -qx 1
+          docker compose exec -T api test -f /data/media/2026/01/0190d0a0-0000-7000-8000-000000000001.webp
+
+      - name: Daily jobs (backup, maintenance, certificate renewal)
+        run: |
+          ./scripts/backup.sh
+          ls -l backups
+          [ -s "$(ls backups/db-*.dump | head -n 1)" ]
+          tar -tzf "$(ls backups/media-*.tar.gz | head -n 1)" | grep -q '0190d0a0-0000-7000-8000-000000000001.webp'
+          docker compose exec -T api node dist/scripts/maintenance.js
+          ./scripts/renew-certificate.sh
+
+      - name: Logs on failure
+        if: failure()
+        run: |
+          docker compose ps -a || true
+          docker compose logs --no-color --tail 200 || true

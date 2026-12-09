@@ -18,6 +18,12 @@ require_env_file() {
   done
 }
 
+# Lets only one copy of a script run at a time (flock is part of Ubuntu).
+take_lock() {
+  exec 9>"$1"
+  flock -n 9 || fail "Another $2 is already running. Wait for it to finish."
+}
+
 have_certificate() {
   docker compose run --rm --no-deps --entrypoint sh certbot \
     -c 'test -f /etc/letsencrypt/live/metamax/fullchain.pem' >/dev/null 2>&1

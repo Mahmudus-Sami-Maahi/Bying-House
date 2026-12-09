@@ -9,15 +9,13 @@ on:
   pull_request:
     paths:
       - "infra/production/**"
-      - "apps/api/Dockerfile"
-      - "apps/web/Dockerfile"
+      - "apps/**"
       - ".github/workflows/production-stack.yml"
   push:
     branches: [main]
     paths:
       - "infra/production/**"
-      - "apps/api/Dockerfile"
-      - "apps/web/Dockerfile"
+      - "apps/**"
       - ".github/workflows/production-stack.yml"
   workflow_dispatch:
 
@@ -113,6 +111,8 @@ jobs:
           if curl -s --resolve other.test:80:127.0.0.1 http://other.test/ -o /dev/null; then
             echo "unknown host over HTTP should be refused"; exit 1
           fi
+          # The Nginx health check answers only inside the container.
+          [ "$(curl -s --resolve other.test:80:127.0.0.1 -o /dev/null -w '%{http_code}' http://other.test/nginx-health)" = 403 ]
 
           # Only Nginx publishes ports.
           docker compose ps --format '{{.Service}} {{.Ports}}'
@@ -123,19 +123,27 @@ jobs:
           docker compose exec -T db psql -U metamax -d metamax -tAc \
             "select count(*) from admin_user where email = 'owner@example.test'" | grep -qx 1
 
+      - name: first-setup.sh can run again (content already loaded is skipped)
+        run: |
+          printf '%s\n' "$ADMIN_PASSWORD" | ./scripts/first-setup.sh second@example.test "Second Owner"
+          docker compose exec -T db psql -U metamax -d metamax -tAc "select count(*) from admin_user" | grep -qx 2
+
       - name: Second deploy keeps data (update path)
         run: |
           ./scripts/deploy.sh
-          docker compose exec -T db psql -U metamax -d metamax -tAc "select count(*) from admin_user" | grep -qx 1
+          docker compose exec -T db psql -U metamax -d metamax -tAc "select count(*) from admin_user" | grep -qx 2
           docker compose exec -T api test -f /data/media/2026/01/0190d0a0-0000-7000-8000-000000000001.webp
 
       - name: Daily jobs (backup, maintenance, certificate renewal)
         run: |
           ./scripts/backup.sh
           ls -l backups
+          if ls backups/*.partial 2>/dev/null; then echo "unfinished backup files left"; exit 1; fi
           [ -s "$(ls backups/db-*.dump | head -n 1)" ]
           tar -tzf "$(ls backups/media-*.tar.gz | head -n 1)" | grep -q '0190d0a0-0000-7000-8000-000000000001.webp'
           docker compose exec -T api node dist/scripts/maintenance.js
+          # The test certificate is not from Let's Encrypt, so this only proves the script
+          # runs and Nginx reloads; real renewals are checked on the server.
           ./scripts/renew-certificate.sh
 
       - name: Logs on failure

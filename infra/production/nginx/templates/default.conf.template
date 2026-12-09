@@ -14,20 +14,24 @@ resolver 127.0.0.11 valid=10s ipv6=off;
 
 # --- Port 80 -------------------------------------------------------------------
 
-# Unknown host names and the container health check.
+# Container health check: listens only inside the container (port 8080 is never published).
 server {
-    listen 80 default_server;
+    listen 127.0.0.1:8080;
+    access_log off;
 
     location = /nginx-health {
-        allow 127.0.0.1;
-        deny all;
-        access_log off;
         default_type text/plain;
         return 200 "ok\n";
     }
     location / {
-        return 444;
+        return 404;
     }
+}
+
+# Unknown host names: close the connection without an answer.
+server {
+    listen 80 default_server;
+    return 444;
 }
 
 # Our domains: Let's Encrypt challenges, everything else to HTTPS.

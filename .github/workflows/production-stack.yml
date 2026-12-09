@@ -111,8 +111,14 @@ jobs:
           if curl -s --resolve other.test:80:127.0.0.1 http://other.test/ -o /dev/null; then
             echo "unknown host over HTTP should be refused"; exit 1
           fi
-          # The Nginx health check answers only inside the container.
-          [ "$(curl -s --resolve other.test:80:127.0.0.1 -o /dev/null -w '%{http_code}' http://other.test/nginx-health)" = 403 ]
+          # The Nginx health check answers only inside the container (port 8080, not published).
+          if curl -s --resolve other.test:80:127.0.0.1 http://other.test/nginx-health -o /dev/null; then
+            echo "health check should not be reachable from outside"; exit 1
+          fi
+          if curl -s -m 5 http://127.0.0.1:8080/nginx-health -o /dev/null; then
+            echo "port 8080 should not be published"; exit 1
+          fi
+          docker compose exec -T nginx wget -qO- http://127.0.0.1:8080/nginx-health | grep -qx ok
 
           # Only Nginx publishes ports.
           docker compose ps --format '{{.Service}} {{.Ports}}'
